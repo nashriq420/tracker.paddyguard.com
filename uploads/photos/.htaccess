@@ -1,0 +1,9 @@
+# Prevent direct script execution
+<FilesMatch "\.(php|phtml|php3|php4|php5|phps)$">
+  deny from all
+</FilesMatch>
+
+# Allow image files
+<FilesMatch "\.(jpg|jpeg|png|gif)$">
+  allow from all
+</FilesMatch>

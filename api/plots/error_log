@@ -1,0 +1,155 @@
+[06-Jan-2026 14:21:56 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 14:21:56 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 15:45:31 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 15:45:31 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:05:40 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:05:40 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:05:53 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:05:53 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:22 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:22 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:32 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:32 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:43 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:07:43 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:13:07 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:13:07 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:13:08 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:13:08 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:21 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:21 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:22 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:22 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:22 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:22 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:59 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:14:59 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:00 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:00 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:22 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:22 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:59 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:15:59 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:16:40 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/create_plot.php on line 4
+[06-Jan-2026 16:16:40 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/create_plot.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/create_plot.php on line 4
+[06-Jan-2026 16:18:01 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:18:01 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:18:02 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:18:02 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:41 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:41 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:45 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:45 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:55 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:34:55 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:35:30 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:35:30 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 4
+[06-Jan-2026 16:35:51 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:51 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:53 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:53 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:54 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:54 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:56 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[06-Jan-2026 16:35:56 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 2
+[08-Jan-2026 13:17:28 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php on line 2
+[08-Jan-2026 13:17:28 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php on line 2
+[08-Jan-2026 13:26:29 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php on line 2
+[08-Jan-2026 13:26:29 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/plots/delete_plot.php on line 2
+[11-Jan-2026 00:53:01 Asia/Kuala_Lumpur] PHP Fatal error:  Cannot use try without catch or finally in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 41
+[11-Jan-2026 01:06:24 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:06:24 Asia/Kuala_Lumpur] PHP Warning:  foreach() argument must be of type array|object, null given in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:06:24 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 85
+[11-Jan-2026 01:07:00 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:07:00 Asia/Kuala_Lumpur] PHP Warning:  foreach() argument must be of type array|object, null given in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:07:00 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 85
+[11-Jan-2026 01:07:42 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:07:42 Asia/Kuala_Lumpur] PHP Warning:  foreach() argument must be of type array|object, null given in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 80
+[11-Jan-2026 01:07:42 Asia/Kuala_Lumpur] PHP Warning:  Undefined variable $plots in /home/paddygua/tracker.paddyguard.com/api/plots/get_plots.php on line 85

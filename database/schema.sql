@@ -1,0 +1,65 @@
+
+CREATE DATABASE IF NOT EXISTS paddy_guard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE paddy_guard;
+
+-- Users table (Admin, Region Managers, Farmers)
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    phone VARCHAR(20) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('admin', 'region_manager', 'farmer') NOT NULL,
+    region VARCHAR(100),
+    location VARCHAR(100),
+    created_by INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Plots table
+CREATE TABLE plots (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plot_lot VARCHAR(100) NOT NULL UNIQUE,
+    farmer_id INT NOT NULL,
+    region VARCHAR(100) NOT NULL,
+    location VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Yields table
+CREATE TABLE yields (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plot_id INT NOT NULL,
+    year INT NOT NULL,
+    season ENUM('1', '2') NOT NULL,
+    yield_kg DECIMAL(10, 2) NOT NULL,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_plot_year_season (plot_id, year, season)
+);
+
+-- Photos table
+CREATE TABLE photos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plot_id INT NOT NULL,
+    farmer_id INT NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    filepath VARCHAR(500) NOT NULL,
+    latitude DECIMAL(10, 8),
+    longitude DECIMAL(11, 8),
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
+    FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Insert default admin user (password: admin123)
+INSERT INTO users (name, phone, password, role) 
+VALUES ('Admin', '0123456789', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
+```
+
+

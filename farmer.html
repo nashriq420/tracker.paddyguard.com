@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard - Paddy Guard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- PWA Meta Tags -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paddy Guard">
+<meta name="theme-color" content="#10b981">
+<meta name="description" content="Growth Enhancer & Disease Prevention Tracker for Rice Farmers">
+
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png">
+<link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144x144.png">
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
+
+<!-- Manifest -->
+<link rel="manifest" href="/manifest.json">
+</head>
+<body class="dashboard">
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <h2>ðŸŒ¾ Paddy Guard</h2>
+            <span class="badge badge-farmer">FARMER</span>
+        </div>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="name" id="user-name"></div>
+                <div class="role" id="user-location"></div>
+            </div>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <div class="stat-label">My Plots</div>
+                <div class="stat-value" id="stat-plots">0</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-label">Season 1 Complete</div>
+                <div class="stat-value" id="stat-season1">0</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-label">Season 2 Complete</div>
+                <div class="stat-value" id="stat-season2">0</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">Photos Uploaded</div>
+                <div class="stat-value" id="stat-photos">0</div>
+            </div>
+        </div>
+
+        <!-- My Plots -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">My Plots</h3>
+            </div>
+
+            <div class="search-bar">
+                <select id="year-filter">
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2026">2026</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Plot Lot</th>
+                            <th>Location</th>
+                            <th>Season 1 (kg)</th>
+                            <th>Season 2 (kg)</th>
+                            <th>Change</th>
+                            <th>Photos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="plots-table-body">
+                        <tr>
+                            <td colspan="6" class="text-center">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Photo Upload -->
+<div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Upload Plot Photos</h3>
+            </div>
+            
+            <div class="form-group">
+                <label>Select Plot</label>
+                <select id="photo-plot-select" class="form-control">
+                    <option value="">Select a plot to upload photo</option>
+                </select>
+            </div>
+
+            <div id="upload-area" class="upload-area" style="cursor: default;">
+                <div style="font-size: 3rem; margin-bottom: 16px;">📸</div>
+                <h3>Add Photo</h3>
+                <p style="margin-bottom: 20px;">GPS location will be automatically extracted</p>
+                
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button class="btn btn-primary" id="btn-gallery" style="display: flex; align-items: center; gap: 8px;">
+                        <span>📁</span> Gallery
+                    </button>
+                    <button class="btn btn-success" id="btn-camera" style="display: flex; align-items: center; gap: 8px;">
+                        <span>📷</span> Camera
+                    </button>
+                </div>
+
+                <input type="file" id="photo-input" accept="image/*" style="display: none;">
+                <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
+            </div>
+
+            <div id="upload-progress" style="display: none; margin-top: 20px;">
+                <div class="spinner"></div> Uploading...
+            </div>
+
+            <div id="upload-success" class="success-message" style="display: none; margin-top: 20px;">
+                Photo uploaded successfully! GPS: <span id="gps-coords"></span>
+            </div>
+        </div>
+
+        </div>
+
+        <!-- Photo Gallery -->
+        <div class="card" id="photo-gallery-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">My Plot Photos</h3>
+            </div>
+            
+            <div class="photo-grid" id="photo-gallery">
+                <!-- Photos will be loaded here -->
+            </div>
+        </div>
+    </div>
+<!-- PWA Init -->
+<script src="/pwa-init.js"></script>
+    <script src="js/farmer.js"></script>
+</body>
+</html>

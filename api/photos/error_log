@@ -1,0 +1,27 @@
+[08-Jan-2026 16:38:28 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 4
+[08-Jan-2026 16:38:28 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 4
+[08-Jan-2026 16:38:38 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 4
+[08-Jan-2026 16:38:38 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php:4
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 4
+[08-Jan-2026 16:39:09 Asia/Kuala_Lumpur] PHP Warning:  require_once(../../config/database.php): Failed to open stream: No such file or directory in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 2
+[08-Jan-2026 16:39:09 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught Error: Failed opening required '../../config/database.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 2
+[08-Jan-2026 23:58:36 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught DivisionByZeroError: Division by zero in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php:171
+Stack trace:
+#0 /home/paddygua/tracker.paddyguard.com/api/photos/upload.php(154): gps_frac()
+#1 /home/paddygua/tracker.paddyguard.com/api/photos/upload.php(91): gps_to_decimal()
+#2 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 171
+[12-Jan-2026 10:57:43 Asia/Kuala_Lumpur] PHP Fatal error:  Uncaught DivisionByZeroError: Division by zero in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php:171
+Stack trace:
+#0 /home/paddygua/tracker.paddyguard.com/api/photos/upload.php(154): gps_frac()
+#1 /home/paddygua/tracker.paddyguard.com/api/photos/upload.php(91): gps_to_decimal()
+#2 {main}
+  thrown in /home/paddygua/tracker.paddyguard.com/api/photos/upload.php on line 171
