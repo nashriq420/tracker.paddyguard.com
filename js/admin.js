@@ -9,6 +9,7 @@ let improvementChart = null;
 let photoMap = null;
 let mapMarkers = [];
 let mapVisible = false;
+let allHealthAnalyses = [];
 
 // Location hierarchy data
 let locationHierarchy = {
@@ -40,13 +41,17 @@ function checkAuth() {
     document.getElementById('user-name').textContent = user.name;
 }
 
+
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
     loadLocationHierarchy();
     loadUsers();
     loadPlots();
+    loadQuickStats();
     loadPhotos();
+    loadHealthAnalyses();
     
     // Existing listeners - with null checks
     const userSearch = document.getElementById('user-search');
@@ -83,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
         photoLocationFilter.addEventListener('change', renderPhotosByRegion);
     }
     
+
     // Bulk operations listeners - with null checks
     const bulkFarmerFile = document.getElementById('bulk-farmer-file');
     const bulkYieldFile = document.getElementById('bulk-yield-file');
@@ -94,6 +100,15 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Populate bulk photo plots
     populateBulkPhotoPlots();
+    
+    // Health analysis filters
+const healthRegionFilter = document.getElementById('health-region-filter');
+const healthStatusFilter = document.getElementById('health-status-filter');
+const healthUrgencyFilter = document.getElementById('health-urgency-filter');
+
+if (healthRegionFilter) healthRegionFilter.addEventListener('change', renderHealthAnalyses);
+if (healthStatusFilter) healthStatusFilter.addEventListener('change', renderHealthAnalyses);
+if (healthUrgencyFilter) healthUrgencyFilter.addEventListener('change', renderHealthAnalyses);
 });
 
 // Logout
@@ -690,6 +705,60 @@ async function loadPlots() {
     }
 }
 
+// ========================================
+// SYSTEM STATUS / QUICK STATS
+// ========================================
+
+async function loadQuickStats() {
+    console.log("Loading System Status...");
+    try {
+        const year = new Date().getFullYear();
+        
+        // 1. Fetch Quality Data (Score & Alerts)
+        // We reuse the existing endpoint for the quality dashboard
+        const qualResponse = await apiCall(`/validation/get_quality_dashboard.php?year=${year}`);
+        
+        if (qualResponse.success && qualResponse.data) {
+            const overview = qualResponse.data.overview || {};
+            const alerts = qualResponse.data.alerts || [];
+            
+            // Update the HTML elements
+            const scoreEl = document.getElementById('quick-quality-score');
+            const alertsEl = document.getElementById('quick-pending-alerts');
+            
+            if (scoreEl) {
+                scoreEl.textContent = (overview.quality_score || 0) + '%';
+                // Color code the score
+                scoreEl.style.color = (overview.quality_score >= 90) ? '#059669' : 
+                                      (overview.quality_score >= 75) ? '#d97706' : '#dc2626';
+            }
+            
+            if (alertsEl) {
+                alertsEl.textContent = alerts.length;
+            }
+        }
+
+        // 2. Update Photo Count 
+        // We use the global 'allPhotos' array. If it's empty, we might need to fetch it, 
+        // but loadPhotos() usually handles that on startup.
+        const photoEl = document.getElementById('quick-total-photos');
+        if (photoEl) {
+            // If allPhotos is populated, use it. Otherwise, fetch.
+            if (allPhotos.length > 0) {
+                 photoEl.textContent = allPhotos.length;
+            } else {
+                 // Fallback fetch if photos aren't loaded yet
+                 const photoRes = await apiCall('/photos/get_photos.php');
+                 if (photoRes.success) {
+                     photoEl.textContent = photoRes.photos.length;
+                 }
+            }
+        }
+
+    } catch (error) {
+        console.error("Error loading quick stats:", error);
+    }
+}
 // Update Statistics
 function updateStats() {
     document.getElementById('stat-users').textContent = allUsers.length;
@@ -698,6 +767,9 @@ function updateStats() {
         allUsers.filter(u => u.role === 'region_manager').length;
     document.getElementById('stat-farmers').textContent = 
         allUsers.filter(u => u.role === 'farmer').length;
+        
+        const quickPhotoEl = document.getElementById('quick-total-photos');
+    if (quickPhotoEl) quickPhotoEl.textContent = allPhotos.length;
 }
 
 // Render Users Table
@@ -1138,8 +1210,17 @@ async function saveYield() {
 }
 
 async function deletePlot(plotId, plotLot) {
-    if (!confirm(`Are you sure you want to delete plot ${plotLot}?`)) return;
+    if (!confirm(`Are you sure you want to delete plot ${plotLot}? \n\nThis action cannot be undone.`)) return;
     
+    // UI Experience: Find the button that was clicked to show loading state
+    const btn = document.activeElement; 
+    const originalText = btn ? btn.innerText : 'Delete';
+    
+    if (btn && btn.tagName === 'BUTTON') {
+        btn.disabled = true;
+        btn.innerText = 'Deleting...';
+    }
+
     try {
         const data = await apiCall('/plots/delete_plot.php', {
             method: 'POST',
@@ -1148,6 +1229,8 @@ async function deletePlot(plotId, plotLot) {
         
         if (data.success) {
             loadPlots();
+            // Update dashboard numbers if the function exists
+            if (typeof loadQuickStats === 'function') loadQuickStats();
             alert('Plot deleted successfully!');
         } else {
             alert(data.error || 'Error deleting plot');
@@ -1155,6 +1238,12 @@ async function deletePlot(plotId, plotLot) {
     } catch (error) {
         console.error('Delete error:', error);
         alert('Error deleting plot');
+    } finally {
+        // Always restore the button state
+        if (btn && btn.tagName === 'BUTTON') {
+            btn.disabled = false;
+            btn.innerText = originalText;
+        }
     }
 }
 
@@ -1499,13 +1588,29 @@ async function updateUser() {
 }
 
 async function deleteUser() {
+    // 1. Get ID from the hidden input in the modal
     const userId = document.getElementById('edit-user-id').value;
     const user = allUsers.find(u => u.id == userId);
     
-    if (!confirm(`Are you sure you want to delete ${user.name}? This will also delete all their plots and data.`)) {
+    if (!user) {
+        alert('User not found');
         return;
     }
+
+    // 2. Confirm deletion
+    const confirmed = confirm(`Are you sure you want to delete ${user.name}?\n\nWARNING: This will also delete all their plots, photos, and harvest data.`);
+    if (!confirmed) return;
+
+    // 3. Add Loading State (Improvement)
+    // Find the delete button to disable it while processing
+    const deleteBtn = document.querySelector('#edit-user-modal .btn-danger') || document.activeElement;
+    const originalText = deleteBtn ? deleteBtn.innerText : 'Delete';
     
+    if (deleteBtn) {
+        deleteBtn.disabled = true;
+        deleteBtn.innerText = 'Deleting...';
+    }
+
     try {
         const data = await apiCall('/admin/delete_user.php', {
             method: 'POST',
@@ -1514,14 +1619,25 @@ async function deleteUser() {
         
         if (data.success) {
             closeEditUserModal();
-            loadUsers();
-            loadPlots();
+            loadUsers(); // Refresh user list
+            loadPlots(); // Refresh plots (since user's plots are gone)
+            
+            // Also refresh quick stats if the function exists
+            if (typeof loadQuickStats === 'function') loadQuickStats();
+            
             alert('User deleted successfully!');
         } else {
             alert(data.error || 'Error deleting user');
         }
     } catch (error) {
-        alert('Error deleting user');
+        console.error('Delete error:', error);
+        alert('Error deleting user: ' + error.message);
+    } finally {
+        // 4. Restore Button State
+        if (deleteBtn) {
+            deleteBtn.disabled = false;
+            deleteBtn.innerText = originalText;
+        }
     }
 }
 
@@ -3133,9 +3249,26 @@ async function updateRegion() {
 
 async function deleteRegion() {
     const id = document.getElementById('edit-region-id').value;
+    const name = document.getElementById('edit-region-name').value;
     
-    if (!confirm('Are you sure? This will affect all cooperations and locations under this region.')) {
+    const warningMsg = `⚠️ CRITICAL WARNING ⚠️\n\n` +
+        `Are you sure you want to delete the region "${name}"?\n\n` +
+        `This will PERMANENTLY DELETE all:\n` +
+        `1. Cooperations under this region\n` +
+        `2. Locations under those cooperations\n` +
+        `3. Users and Plots assigned to this area\n\n` +
+        `This action cannot be undone.`;
+
+    if (!confirm(warningMsg)) {
         return;
+    }
+    
+    const btn = document.querySelector('#edit-region-modal .btn-danger') || document.activeElement;
+    const originalText = btn ? btn.innerText : 'Delete';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Deleting...';
     }
     
     try {
@@ -3152,7 +3285,13 @@ async function deleteRegion() {
             alert(data.error || 'Error deleting region');
         }
     } catch (error) {
+        console.error('Error:', error);
         alert('Error deleting region');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = originalText;
+        }
     }
 }
 
@@ -3246,9 +3385,22 @@ async function updateCooperation() {
 
 async function deleteCooperation() {
     const id = document.getElementById('edit-coop-id').value;
+    const name = document.getElementById('edit-coop-name').value;
     
-    if (!confirm('Are you sure? This will affect all locations under this cooperation.')) {
+    const warningMsg = `Are you sure you want to delete the cooperation "${name}"?\n\n` +
+        `WARNING: This will delete all Locations assigned to this Cooperation.\n` +
+        `Users assigned to these locations may lose their assignment data.`;
+
+    if (!confirm(warningMsg)) {
         return;
+    }
+    
+    const btn = document.querySelector('#edit-cooperation-modal .btn-danger') || document.activeElement;
+    const originalText = btn ? btn.innerText : 'Delete';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Deleting...';
     }
     
     try {
@@ -3265,7 +3417,13 @@ async function deleteCooperation() {
             alert(data.error || 'Error deleting cooperation');
         }
     } catch (error) {
+        console.error('Error:', error);
         alert('Error deleting cooperation');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = originalText;
+        }
     }
 }
 
@@ -3357,7 +3515,7 @@ function filterCooperationsForEditLoc() {
         });
     }
 }
-
+// Update Location
 async function updateLocationItem() {
     const id = document.getElementById('edit-loc-id').value;
     const coopId = document.getElementById('edit-loc-cooperation').value;
@@ -3389,27 +3547,368 @@ alert(data.error || 'Error updating location');
 alert('Error updating location');
 }
 }
+// Delete Location
 async function deleteLocationItem() {
-const id = document.getElementById('edit-loc-id').value;
-if (!confirm('Are you sure you want to delete this location?')) {
-    return;
+    const id = document.getElementById('edit-loc-id').value;
+    const name = document.getElementById('edit-loc-name').value; // Get name for better confirmation
+
+    if (!confirm(`Are you sure you want to delete location "${name}"?`)) {
+        return;
+    }
+
+    // UI Experience: Lock the delete button
+    const btn = document.querySelector('#edit-location-modal .btn-danger') || document.activeElement;
+    const originalText = btn ? btn.innerText : 'Delete';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Deleting...';
+    }
+
+    try {
+        const data = await apiCall('/locations/delete_location.php', {
+            method: 'POST',
+            body: JSON.stringify({ id })
+        });
+        
+        if (data.success) {
+            closeEditLocationModal();
+            loadLocationHierarchy();
+            alert('Location deleted successfully!');
+        } else {
+            alert(data.error || 'Error deleting location');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error deleting location: ' + error.message);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = originalText;
+        }
+    }
 }
 
-try {
-    const data = await apiCall('/locations/delete_location.php', {
-        method: 'POST',
-        body: JSON.stringify({ id })
+
+// ========================================
+// PLANT HEALTH ANALYSIS FUNCTIONS
+// ========================================
+
+// Load Health Analyses
+async function loadHealthAnalyses() {
+    console.log('Loading health analyses...');
+    try {
+        const data = await apiCall('/plant_health/get_analyses.php');
+        
+        console.log('Health analyses response:', data);
+        
+        if (data.success) {
+            allHealthAnalyses = data.analyses || [];
+            console.log('Loaded analyses count:', allHealthAnalyses.length);
+            updateHealthStats();
+            renderHealthAnalyses();
+        } else {
+            console.error('Failed to load analyses:', data.error);
+            const container = document.getElementById('health-analyses-list');
+            if (container) {
+                container.innerHTML = `<p class="text-center" style="padding: 20px; color: #dc2626;">Error: ${data.error || 'Failed to load analyses'}</p>`;
+            }
+        }
+    } catch (error) {
+        console.error('Error loading health analyses:', error);
+        const container = document.getElementById('health-analyses-list');
+        if (container) {
+            container.innerHTML = `<p class="text-center" style="padding: 20px; color: #dc2626;">Error loading analyses: ${error.message}</p>`;
+        }
+    }
+}
+
+// Update Health Statistics
+function updateHealthStats() {
+    const total = allHealthAnalyses.length;
+    const healthy = allHealthAnalyses.filter(a => 
+        a.health_status === 'Healthy'
+    ).length;
+    const moderate = allHealthAnalyses.filter(a => 
+        a.health_status === 'Minor Issues' || a.health_status === 'Moderate Disease'
+    ).length;
+    const severe = allHealthAnalyses.filter(a => 
+        a.health_status === 'Severe Disease' || a.health_status === 'Critical'
+    ).length;
+    
+    const statTotal = document.getElementById('health-total-count');
+    const statHealthy = document.getElementById('health-healthy-count');
+    const statModerate = document.getElementById('health-moderate-count');
+    const statSevere = document.getElementById('health-severe-count');
+    
+    if (statTotal) statTotal.textContent = total;
+    if (statHealthy) statHealthy.textContent = healthy;
+    if (statModerate) statModerate.textContent = moderate;
+    if (statSevere) statSevere.textContent = severe;
+}
+
+// Helper function to get health status color
+function getHealthColor(status) {
+    const healthColors = {
+        'Healthy': '#10b981',
+        'Minor Issues': '#f59e0b',
+        'Moderate Disease': '#f59e0b',
+        'Severe Disease': '#ef4444',
+        'Critical': '#dc2626'
+    };
+    return healthColors[status] || '#6b7280';
+}
+
+// Helper function to get urgency level color
+function getUrgencyColor(urgency) {
+    const urgencyColors = {
+        'Low': '#10b981',
+        'Medium': '#f59e0b',
+        'High': '#ef4444',
+        'Critical': '#dc2626'
+    };
+    return urgencyColors[urgency] || '#6b7280';
+}
+
+// Render Health Analyses
+function renderHealthAnalyses() {
+    const container = document.getElementById('health-analyses-list');
+    
+    if (!container) {
+        console.error('health-analyses-list container not found!');
+        return;
+    }
+    
+    const regionFilter = document.getElementById('health-region-filter')?.value || '';
+    const statusFilter = document.getElementById('health-status-filter')?.value || '';
+    const urgencyFilter = document.getElementById('health-urgency-filter')?.value || '';
+    
+    console.log('Rendering analyses:', {
+        total: allHealthAnalyses.length,
+        regionFilter,
+        statusFilter,
+        urgencyFilter
     });
     
-    if (data.success) {
-        closeEditLocationModal();
-        loadLocationHierarchy();
-        alert('Location deleted successfully!');
-    } else {
-        alert(data.error || 'Error deleting location');
+    let filtered = allHealthAnalyses.filter(analysis => {
+        const matchRegion = !regionFilter || analysis.region === regionFilter;
+        const matchStatus = !statusFilter || analysis.health_status === statusFilter;
+        const matchUrgency = !urgencyFilter || analysis.urgency_level === urgencyFilter;
+        return matchRegion && matchStatus && matchUrgency;
+    });
+    
+    console.log('Filtered analyses:', filtered.length);
+    
+    if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-center" style="padding: 20px; color: #999;">No analyses found. Upload a plant image from the farmer dashboard to get started.</p>';
+        return;
     }
-} catch (error) {
-    alert('Error deleting location');
-}
+    
+    container.innerHTML = filtered.map(analysis => {
+        const date = new Date(analysis.analyzed_at).toLocaleDateString();
+        const time = new Date(analysis.analyzed_at).toLocaleTimeString();
+        const urgencyColor = getUrgencyColor(analysis.urgency_level);
+        const healthColor = getHealthColor(analysis.health_status);
+        
+        return `
+            <div style="padding: 15px; margin-bottom: 15px; background: white; border-radius: 8px; border-left: 4px solid ${healthColor}; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="viewHealthAnalysis(${analysis.id})">
+                <div style="display: flex; gap: 15px;">
+                    <img src="${analysis.image_path}" style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px;" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23ddd\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23999\'%3ENo Image%3C/text%3E%3C/svg%3E'">
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                            <div>
+                                <strong style="font-size: 1.1rem; color: #374151;">Plot: ${analysis.plot_lot || 'Unknown'}</strong>
+                                <div style="font-size: 0.875rem; color: #6b7280; margin-top: 5px;">
+                                    <strong>Farmer:</strong> ${analysis.farmer_name || 'Unknown'} ${analysis.farmer_phone ? '(' + analysis.farmer_phone + ')' : ''}<br>
+                                    <strong>Location:</strong> ${analysis.region || 'Unknown'} - ${analysis.location || 'Unknown'}
+                                </div>
+                            </div>
+                            <span style="padding: 4px 12px; background: ${urgencyColor}15; color: ${urgencyColor}; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">
+                                ${analysis.urgency_level || 'Unknown'} Urgency
+                            </span>
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 10px; margin-bottom: 10px;">
+                            <span style="padding: 6px 12px; background: ${healthColor}15; color: ${healthColor}; border-radius: 8px; font-size: 0.875rem; font-weight: 600;">
+                                ${analysis.health_status || 'Unknown'}
+                            </span>
+                        </div>
+                        <div style="font-size: 0.875rem; color: #6b7280;">
+                            📅 ${date} ${time}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
+// View Health Analysis Detail
+function viewHealthAnalysis(analysisId) {
+    console.log('Viewing analysis:', analysisId);
+    console.log('All analyses:', allHealthAnalyses);
+    console.log('Looking for ID:', analysisId, 'Type:', typeof analysisId);
+    
+    // Convert to number to handle type mismatch
+    const numericId = parseInt(analysisId);
+    
+    // Try both strict and loose comparison
+    const analysis = allHealthAnalyses.find(a => a.id == numericId || a.id === numericId || a.id == analysisId);
+    
+    if (!analysis) {
+        console.error('Analysis not found:', analysisId);
+        console.log('Available IDs:', allHealthAnalyses.map(a => ({ id: a.id, type: typeof a.id })));
+        alert('Analysis not found. Check console for details.');
+        return;
+    }
+    
+    console.log('Found analysis:', analysis);
+    
+    const date = new Date(analysis.analyzed_at).toLocaleDateString();
+    const time = new Date(analysis.analyzed_at).toLocaleTimeString();
+    
+    const urgencyColor = getUrgencyColor(analysis.urgency_level);
+    const healthColor = getHealthColor(analysis.health_status);
+    
+    const modalContent = document.getElementById('health-analysis-content');
+    if (!modalContent) {
+        console.error('health-analysis-content not found!');
+        return;
+    }
+    
+    modalContent.innerHTML = `
+        <div style="line-height: 1.6;">
+            <!-- Header -->
+            <div style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e5e7eb;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
+                    <div>
+                        <h3 style="margin: 0; color: #374151;">Plot: ${analysis.plot_lot || 'Unknown'}</h3>
+                        <p style="margin: 5px 0; color: #6b7280;">
+                            <strong>Farmer:</strong> ${analysis.farmer_name || 'Unknown'} ${analysis.farmer_phone ? '(' + analysis.farmer_phone + ')' : ''}<br>
+                            <strong>Location:</strong> ${analysis.region || 'Unknown'} - ${analysis.location || 'Unknown'}
+                        </p>
+                    </div>
+                </div>
+                <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">📅 Analyzed: ${date} ${time}</p>
+            </div>
+            
+            <!-- Status Cards -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                <div style="padding: 20px; background: ${healthColor}15; border-radius: 8px; border-left: 4px solid ${healthColor};">
+                    <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 5px;">Health Status</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: ${healthColor};">${analysis.health_status || 'Unknown'}</div>
+                </div>
+                <div style="padding: 20px; background: ${urgencyColor}15; border-radius: 8px; border-left: 4px solid ${urgencyColor};">
+                    <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 5px;">Urgency Level</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: ${urgencyColor};">${analysis.urgency_level || 'Unknown'}</div>
+                </div>
+            </div>
+            
+            <!-- Image -->
+            <div style="margin-bottom: 20px; text-align: center;">
+                <img src="${analysis.image_path}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display: none; padding: 40px; background: #f3f4f6; border-radius: 8px; color: #6b7280;">
+                    Image not available
+                </div>
+            </div>
+            
+            <!-- Analysis Results -->
+            <div style="background: #f9fafb; padding: 20px; border-radius: 8px;">
+                <h4 style="color: #374151; margin-bottom: 15px;">📋 AI Analysis Results</h4>
+                <div style="white-space: pre-wrap; line-height: 1.8; color: #4b5563; font-size: 0.95rem;">
+                    ${formatHealthAnalysisText(analysis.analysis_result || 'No analysis available')}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    const modal = document.getElementById('health-analysis-modal');
+    if (modal) {
+        modal.classList.add('active');
+    } else {
+        console.error('health-analysis-modal not found!');
+    }
+}
+
+function closeHealthAnalysisModal() {
+    const modal = document.getElementById('health-analysis-modal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+// Format Health Analysis Text
+function formatHealthAnalysisText(text) {
+    if (!text) return 'No analysis available';
+    
+    // Convert markdown-style formatting
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong style="color: #374151;">$1</strong>');
+    text = text.replace(/^(#+)\s+(.+)$/gm, (match, hashes, content) => {
+        const level = Math.min(hashes.length, 4);
+        return `<h${level + 3} style="color: #10b981; margin-top: 20px; margin-bottom: 10px; font-weight: 600;">${content}</h${level + 3}>`;
+    });
+    
+    // Convert bullet points
+    text = text.replace(/^[•\-\*]\s+(.+)$/gm, '<div style="margin-left: 20px; margin-bottom: 5px;">• $1</div>');
+    
+    // Convert numbered lists
+    text = text.replace(/^(\d+)\.\s+(.+)$/gm, '<div style="margin-left: 20px; margin-bottom: 5px;">$1. $2</div>');
+    
+    // Highlight important sections
+    text = text.replace(/(Health Status|Disease Detection|Symptoms|Recommended Actions|Preventive Measures|Urgency Level):/gi, 
+        '<strong style="color: #059669; font-size: 1.05rem;">$1:</strong>');
+    
+    return text;
+}
+// --- Admin Modals ---
+
+function openPhotoModal(url) {
+    const modal = document.getElementById('photo-detail-modal');
+    document.getElementById('photo-detail-content').innerHTML = `
+        <img src="${url}" style="width:100%; height:auto;">
+    `; // [cite: 19]
+    modal.style.display = 'block';
+}
+
+function openAdminAnalysisModal(item) {
+    const modal = document.getElementById('health-analysis-modal');
+    const content = document.getElementById('health-analysis-content'); // [cite: 20]
+    
+    content.innerHTML = `
+        <div class="row">
+            <div class="col-md-4">
+                <img src="${item.image_path}" class="img-fluid rounded mb-3">
+                <ul class="list-group">
+                    <li class="list-group-item"><strong>Farmer:</strong> ${item.farmer_name}</li>
+                    <li class="list-group-item"><strong>Contact:</strong> ${item.farmer_phone}</li>
+                    <li class="list-group-item"><strong>Location:</strong> ${item.location}</li>
+                </ul>
+            </div>
+            <div class="col-md-8">
+                <h4>AI Analysis Report</h4>
+                <div class="analysis-text p-3 bg-light rounded">
+                    ${formatGeminiText(item.analysis_result)}
+                </div>
+            </div>
+        </div>
+    `;
+    modal.style.display = 'block';
+}
+
+// --- Utilities ---
+
+function getUrgencyColor(level) {
+    switch(level) {
+        case 'Critical': return '#dc2626';
+        case 'High': return '#ea580c';
+        case 'Medium': return '#ca8a04';
+        default: return '#16a34a';
+    }
+}
+
+function animateValue(id, value) {
+    document.getElementById(id).innerText = value;
+}
+
+// Close modal handlers (global)
+window.closePhotoDetailModal = () => document.getElementById('photo-detail-modal').style.display = 'none';
+window.closeHealthAnalysisModal = () => document.getElementById('health-analysis-modal').style.display = 'none';

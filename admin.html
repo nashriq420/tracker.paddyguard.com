@@ -178,7 +178,117 @@
                 </div>
             </div>
         </div>
+<!-- Add this to admin.html and region.html -->
 
+<!-- Activity Logs Card -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Activity Logs</h3>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" onclick="exportLogs()">📥 Export CSV</button>
+            <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Refresh</button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="search-bar">
+        <select id="log-activity-type-filter">
+            <option value="">All Activities</option>
+            <option value="login">Login</option>
+            <option value="logout">Logout</option>
+            <option value="create_user">Create User</option>
+            <option value="update_user">Update User</option>
+            <option value="delete_user">Delete User</option>
+            <option value="create_plot">Create Plot</option>
+            <option value="update_plot">Update Plot</option>
+            <option value="delete_plot">Delete Plot</option>
+            <option value="update_yield">Update Yield</option>
+            <option value="upload_photo">Upload Photo</option>
+            <option value="delete_photo">Delete Photo</option>
+            <option value="create_location">Create Location</option>
+            <option value="update_location">Update Location</option>
+            <option value="delete_location">Delete Location</option>
+        </select>
+
+        <select id="log-user-filter">
+            <option value="">All Users</option>
+            <!-- Populated dynamically -->
+        </select>
+
+        <input type="date" id="log-date-from" class="form-control" placeholder="From Date">
+        <input type="date" id="log-date-to" class="form-control" placeholder="To Date">
+
+        <button class="btn btn-primary" onclick="applyLogFilters()">Apply Filters</button>
+        <button class="btn btn-secondary" onclick="clearLogFilters()">Clear</button>
+    </div>
+
+    <!-- Statistics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Total Activities</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #1e40af;" id="log-stat-total">0</div>
+        </div>
+        <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Today</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="log-stat-today">0</div>
+        </div>
+        <div style="padding: 15px; background: #fef3c7; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #92400e; margin-bottom: 5px;">This Week</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #92400e;" id="log-stat-week">0</div>
+        </div>
+        <div style="padding: 15px; background: #e9d5ff; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #7e22ce; margin-bottom: 5px;">Active Users</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #7e22ce;" id="log-stat-users">0</div>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Activity</th>
+                    <th>Description</th>
+                    <th>Region/Location</th>
+                    <th>IP Address</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="logs-table-body">
+                <tr>
+                    <td colspan="8" class="text-center">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+        <div>
+            Showing <span id="log-showing-from">0</span> to <span id="log-showing-to">0</span> of <span id="log-total-count">0</span> logs
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" id="log-prev-btn" onclick="previousLogPage()">← Previous</button>
+            <button class="btn btn-secondary" id="log-next-btn" onclick="nextLogPage()">Next →</button>
+        </div>
+    </div>
+</div>
+
+<!-- Log Detail Modal -->
+<div id="log-detail-modal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Activity Details</h3>
+            <button class="close-btn" onclick="closeLogDetailModal()">&times;</button>
+        </div>
+        <div id="log-detail-content">
+            <!-- Details will be loaded here -->
+        </div>
+    </div>
+</div>
         <!-- Tab Content: Data Quality -->
         <div id="content-quality" class="tab-content">
             <div id="quality-dashboard-root">

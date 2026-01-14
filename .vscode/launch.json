@@ -8,7 +8,7 @@
             "name": "Launch Chrome",
             "request": "launch",
             "type": "chrome",
-            "url": "http://localhost:8080",
+            "url": "http://http://tracker.paddyguard.com.test:8080/",
             "webRoot": "${workspaceFolder}"
         },
         {
