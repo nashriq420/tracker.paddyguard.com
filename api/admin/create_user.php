@@ -13,6 +13,8 @@ $db_name = "paddygua_tracker";
 $username = "root";
 $password = "";
 
+require_once(__DIR__ . '/../logs/log_activity.php');
+
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -87,5 +89,35 @@ try {
 } catch(PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
+}
+
+// After successful user creation:
+if ($result) {
+    // Log the activity
+    logActivity(
+        $conn,
+        $user_id, // Current user (admin/manager) ID
+        $decoded['name'] ?? 'Unknown', // Current user name
+        $role, // Current user role
+        'create_user',
+        "Created new {$data->role} user: {$data->name}",
+        [
+            'entity_type' => 'user',
+            'entity_id' => $conn->lastInsertId(),
+            'entity_name' => $data->name,
+            'new_value' => [
+                'name' => $data->name,
+                'phone' => $data->phone,
+                'role' => $data->role,
+                'location_id' => $location_id
+            ]
+        ]
+    );
+    
+    echo json_encode([
+        "success" => true,
+        "message" => "User created successfully",
+        "user_id" => $conn->lastInsertId()
+    ]);
 }
 ?>

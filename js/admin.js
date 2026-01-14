@@ -10,6 +10,10 @@ let photoMap = null;
 let mapMarkers = [];
 let mapVisible = false;
 let allHealthAnalyses = [];
+let allLogs = [];
+let currentLogPage = 0;
+let logsPerPage = 50;
+let totalLogs = 0;
 
 // Location hierarchy data
 let locationHierarchy = {
@@ -52,6 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
     loadQuickStats();
     loadPhotos();
     loadHealthAnalyses();
+    loadActivityLogs();
+    populateLogUserFilter();
     
     // Existing listeners - with null checks
     const userSearch = document.getElementById('user-search');
@@ -109,6 +115,17 @@ const healthUrgencyFilter = document.getElementById('health-urgency-filter');
 if (healthRegionFilter) healthRegionFilter.addEventListener('change', renderHealthAnalyses);
 if (healthStatusFilter) healthStatusFilter.addEventListener('change', renderHealthAnalyses);
 if (healthUrgencyFilter) healthUrgencyFilter.addEventListener('change', renderHealthAnalyses);
+
+//activity log filters
+    const logActivityFilter = document.getElementById('log-activity-type-filter');
+    const logUserFilter = document.getElementById('log-user-filter');
+    const logDateFrom = document.getElementById('log-date-from');
+    const logDateTo = document.getElementById('log-date-to');
+    
+    if (logActivityFilter) logActivityFilter.addEventListener('change', applyLogFilters);
+    if (logUserFilter) logUserFilter.addEventListener('change', applyLogFilters);
+    if (logDateFrom) logDateFrom.addEventListener('change', applyLogFilters);
+    if (logDateTo) logDateTo.addEventListener('change', applyLogFilters);
 });
 
 // Logout
@@ -216,7 +233,7 @@ function switchTab(tabName) {
 // VALIDATION SYSTEM
 // ========================================
 
-// Modified saveYield with validation
+//// Modified saveYield with UI Utilities
 async function saveYield() {
     const plot_id = currentEditPlotId;
     const year = document.getElementById('edit-year').value;
@@ -225,19 +242,34 @@ async function saveYield() {
     const notes = document.getElementById('edit-notes').value;
     
     if (!yield_kg) {
-        alert('Please enter yield value');
+        UI.message.warning('Validation Error', 'Please enter yield value');
         return;
     }
     
-    // Show validating indicator
-    const saveBtn = event.target;
-    const originalText = saveBtn.textContent;
-    saveBtn.disabled = true;
-    saveBtn.innerHTML = '<span class="spinner"></span> Validating...';
-    
+    // Defined inner function to perform the actual save
+    const executeSave = async () => {
+        try {
+            const data = await apiCallWithUI('/plots/update_yield.php', {
+                method: 'POST',
+                body: JSON.stringify({ plot_id, year, season, yield_kg, notes })
+            }, 'Saving Yield Data...');
+            
+            if (data.success) {
+                closeEditYieldModal();
+                loadPlots({ showLoading: false }); // Refresh background
+                UI.message.success('Success', 'Yield updated successfully!');
+                
+                // Update quick stats
+                loadQuickStats();
+            }
+        } catch (error) {
+            // Error handled by apiCallWithUI
+        }
+    };
+
     try {
         // Step 1: Validate the yield data
-        const validationData = await apiCall('/validation/validate_yield.php', {
+        const validationData = await apiCallWithUI('/validation/validate_yield.php', {
             method: 'POST',
             body: JSON.stringify({ 
                 plot_id, 
@@ -245,94 +277,78 @@ async function saveYield() {
                 season, 
                 yield_kg: parseFloat(yield_kg) 
             })
-        });
-        
-        console.log('Validation result:', validationData);
+        }, 'Validating...');
         
         // Step 2: Check validation results
         if (validationData.validation && !validationData.validation.is_valid) {
             const errors = validationData.validation.errors || [];
             const warnings = validationData.validation.warnings || [];
             
-            // Build alert message
-            let message = '⚠️ DATA VALIDATION ALERTS\n\n';
+            // Build alert message HTML
+            let message = '';
             
             if (errors.length > 0) {
-                message += '❌ ERRORS (Data outside acceptable range):\n';
+                message += '<strong>Errors:</strong><br>';
                 errors.forEach(e => {
-                    message += `  • ${e.message}\n`;
-                    if (e.expected) message += `    Expected: ${e.expected}\n`;
+                    message += `• ${e.message}<br>`;
                 });
-                message += '\n';
             }
             
             if (warnings.length > 0) {
-                message += '⚠️ WARNINGS (Unusual but may be valid):\n';
+                message += '<br><strong>Warnings:</strong><br>';
                 warnings.forEach(w => {
-                    message += `  • ${w.message}\n`;
-                    if (w.previous && w.current) {
-                        message += `    Previous: ${w.previous} kg → Current: ${w.current} kg\n`;
-                    }
+                    message += `• ${w.message}<br>`;
                 });
-                message += '\n';
             }
             
-            message += 'This data has been flagged for review.\n\n';
-            message += 'Do you want to save it anyway?\n';
-            message += '(It will appear in Data Quality alerts)';
+            message += '<br>Do you want to force save this data? It will be flagged for review.';
+
+            // Use UI Confirm for override
+            UI.confirm.show({
+                title: 'Validation Alerts',
+                message: '', // We can't pass HTML to message easily in standard confirm, but let's try or assume text
+                // Since UI.confirm uses textContent, we might need to modify UI utils or just send text
+                // sending text version:
+                message: "Data has validation issues. " + (errors.length ? "Errors found. " : "") + (warnings.length ? "Warnings found." : "") + " Save anyway?",
+                confirmText: 'Force Save',
+                confirmClass: 'btn-warning',
+                onConfirm: executeSave
+            });
             
-            if (!confirm(message)) {
-                saveBtn.disabled = false;
-                saveBtn.textContent = originalText;
-                return;
-            }
         } else if (validationData.validation && validationData.validation.warnings && validationData.validation.warnings.length > 0) {
-            // Show warnings even if no errors
-            const warnings = validationData.validation.warnings;
-            let message = 'ℹ️ NOTICE:\n\n';
-            warnings.forEach(w => message += `  • ${w.message}\n`);
-            message += '\nContinue saving?';
-            
-            if (!confirm(message)) {
-                saveBtn.disabled = false;
-                saveBtn.textContent = originalText;
-                return;
-            }
-        }
-        
-        // Step 3: Save the yield data
-        saveBtn.textContent = 'Saving...';
-        
-        const data = await apiCall('/plots/update_yield.php', {
-            method: 'POST',
-            body: JSON.stringify({ plot_id, year, season, yield_kg, notes })
-        });
-        
-        if (data.success) {
-            closeEditYieldModal();
-            loadPlots();
-            
-            // Show success with validation info
-            let successMsg = 'Yield updated successfully!';
-            if (validationData.validation && validationData.validation.needs_review) {
-                successMsg += '\n\nNote: This entry has been flagged for quality review.';
-                successMsg += '\nCheck the Data Quality tab for details.';
-            }
-            alert(successMsg);
-            
-            // Update quick stats on overview
-            loadQuickStats();
+            // Warnings only
+            UI.confirm.show({
+                title: 'Validation Warnings',
+                message: 'There are warnings for this data. Continue saving?',
+                confirmText: 'Save',
+                onConfirm: executeSave
+            });
         } else {
-            alert(data.error);
+            // No issues, save directly
+            await executeSave();
         }
         
     } catch (error) {
-        console.error('Error:', error);
-        alert('Error updating yield: ' + error.message);
-    } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = originalText;
+        console.error('Validation Error:', error);
     }
+}
+
+// Edit Yield Modal
+function editYield(plotId, year, season, currentKg, plotLot) {
+    currentEditPlotId = plotId;
+    
+    document.getElementById('edit-plot-lot').textContent = plotLot;
+    document.getElementById('edit-year').value = year;
+    document.getElementById('edit-season').value = `Season ${season}`;
+    document.getElementById('edit-yield-kg').value = currentKg || '';
+    document.getElementById('edit-notes').value = '';
+    
+    document.getElementById('edit-yield-modal').classList.add('active');
+}
+
+function closeEditYieldModal() {
+    document.getElementById('edit-yield-modal').classList.remove('active');
+    currentEditPlotId = null;
 }
 // ========================================
 // QUALITY DASHBOARD FUNCTIONS
@@ -600,78 +616,58 @@ function renderQualityDashboard() {
 // ==========================================
 
 async function resolveAlert(alertId) {
-    if (!confirm('Are you sure you want to mark this alert as VALID/RESOLVED?')) return;
-    
-    // Show loading state
-    const btn = event.target; // Get the button that was clicked
-    const originalText = btn.innerHTML;
-    btn.innerHTML = '...';
-    btn.disabled = true;
-
-    try {
-        // FIX: Point to manage_alerts.php and use 'action' instead of 'status'
-        const data = await apiCall('/validation/manage_alerts.php', {
-            method: 'POST',
-            body: JSON.stringify({ 
-                action: 'resolve',   // Changed from status: 'resolved'
-                alert_id: alertId 
-            })
-        });
-        
-        if (data.success) {
-            // Refresh the dashboard to remove the item
-            loadQualityDashboard();
-            
-            // Also refresh quick stats if they exist
-            if (typeof loadQuickStats === 'function') loadQuickStats();
-        } else {
-            alert(data.error || 'Error resolving alert');
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+    UI.confirm.show({
+        title: 'Resolve Alert',
+        message: 'Are you sure you want to mark this alert as VALID/RESOLVED?',
+        confirmText: 'Resolve',
+        onConfirm: async () => {
+            try {
+                const data = await apiCallWithUI('/validation/manage_alerts.php', {
+                    method: 'POST',
+                    body: JSON.stringify({ 
+                        action: 'resolve',
+                        alert_id: alertId 
+                    })
+                }, 'Resolving...');
+                
+                if (data.success) {
+                    loadQualityDashboard();
+                    if (typeof loadQuickStats === 'function') loadQuickStats();
+                    UI.message.success('Resolved', 'Alert marked as resolved.');
+                }
+            } catch (error) {
+                // Handled by apiCallWithUI
+            }
         }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Failed to resolve alert');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-    }
+    });
 }
 
 async function flagAlert(alertId) {
+    // UI Utilities doesn't have prompt yet, sticking to native for input then using API wrapper
     const note = prompt("Enter a note about why this is being flagged:");
-    if (note === null) return; // User cancelled
+    if (note === null) return; 
     
-    const btn = event.target;
-    const originalText = btn.innerHTML;
-    btn.innerHTML = '...';
-    btn.disabled = true;
-
     try {
-        // FIX: Point to manage_alerts.php and use 'action' instead of 'status'
-        const data = await apiCall('/validation/manage_alerts.php', {
+        const data = await apiCallWithUI('/validation/manage_alerts.php', {
             method: 'POST',
             body: JSON.stringify({ 
-                action: 'flag',      // Changed from status: 'flagged'
+                action: 'flag',
                 alert_id: alertId,
-                notes: note          // Changed from note: note (PHP expects 'notes')
+                notes: note
             })
-        });
+        }, 'Flagging...');
         
         if (data.success) {
             loadQualityDashboard();
-        } else {
-            alert(data.error || 'Error flagging alert');
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+            UI.message.success('Flagged', 'Alert has been flagged.');
         }
     } catch (error) {
-        console.error('Error:', error);
-        alert('Failed to flag alert');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        // Handled by apiCallWithUI
     }
 }
-
+// ========================================
+// DATA LOADING
+// ========================================
 // Load Users
 async function loadUsers() {
     try {
@@ -817,29 +813,25 @@ function renderUsers() {
         `;
     }).join('');
 }
-//Edit farmers
+//View user details
 function viewUserDetails(userId) {
     const user = allUsers.find(u => u.id == userId);
-    
-    console.log('Looking for user ID:', userId);
-    console.log('All users:', allUsers);
-    console.log('Found user:', user);
-    
     if (!user) {
-        alert('User not found. Total users: ' + allUsers.length);
+        UI.message.error('Error', 'User not found');
         return;
     }
     
     const roleDisplay = user.role.replace('_', ' ').toUpperCase();
-    let message = `USER DETAILS\n\n`;
-    message += `Name: ${user.name}\n`;
-    message += `Phone: ${user.phone}\n`;
-    message += `Role: ${roleDisplay}\n`;
-    message += `Region: ${user.region || 'N/A'}\n`;
-    message += `Location: ${user.location || 'N/A'}\n`;
-    message += `Joined: ${new Date(user.created_at).toLocaleDateString()}\n`;
+    let message = `
+        <strong>Name:</strong> ${user.name}<br>
+        <strong>Phone:</strong> ${user.phone}<br>
+        <strong>Role:</strong> ${roleDisplay}<br>
+        <strong>Region:</strong> ${user.region || 'N/A'}<br>
+        <strong>Location:</strong> ${user.location || 'N/A'}<br>
+        <strong>Joined:</strong> ${new Date(user.created_at).toLocaleDateString()}
+    `;
     
-    alert(message);
+    UI.message.info('User Details', message);
 }
 // Render Plots Table
 function renderPlots() {
@@ -963,43 +955,68 @@ function updateLocationOptions() {
 }
 
 async function addUser() {
-    const name = document.getElementById('new-user-name').value.trim();
-    const phone = document.getElementById('new-user-phone').value.trim();
-    const password = document.getElementById('new-user-password').value;
-    const role = document.getElementById('new-user-role').value;
-    const locationId = document.getElementById('new-user-location').value;
-    
-    if (!name || !phone || !password) {
-        showUserError('Please fill in all required fields');
+    // 1. Gather Form Data
+    const formData = {
+        name: document.getElementById('new-user-name').value.trim(),
+        phone: document.getElementById('new-user-phone').value.trim(),
+        password: document.getElementById('new-user-password').value,
+        role: document.getElementById('new-user-role').value,
+        location_id: document.getElementById('new-user-location').value
+    };
+
+    // 2. Validate (Using your new Validator pattern)
+    // We construct the rules object dynamically based on the role
+    const rules = {
+        name: [v => Validator.required(v, 'Name')],
+        phone: [
+            v => Validator.required(v, 'Phone'), 
+            v => Validator.phone(v)
+        ],
+        password: [
+            v => Validator.required(v, 'Password'), 
+            v => Validator.password(v)
+        ]
+    };
+
+    // Add location validation only if not admin
+    if (formData.role !== 'admin') {
+        rules.location_id = [v => Validator.required(v, 'Location')];
+    }
+
+    const errors = Validator.validateForm(formData, rules);
+
+    // If there are errors, show them and stop
+    if (Validator.showErrors(errors)) {
         return;
     }
-    
-    if (role !== 'admin' && !locationId) {
-        showUserError('Please select a location');
-        return;
-    }
+
+    // 3. Submit with Loading State
+    // Find the button (assuming it's the active element or finding it by class)
+    const submitBtn = document.querySelector('#add-user-modal .btn-success') || document.activeElement;
     
     try {
-        const data = await apiCall('/admin/create_user.php', {
+        // A. Turn on loading state
+        UI.loading.button(submitBtn, true);
+
+        // B. API Call
+        const data = await apiCallWithUI('/admin/create_user.php', {
             method: 'POST',
-            body: JSON.stringify({ 
-                name, 
-                phone, 
-                password, 
-                role, 
-                location_id: locationId 
-            })
-        });
-        
+            body: JSON.stringify(formData)
+        }, 'Creating User...'); // Optional: override the full screen loader message
+
+        // C. Success
         if (data.success) {
             closeAddUserModal();
             loadUsers();
-            alert('User created successfully!');
-        } else {
-            showUserError(data.error);
+            UI.message.success('Success', 'User created successfully!');
         }
+
     } catch (error) {
-        showUserError('Error creating user');
+        // Error is handled by apiCallWithUI, but we catch here if we need specific logic
+        console.error(error);
+    } finally {
+        // D. Turn off loading state (Always runs, even if error)
+        UI.loading.button(submitBtn, false);
     }
 }
 function showUserError(message) {
@@ -1047,203 +1064,34 @@ function updatePlotLocationOptions() {
 // Add Plot Modal
 
 async function addPlot() {
-    console.log("addPlot called");
-    
     const plot_lot = document.getElementById('new-plot-lot').value.trim();
     const farmer_id = document.getElementById('new-plot-farmer').value;
-    
-    // Note: We get the IDs from the dropdowns
     const region_id = document.getElementById('new-plot-region').value;
     const location_id = document.getElementById('new-plot-location').value;
     
     if (!plot_lot || !farmer_id || !location_id) {
-        alert('Please fill in all required fields (Lot, Farmer, Location)');
+        UI.message.warning('Validation Error', 'Please fill in Lot, Farmer, and Location');
         return;
     }
-    
-    // Construct the payload matching what the error requested
-    const payload = {
-        plot_lot: plot_lot,
-        farmer_id: farmer_id,
-        location_id: location_id, // FIX: backend expects 'location_id', not 'location'
-        region: region_id         // Sending region ID just in case
-    };
 
     try {
-        const data = await apiCall('/plots/create_plot.php', {
+        const data = await apiCallWithUI('/plots/create_plot.php', {
             method: 'POST',
-            body: JSON.stringify(payload)
-        });
+            body: JSON.stringify({
+                plot_lot: plot_lot,
+                farmer_id: farmer_id,
+                location_id: location_id,
+                region: region_id
+            })
+        }, 'Creating Plot...');
         
         if (data.success) {
             closeAddPlotModal();
             loadPlots();
-            alert('Plot created successfully!');
-        } else {
-            alert('Failed: ' + (data.error || 'Unknown error'));
+            UI.message.success('Success', 'Plot created successfully!');
         }
     } catch (error) {
-        console.error("Add plot error:", error);
-        alert('Error creating plot: ' + error.message);
-    }
-}
-
-
-// Edit Yield Modal
-function editYield(plotId, year, season, currentKg, plotLot) {
-    currentEditPlotId = plotId;
-    
-    document.getElementById('edit-plot-lot').textContent = plotLot;
-    document.getElementById('edit-year').value = year;
-    document.getElementById('edit-season').value = `Season ${season}`;
-    document.getElementById('edit-yield-kg').value = currentKg || '';
-    document.getElementById('edit-notes').value = '';
-    
-    document.getElementById('edit-yield-modal').classList.add('active');
-}
-
-function closeEditYieldModal() {
-    document.getElementById('edit-yield-modal').classList.remove('active');
-    currentEditPlotId = null;
-}
-
-
-// MODIFIED: saveYield with validation
-async function saveYield() {
-    const plot_id = currentEditPlotId;
-    const year = document.getElementById('edit-year').value;
-    const season = document.getElementById('edit-season').value.includes('1') ? '1' : '2';
-    const yield_kg = document.getElementById('edit-yield-kg').value;
-    const notes = document.getElementById('edit-notes').value;
-    
-    if (!yield_kg) {
-        alert('Please enter yield value');
-        return;
-    }
-    
-    try {
-        // Step 1: Validate the yield data
-        const validationData = await apiCall('/validation/validate_yield.php', {
-            method: 'POST',
-            body: JSON.stringify({ 
-                plot_id, 
-                year: parseInt(year), 
-                season, 
-                yield_kg: parseFloat(yield_kg) 
-            })
-        });
-        
-        console.log('Validation result:', validationData);
-        
-        // Step 2: Check validation results
-        if (validationData.validation && !validationData.validation.is_valid) {
-            const errors = validationData.validation.errors || [];
-            const warnings = validationData.validation.warnings || [];
-            
-            // Build alert message
-            let message = '⚠️ DATA VALIDATION ALERTS\n\n';
-            
-            if (errors.length > 0) {
-                message += '❌ ERRORS (Data outside acceptable range):\n';
-                errors.forEach(e => {
-                    message += `  • ${e.message}\n`;
-                    if (e.expected) message += `    Expected: ${e.expected}\n`;
-                });
-                message += '\n';
-            }
-            
-            if (warnings.length > 0) {
-                message += '⚠️ WARNINGS (Unusual but may be valid):\n';
-                warnings.forEach(w => {
-                    message += `  • ${w.message}\n`;
-                    if (w.previous && w.current) {
-                        message += `    Previous: ${w.previous} kg → Current: ${w.current} kg\n`;
-                    }
-                });
-                message += '\n';
-            }
-            
-            message += 'This data has been flagged for review.\n\n';
-            message += 'Do you want to save it anyway?\n';
-            message += '(It will appear in Data Quality alerts)';
-            
-            if (!confirm(message)) {
-                return;
-            }
-        } else if (validationData.validation && validationData.validation.warnings && validationData.validation.warnings.length > 0) {
-            // Show warnings even if no errors
-            const warnings = validationData.validation.warnings;
-            let message = 'ℹ️ NOTICE:\n\n';
-            warnings.forEach(w => message += `  • ${w.message}\n`);
-            message += '\nContinue saving?';
-            
-            if (!confirm(message)) {
-                return;
-            }
-        }
-        
-        // Step 3: Save the yield data
-        const data = await apiCall('/plots/update_yield.php', {
-            method: 'POST',
-            body: JSON.stringify({ plot_id, year, season, yield_kg, notes })
-        });
-        
-        if (data.success) {
-            closeEditYieldModal();
-            loadPlots();
-            
-            // Show success with validation info
-            let successMsg = 'Yield updated successfully!';
-            if (validationData.validation && validationData.validation.needs_review) {
-                successMsg += '\n\nNote: This entry has been flagged for quality review.';
-                successMsg += '\nCheck the Data Quality tab for details.';
-            }
-            alert(successMsg);
-        } else {
-            alert(data.error);
-        }
-        
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Error updating yield: ' + error.message);
-    }
-}
-
-async function deletePlot(plotId, plotLot) {
-    if (!confirm(`Are you sure you want to delete plot ${plotLot}? \n\nThis action cannot be undone.`)) return;
-    
-    // UI Experience: Find the button that was clicked to show loading state
-    const btn = document.activeElement; 
-    const originalText = btn ? btn.innerText : 'Delete';
-    
-    if (btn && btn.tagName === 'BUTTON') {
-        btn.disabled = true;
-        btn.innerText = 'Deleting...';
-    }
-
-    try {
-        const data = await apiCall('/plots/delete_plot.php', {
-            method: 'POST',
-            body: JSON.stringify({ plot_id: plotId })
-        });
-        
-        if (data.success) {
-            loadPlots();
-            // Update dashboard numbers if the function exists
-            if (typeof loadQuickStats === 'function') loadQuickStats();
-            alert('Plot deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting plot');
-        }
-    } catch (error) {
-        console.error('Delete error:', error);
-        alert('Error deleting plot');
-    } finally {
-        // Always restore the button state
-        if (btn && btn.tagName === 'BUTTON') {
-            btn.disabled = false;
-            btn.innerText = originalText;
-        }
+        // Handled by apiCallWithUI
     }
 }
 
@@ -1264,10 +1112,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Load Photos
-async function loadPhotos() {
+async function loadPhotos(options = {}) {
     try {
-        const data = await apiCall('/photos/get_photos.php');
-        
+        const data = await apiCallWithUI('/photos/get_photos.php', options);
         if (data.success) {
             allPhotos = data.photos;
             updateStats();
@@ -1328,65 +1175,47 @@ function renderUsers() {
 
 function openEditUserModal(userId) {
     const user = allUsers.find(u => u.id == userId);
-    
-    console.log('Edit user:', user);
-    
     if (!user) {
-        alert('User not found');
+        UI.message.error('Error', 'User not found');
         return;
     }
     
-    // Populate location dropdowns first
     populateLocationDropdowns();
     
-
-    
-    // Set basic fields
     document.getElementById('edit-user-id').value = user.id;
     document.getElementById('edit-user-name').value = user.name;
     document.getElementById('edit-user-phone').value = user.phone;
     document.getElementById('edit-user-password').value = '';
     document.getElementById('edit-user-role').value = user.role;
     
-    // Show/hide region fields based on role
     toggleEditUserRegionFields();
     
-    // If user has location_id, populate the cascading dropdowns
     if (user.location_id) {
-        // Find the location in hierarchy
         const location = locationHierarchy.locations.find(l => l.id == user.location_id);
-        
         if (location) {
             const cooperation = locationHierarchy.cooperations.find(c => c.id == location.cooperation_id);
-            
             if (cooperation) {
                 const region = locationHierarchy.regions.find(r => r.id == cooperation.region_id);
-                
                 if (region) {
-                    // Set state
                     document.getElementById('edit-user-state').value = region.state_id;
-                    
-                    // Populate and set region
                     updateEditUserRegions();
                     document.getElementById('edit-user-region').value = cooperation.region_id;
-                    
-                    // Populate and set cooperation
                     updateEditUserCooperations();
                     document.getElementById('edit-user-cooperation').value = location.cooperation_id;
-                    
-                    // Populate and set location
                     updateEditUserLocations();
                     document.getElementById('edit-user-location').value = user.location_id;
                 }
             }
         }
     }
-    
     document.getElementById('edit-user-modal').classList.add('active');
 }
 
-function closeEditUserModal() {
-    document.getElementById('edit-user-modal').classList.remove('active');
+function closeEditUserModal() { document.getElementById('edit-user-modal').classList.remove('active'); }
+
+function toggleEditUserRegionFields() {
+    const role = document.getElementById('edit-user-role').value;
+    document.getElementById('edit-user-region-fields').style.display = role === 'admin' ? 'none' : 'block';
 }
 // Toggle region fields for edit user
 function toggleEditUserRegionFields() {
@@ -1539,106 +1368,85 @@ function updateEditLocationOptions() {
         });
     }
 }
+
 async function updateUser() {
-    const userId = document.getElementById('edit-user-id').value;
-    const name = document.getElementById('edit-user-name').value.trim();
-    const phone = document.getElementById('edit-user-phone').value.trim();
-    const password = document.getElementById('edit-user-password').value;
-    const role = document.getElementById('edit-user-role').value;
-    const locationId = document.getElementById('edit-user-location').value;
-    
-    if (!name || !phone) {
-        alert('Name and phone are required');
-        return;
+    // 1. Gather Form Data
+    const formData = {
+        user_id: document.getElementById('edit-user-id').value,
+        name: document.getElementById('edit-user-name').value.trim(),
+        phone: document.getElementById('edit-user-phone').value.trim(),
+        password: document.getElementById('edit-user-password').value,
+        role: document.getElementById('edit-user-role').value,
+        location_id: document.getElementById('edit-user-location').value
+    };
+
+    // 2. Validate
+    const rules = {
+        name: [v => Validator.required(v, 'Name')],
+        phone: [
+            v => Validator.required(v, 'Phone'), 
+            v => Validator.phone(v)
+        ]
+    };
+
+    // Password is optional during update, but if provided, must be valid
+    if (formData.password) {
+        rules.password = [v => Validator.password(v)];
     }
-    
-    if (role !== 'admin' && !locationId) {
-        alert('Location is required for non-admin users');
-        return;
+
+    if (formData.role !== 'admin') {
+        rules.location_id = [v => Validator.required(v, 'Location')];
     }
-    
+
+    const errors = Validator.validateForm(formData, rules);
+    if (Validator.showErrors(errors)) return;
+
+    // 3. Submit with Loading State
+    const submitBtn = document.querySelector('#edit-user-modal .btn-success') || document.activeElement;
+
     try {
-        const payload = {
-            user_id: userId,
-            name,
-            phone,
-            role,
-            location_id: locationId
-        };
-        
-        if (password) {
-            payload.password = password;
-        }
-        
-        const data = await apiCall('/admin/update_user.php', {
+        UI.loading.button(submitBtn, true);
+
+        const data = await apiCallWithUI('/admin/update_user.php', {
             method: 'POST',
-            body: JSON.stringify(payload)
-        });
-        
+            body: JSON.stringify(formData)
+        }, 'Updating User...');
+
         if (data.success) {
             closeEditUserModal();
             loadUsers();
-            alert('User updated successfully!');
-        } else {
-            alert(data.error || 'Error updating user');
+            UI.message.success('Success', 'User updated successfully!');
         }
+
     } catch (error) {
-        alert('Error updating user');
+        console.error(error);
+    } finally {
+        UI.loading.button(submitBtn, false);
     }
 }
 
-async function deleteUser() {
-    // 1. Get ID from the hidden input in the modal
+function deletePlot(plotId, plotLot) {
+    deleteWithConfirmation('plot', plotLot, plotId, () => {
+        loadPlots();
+        loadQuickStats();
+    });
+}
+
+function deleteUser() {
     const userId = document.getElementById('edit-user-id').value;
     const user = allUsers.find(u => u.id == userId);
     
     if (!user) {
-        alert('User not found');
+        UI.message.error('Error', 'User not found');
         return;
     }
-
-    // 2. Confirm deletion
-    const confirmed = confirm(`Are you sure you want to delete ${user.name}?\n\nWARNING: This will also delete all their plots, photos, and harvest data.`);
-    if (!confirmed) return;
-
-    // 3. Add Loading State (Improvement)
-    // Find the delete button to disable it while processing
-    const deleteBtn = document.querySelector('#edit-user-modal .btn-danger') || document.activeElement;
-    const originalText = deleteBtn ? deleteBtn.innerText : 'Delete';
     
-    if (deleteBtn) {
-        deleteBtn.disabled = true;
-        deleteBtn.innerText = 'Deleting...';
-    }
-
-    try {
-        const data = await apiCall('/admin/delete_user.php', {
-            method: 'POST',
-            body: JSON.stringify({ user_id: userId })
-        });
-        
-        if (data.success) {
-            closeEditUserModal();
-            loadUsers(); // Refresh user list
-            loadPlots(); // Refresh plots (since user's plots are gone)
-            
-            // Also refresh quick stats if the function exists
-            if (typeof loadQuickStats === 'function') loadQuickStats();
-            
-            alert('User deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting user');
-        }
-    } catch (error) {
-        console.error('Delete error:', error);
-        alert('Error deleting user: ' + error.message);
-    } finally {
-        // 4. Restore Button State
-        if (deleteBtn) {
-            deleteBtn.disabled = false;
-            deleteBtn.innerText = originalText;
-        }
-    }
+    closeEditUserModal();
+    deleteWithConfirmation('user', user.name, userId, () => {
+        loadUsers();
+        loadPlots();
+        loadQuickStats();
+    });
 }
 
 // Photo Gallery Functions
@@ -3120,70 +2928,40 @@ function updateUserLocations() {
 
 // Edit State
 function editState(state) {
-    console.log('Edit state called:', state);
-    
     document.getElementById('edit-state-id').value = state.id;
     document.getElementById('edit-state-code').value = state.state_code;
     document.getElementById('edit-state-name').value = state.state_name;
-    
     document.getElementById('edit-state-modal').classList.add('active');
 }
+function closeEditStateModal() { document.getElementById('edit-state-modal').classList.remove('active'); }
 
-function closeEditStateModal() {
-    document.getElementById('edit-state-modal').classList.remove('active');
-}
 async function updateState() {
     const id = document.getElementById('edit-state-id').value;
     const code = document.getElementById('edit-state-code').value.trim();
     const name = document.getElementById('edit-state-name').value.trim();
     
-    if (!code || !name) {
-        alert('Please fill in all fields');
-        return;
-    }
-    
     try {
-        const data = await apiCall('/locations/update_state.php', {
+        const data = await apiCallWithUI('/locations/update_state.php', {
             method: 'POST',
             body: JSON.stringify({ id, state_code: code, state_name: name })
-        });
+        }, 'Updating State...');
         
         if (data.success) {
             closeEditStateModal();
             loadLocationHierarchy();
-            alert('State updated successfully!');
-        } else {
-            alert(data.error || 'Error updating state');
+            UI.message.success('Success', 'State updated!');
         }
-    } catch (error) {
-        alert('Error updating state');
-    }
+    } catch (error) {}
 }
-
 
 async function deleteState() {
     const id = document.getElementById('edit-state-id').value;
+    const name = document.getElementById('edit-state-name').value;
     
-    if (!confirm('Are you sure? This will affect all regions, cooperations, and locations under this state.')) {
-        return;
-    }
-    
-    try {
-        const data = await apiCall('/locations/delete_state.php', {
-            method: 'POST',
-            body: JSON.stringify({ id })
-        });
-        
-        if (data.success) {
-            closeEditStateModal();
-            loadLocationHierarchy();
-            alert('State deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting state');
-        }
-    } catch (error) {
-        alert('Error deleting state');
-    }
+    closeEditStateModal();
+    deleteWithConfirmation('state', name, id, () => {
+        loadLocationHierarchy();
+    });
 }
 
 
@@ -3251,48 +3029,10 @@ async function deleteRegion() {
     const id = document.getElementById('edit-region-id').value;
     const name = document.getElementById('edit-region-name').value;
     
-    const warningMsg = `⚠️ CRITICAL WARNING ⚠️\n\n` +
-        `Are you sure you want to delete the region "${name}"?\n\n` +
-        `This will PERMANENTLY DELETE all:\n` +
-        `1. Cooperations under this region\n` +
-        `2. Locations under those cooperations\n` +
-        `3. Users and Plots assigned to this area\n\n` +
-        `This action cannot be undone.`;
-
-    if (!confirm(warningMsg)) {
-        return;
-    }
-    
-    const btn = document.querySelector('#edit-region-modal .btn-danger') || document.activeElement;
-    const originalText = btn ? btn.innerText : 'Delete';
-
-    if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'Deleting...';
-    }
-    
-    try {
-        const data = await apiCall('/locations/delete_region.php', {
-            method: 'POST',
-            body: JSON.stringify({ id })
-        });
-        
-        if (data.success) {
-            closeEditRegionModal();
-            loadLocationHierarchy();
-            alert('Region deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting region');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Error deleting region');
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerText = originalText;
-        }
-    }
+    closeEditRegionModal();
+    deleteWithConfirmation('region', name, id, () => {
+        loadLocationHierarchy();
+    });
 }
 
 function editCooperation(coop) {
@@ -3386,45 +3126,8 @@ async function updateCooperation() {
 async function deleteCooperation() {
     const id = document.getElementById('edit-coop-id').value;
     const name = document.getElementById('edit-coop-name').value;
-    
-    const warningMsg = `Are you sure you want to delete the cooperation "${name}"?\n\n` +
-        `WARNING: This will delete all Locations assigned to this Cooperation.\n` +
-        `Users assigned to these locations may lose their assignment data.`;
-
-    if (!confirm(warningMsg)) {
-        return;
-    }
-    
-    const btn = document.querySelector('#edit-cooperation-modal .btn-danger') || document.activeElement;
-    const originalText = btn ? btn.innerText : 'Delete';
-
-    if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'Deleting...';
-    }
-    
-    try {
-        const data = await apiCall('/locations/delete_cooperation.php', {
-            method: 'POST',
-            body: JSON.stringify({ id })
-        });
-        
-        if (data.success) {
-            closeEditCooperationModal();
-            loadLocationHierarchy();
-            alert('Cooperation deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting cooperation');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Error deleting cooperation');
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerText = originalText;
-        }
-    }
+    closeEditCooperationModal();
+    deleteWithConfirmation('cooperation', name, id, () => loadLocationHierarchy());
 }
 
 // Edit Location
@@ -3550,43 +3253,9 @@ alert('Error updating location');
 // Delete Location
 async function deleteLocationItem() {
     const id = document.getElementById('edit-loc-id').value;
-    const name = document.getElementById('edit-loc-name').value; // Get name for better confirmation
-
-    if (!confirm(`Are you sure you want to delete location "${name}"?`)) {
-        return;
-    }
-
-    // UI Experience: Lock the delete button
-    const btn = document.querySelector('#edit-location-modal .btn-danger') || document.activeElement;
-    const originalText = btn ? btn.innerText : 'Delete';
-
-    if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'Deleting...';
-    }
-
-    try {
-        const data = await apiCall('/locations/delete_location.php', {
-            method: 'POST',
-            body: JSON.stringify({ id })
-        });
-        
-        if (data.success) {
-            closeEditLocationModal();
-            loadLocationHierarchy();
-            alert('Location deleted successfully!');
-        } else {
-            alert(data.error || 'Error deleting location');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Error deleting location: ' + error.message);
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerText = originalText;
-        }
-    }
+    const name = document.getElementById('edit-loc-name').value;
+    closeEditLocationModal();
+    deleteWithConfirmation('location', name, id, () => loadLocationHierarchy());
 }
 
 
@@ -3596,30 +3265,15 @@ async function deleteLocationItem() {
 
 // Load Health Analyses
 async function loadHealthAnalyses() {
-    console.log('Loading health analyses...');
     try {
-        const data = await apiCall('/plant_health/get_analyses.php');
-        
-        console.log('Health analyses response:', data);
-        
+        const data = await apiCallWithUI('/plant_health/get_analyses.php', { showLoading: false });
         if (data.success) {
             allHealthAnalyses = data.analyses || [];
-            console.log('Loaded analyses count:', allHealthAnalyses.length);
             updateHealthStats();
             renderHealthAnalyses();
-        } else {
-            console.error('Failed to load analyses:', data.error);
-            const container = document.getElementById('health-analyses-list');
-            if (container) {
-                container.innerHTML = `<p class="text-center" style="padding: 20px; color: #dc2626;">Error: ${data.error || 'Failed to load analyses'}</p>`;
-            }
         }
     } catch (error) {
         console.error('Error loading health analyses:', error);
-        const container = document.getElementById('health-analyses-list');
-        if (container) {
-            container.innerHTML = `<p class="text-center" style="padding: 20px; color: #dc2626;">Error loading analyses: ${error.message}</p>`;
-        }
     }
 }
 
@@ -3744,20 +3398,15 @@ function renderHealthAnalyses() {
 
 // View Health Analysis Detail
 function viewHealthAnalysis(analysisId) {
-    console.log('Viewing analysis:', analysisId);
-    console.log('All analyses:', allHealthAnalyses);
-    console.log('Looking for ID:', analysisId, 'Type:', typeof analysisId);
-    
+
     // Convert to number to handle type mismatch
     const numericId = parseInt(analysisId);
     
     // Try both strict and loose comparison
     const analysis = allHealthAnalyses.find(a => a.id == numericId || a.id === numericId || a.id == analysisId);
     
-    if (!analysis) {
-        console.error('Analysis not found:', analysisId);
-        console.log('Available IDs:', allHealthAnalyses.map(a => ({ id: a.id, type: typeof a.id })));
-        alert('Analysis not found. Check console for details.');
+if (!analysis) {
+        UI.message.error('Error', 'Analysis not found');
         return;
     }
     
@@ -3894,6 +3543,382 @@ function openAdminAnalysisModal(item) {
     modal.style.display = 'block';
 }
 
+// Load Activity Logs
+async function loadActivityLogs() {
+    try {
+        const activityType = document.getElementById('log-activity-type-filter')?.value || '';
+        const userId = document.getElementById('log-user-filter')?.value || '';
+        const dateFrom = document.getElementById('log-date-from')?.value || '';
+        const dateTo = document.getElementById('log-date-to')?.value || '';
+        
+        const params = new URLSearchParams({
+            limit: logsPerPage,
+            offset: currentLogPage * logsPerPage
+        });
+        
+        if (activityType) params.append('activity_type', activityType);
+        if (userId) params.append('user_id', userId);
+        if (dateFrom) params.append('date_from', dateFrom);
+        if (dateTo) params.append('date_to', dateTo);
+        
+        const data = await apiCall(`/logs/get_logs.php?${params.toString()}`);
+        
+        if (data.success) {
+            allLogs = data.logs;
+            totalLogs = data.total;
+            renderActivityLogs();
+            updateLogStatistics();
+            updateLogPagination();
+        }
+    } catch (error) {
+        console.error('Error loading logs:', error);
+    }
+}
+
+// Render Activity Logs Table
+function renderActivityLogs() {
+    const tbody = document.getElementById('logs-table-body');
+    
+    if (!tbody) return;
+    
+    if (allLogs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No activity logs found</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = allLogs.map(log => {
+        const timestamp = new Date(log.created_at);
+        const formattedDate = timestamp.toLocaleDateString('en-GB');
+        const formattedTime = timestamp.toLocaleTimeString('en-GB');
+        
+        // Activity type badge color
+        const activityColors = {
+            'login': 'success',
+            'logout': 'warning',
+            'create_user': 'success',
+            'update_user': 'admin',
+            'delete_user': 'warning',
+            'create_plot': 'success',
+            'update_plot': 'admin',
+            'delete_plot': 'warning',
+            'update_yield': 'admin',
+            'upload_photo': 'success',
+            'delete_photo': 'warning'
+        };
+        
+        const badgeClass = activityColors[log.activity_type] || 'region';
+        
+        // Role badge
+        const roleClass = log.user_role === 'admin' ? 'admin' : 
+                         log.user_role === 'region_manager' ? 'region' : 'farmer';
+        
+        // Format activity type
+        const activityLabel = log.activity_type.replace(/_/g, ' ').toUpperCase();
+        
+        // Location info
+        const locationInfo = log.location_name || log.region_name || '-';
+        
+        return `
+            <tr>
+                <td>
+                    <div style="font-weight: 600;">${formattedDate}</div>
+                    <div style="font-size: 0.875rem; color: #6b7280;">${formattedTime}</div>
+                </td>
+                <td>
+                    <div style="font-weight: 600;">${log.user_name}</div>
+                    <div style="font-size: 0.875rem; color: #6b7280;">${log.user_phone || '-'}</div>
+                </td>
+                <td>
+                    <span class="badge badge-${roleClass}">${log.user_role.replace('_', ' ')}</span>
+                </td>
+                <td>
+                    <span class="badge badge-${badgeClass}">${activityLabel}</span>
+                </td>
+                <td style="max-width: 300px;">
+                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${log.activity_description}">
+                        ${log.activity_description}
+                    </div>
+                </td>
+                <td>${locationInfo}</td>
+                <td style="font-size: 0.875rem; font-family: monospace;">${log.ip_address || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-secondary" onclick="viewLogDetails(${log.id})">
+                        View
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// Update Log Statistics
+async function updateLogStatistics() {
+    try {
+        // Get today's logs
+        const today = new Date().toISOString().split('T')[0];
+        const todayData = await apiCall(`/logs/get_logs.php?date_from=${today}&date_to=${today}`);
+        
+        // Get this week's logs
+        const weekAgo = new Date();
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        const weekData = await apiCall(`/logs/get_logs.php?date_from=${weekAgo.toISOString().split('T')[0]}`);
+        
+        // Count unique users
+        const uniqueUsers = new Set(allLogs.map(log => log.user_id)).size;
+        
+        document.getElementById('log-stat-total').textContent = totalLogs.toLocaleString();
+        document.getElementById('log-stat-today').textContent = (todayData.total || 0).toLocaleString();
+        document.getElementById('log-stat-week').textContent = (weekData.total || 0).toLocaleString();
+        document.getElementById('log-stat-users').textContent = uniqueUsers;
+    } catch (error) {
+        console.error('Error updating log statistics:', error);
+    }
+}
+
+// Update Pagination
+function updateLogPagination() {
+    const showingFrom = currentLogPage * logsPerPage + 1;
+    const showingTo = Math.min((currentLogPage + 1) * logsPerPage, totalLogs);
+    
+    document.getElementById('log-showing-from').textContent = totalLogs > 0 ? showingFrom : 0;
+    document.getElementById('log-showing-to').textContent = showingTo;
+    document.getElementById('log-total-count').textContent = totalLogs;
+    
+    // Enable/disable buttons
+    document.getElementById('log-prev-btn').disabled = currentLogPage === 0;
+    document.getElementById('log-next-btn').disabled = showingTo >= totalLogs;
+}
+
+// Pagination functions
+function previousLogPage() {
+    if (currentLogPage > 0) {
+        currentLogPage--;
+        loadActivityLogs();
+    }
+}
+
+function nextLogPage() {
+    if ((currentLogPage + 1) * logsPerPage < totalLogs) {
+        currentLogPage++;
+        loadActivityLogs();
+    }
+}
+
+// Populate user filter dropdown
+async function populateLogUserFilter() {
+    const select = document.getElementById('log-user-filter');
+    if (!select) return;
+    
+    try {
+        const data = await apiCall('/admin/get_users.php');
+        
+        if (data.success) {
+            select.innerHTML = '<option value="">All Users</option>';
+            data.users.forEach(user => {
+                select.innerHTML += `<option value="${user.id}">${user.name} (${user.role.replace('_', ' ')})</option>`;
+            });
+        }
+    } catch (error) {
+        console.error('Error loading users for filter:', error);
+    }
+}
+
+// Apply filters
+function applyLogFilters() {
+    currentLogPage = 0;
+    loadActivityLogs();
+}
+
+// Clear filters
+function clearLogFilters() {
+    document.getElementById('log-activity-type-filter').value = '';
+    document.getElementById('log-user-filter').value = '';
+    document.getElementById('log-date-from').value = '';
+    document.getElementById('log-date-to').value = '';
+    applyLogFilters();
+}
+
+// Refresh logs
+function refreshLogs() {
+    loadActivityLogs();
+}
+
+// View log details
+function viewLogDetails(logId) {
+    const log = allLogs.find(l => l.id === logId);
+    
+    if (!log) {
+        alert('Log not found');
+        return;
+    }
+    
+    const timestamp = new Date(log.created_at);
+    const formattedDateTime = timestamp.toLocaleString('en-GB');
+    
+    let detailsHTML = `
+        <div style="line-height: 1.8;">
+            <div style="display: grid; grid-template-columns: 150px 1fr; gap: 10px; margin-bottom: 20px;">
+                <div style="font-weight: 600; color: #6b7280;">Timestamp:</div>
+                <div>${formattedDateTime}</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">User:</div>
+                <div>${log.user_name} (${log.user_phone || 'No phone'})</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">Role:</div>
+                <div><span class="badge badge-${log.user_role === 'admin' ? 'admin' : log.user_role === 'region_manager' ? 'region' : 'farmer'}">${log.user_role.replace('_', ' ')}</span></div>
+                
+                <div style="font-weight: 600; color: #6b7280;">Activity:</div>
+                <div>${log.activity_type.replace(/_/g, ' ').toUpperCase()}</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">Description:</div>
+                <div>${log.activity_description}</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">Region:</div>
+                <div>${log.region_name || '-'}</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">Location:</div>
+                <div>${log.location_name || '-'}</div>
+                
+                <div style="font-weight: 600; color: #6b7280;">IP Address:</div>
+                <div style="font-family: monospace;">${log.ip_address || '-'}</div>
+            </div>
+    `;
+    
+    // Show entity details if available
+    if (log.entity_type) {
+        detailsHTML += `
+            <div style="padding: 15px; background: #f3f4f6; border-radius: 8px; margin-top: 20px;">
+                <h4 style="margin-bottom: 10px;">Entity Details</h4>
+                <div style="display: grid; grid-template-columns: 150px 1fr; gap: 10px;">
+                    <div style="font-weight: 600; color: #6b7280;">Entity Type:</div>
+                    <div>${log.entity_type}</div>
+                    
+                    ${log.entity_id ? `
+                        <div style="font-weight: 600; color: #6b7280;">Entity ID:</div>
+                        <div>${log.entity_id}</div>
+                    ` : ''}
+                    
+                    ${log.entity_name ? `
+                        <div style="font-weight: 600; color: #6b7280;">Entity Name:</div>
+                        <div>${log.entity_name}</div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Show changes if available
+    if (log.old_value || log.new_value) {
+        detailsHTML += `
+            <div style="padding: 15px; background: #fef3c7; border-radius: 8px; margin-top: 15px;">
+                <h4 style="margin-bottom: 10px;">Changes</h4>
+                ${log.old_value ? `
+                    <div style="margin-bottom: 10px;">
+                        <strong>Old Value:</strong>
+                        <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(log.old_value, null, 2)}</pre>
+                    </div>
+                ` : ''}
+                ${log.new_value ? `
+                    <div>
+                        <strong>New Value:</strong>
+                        <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(log.new_value, null, 2)}</pre>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }
+    
+    // Show user agent
+    if (log.user_agent) {
+        detailsHTML += `
+            <div style="padding: 15px; background: #e5e7eb; border-radius: 8px; margin-top: 15px;">
+                <h4 style="margin-bottom: 10px;">Browser/Device Info</h4>
+                <div style="font-size: 0.875rem; word-break: break-all;">${log.user_agent}</div>
+            </div>
+        `;
+    }
+    
+    detailsHTML += '</div>';
+    
+    document.getElementById('log-detail-content').innerHTML = detailsHTML;
+    document.getElementById('log-detail-modal').classList.add('active');
+}
+
+function closeLogDetailModal() {
+    document.getElementById('log-detail-modal').classList.remove('active');
+}
+
+// Export logs to CSV
+async function exportLogs() {
+    try {
+        const activityType = document.getElementById('log-activity-type-filter')?.value || '';
+        const userId = document.getElementById('log-user-filter')?.value || '';
+        const dateFrom = document.getElementById('log-date-from')?.value || '';
+        const dateTo = document.getElementById('log-date-to')?.value || '';
+        
+        const params = new URLSearchParams({ limit: 10000, offset: 0 });
+        if (activityType) params.append('activity_type', activityType);
+        if (userId) params.append('user_id', userId);
+        if (dateFrom) params.append('date_from', dateFrom);
+        if (dateTo) params.append('date_to', dateTo);
+        
+        const data = await apiCall(`/logs/get_logs.php?${params.toString()}`);
+        
+        if (data.success && data.logs.length > 0) {
+            // Create CSV content
+            const headers = ['Timestamp', 'User', 'Phone', 'Role', 'Activity', 'Description', 'Region', 'Location', 'IP Address'];
+            const csvRows = [headers.join(',')];
+            
+            data.logs.forEach(log => {
+                const row = [
+                    new Date(log.created_at).toLocaleString('en-GB'),
+                    `"${log.user_name}"`,
+                    log.user_phone || '',
+                    log.user_role,
+                    log.activity_type,
+                    `"${log.activity_description.replace(/"/g, '""')}"`,
+                    log.region_name || '',
+                    log.location_name || '',
+                    log.ip_address || ''
+                ];
+                csvRows.push(row.join(','));
+            });
+            
+            // Download CSV
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `activity_logs_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            alert('Logs exported successfully!');
+        } else {
+            alert('No logs to export');
+        }
+    } catch (error) {
+        console.error('Error exporting logs:', error);
+        alert('Error exporting logs');
+    }
+}
+
+// Helper function to log activity from frontend
+async function logActivity(activityType, description, options = {}) {
+    try {
+        await apiCall('/logs/log_activity.php', {
+            method: 'POST',
+            body: JSON.stringify({
+                activity_type: activityType,
+                description: description,
+                ...options
+            })
+        });
+    } catch (error) {
+        console.error('Error logging activity:', error);
+    }
+}
 // --- Utilities ---
 
 function getUrgencyColor(level) {
@@ -3908,6 +3933,8 @@ function getUrgencyColor(level) {
 function animateValue(id, value) {
     document.getElementById(id).innerText = value;
 }
+
+
 
 // Close modal handlers (global)
 window.closePhotoDetailModal = () => document.getElementById('photo-detail-modal').style.display = 'none';
