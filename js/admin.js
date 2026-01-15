@@ -129,10 +129,23 @@ if (healthUrgencyFilter) healthUrgencyFilter.addEventListener('change', renderHe
 });
 
 // Logout
-function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.href = 'index.html';
+async function logout() {
+    try {
+        // Call logout API to log the activity
+        await apiCallWithUI('/auth/logout.php', {
+            method: 'POST',
+            showLoading: false,
+            showError: false
+        });
+    } catch (error) {
+        // Even if logout API fails, still clear local storage
+        console.log('Logout API error:', error);
+    } finally {
+        // Always clear local storage and redirect
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = 'index.html';
+    }
 }
 
 function generatePlaceholderIcons() {

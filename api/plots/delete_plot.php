@@ -1,4 +1,7 @@
 <?php
+// api/plots/delete_plot.php - WITH LOGGING (updated version)
+// Replace the existing delete_plot.php with this version
+
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -20,7 +23,8 @@ try {
     die(json_encode(["success" => false, "error" => "Connection failed"]));
 }
 
-// Verify token
+require_once(__DIR__ . '/../logs/log_activity.php');
+
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
 if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
@@ -38,13 +42,16 @@ if (!$decoded || !isset($decoded['user_id'])) {
 
 $role = $decoded['role'];
 
-// Only admin and region_manager can delete plots
 if ($role !== 'admin' && $role !== 'region_manager') {
     http_response_code(403);
     die(json_encode(["success" => false, "error" => "Access denied"]));
 }
 
-// Get input
+// Get user info
+$userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+$userStmt->execute([$decoded['user_id']]);
+$user = $userStmt->fetch(PDO::FETCH_ASSOC);
+
 $input = file_get_contents("php://input");
 $data = json_decode($input);
 
@@ -54,16 +61,27 @@ if (!$data || !isset($data->plot_id)) {
 }
 
 try {
-    // First, check if plot exists
-    $checkStmt = $conn->prepare("SELECT id FROM plots WHERE id = ?");
-    $checkStmt->execute([$data->plot_id]);
+    // Get plot info before deletion
+    $plotStmt = $conn->prepare("
+        SELECT p.plot_lot, u.name as farmer_name, 
+               COUNT(DISTINCT y.id) as yield_count,
+               COUNT(DISTINCT ph.id) as photo_count
+        FROM plots p
+        LEFT JOIN users u ON p.farmer_id = u.id
+        LEFT JOIN yields y ON p.id = y.plot_id
+        LEFT JOIN photos ph ON p.id = ph.plot_id
+        WHERE p.id = ?
+        GROUP BY p.id
+    ");
+    $plotStmt->execute([$data->plot_id]);
+    $plotInfo = $plotStmt->fetch(PDO::FETCH_ASSOC);
     
-    if ($checkStmt->rowCount() === 0) {
+    if (!$plotInfo) {
         http_response_code(404);
         die(json_encode(["success" => false, "error" => "Plot not found"]));
     }
     
-    // Delete related yields first (if not using CASCADE)
+    // Delete related yields
     $deleteYields = $conn->prepare("DELETE FROM yields WHERE plot_id = ?");
     $deleteYields->execute([$data->plot_id]);
     
@@ -76,6 +94,32 @@ try {
     $result = $deletePlot->execute([$data->plot_id]);
     
     if ($result) {
+        // Log critical deletion
+        logCriticalEvent(
+            $conn,
+            'plot_deleted',
+            "Plot deleted: {$plotInfo['plot_lot']} (Farmer: {$plotInfo['farmer_name']})",
+            $decoded['user_id'],
+            'medium'
+        );
+        
+        // Log activity
+        logActivity(
+            $conn,
+            $decoded['user_id'],
+            $user['name'],
+            $user['role'],
+            'delete_plot',
+            "Deleted plot: {$plotInfo['plot_lot']}",
+            [
+                'plot_id' => $data->plot_id,
+                'plot_lot' => $plotInfo['plot_lot'],
+                'farmer_name' => $plotInfo['farmer_name'],
+                'yields_deleted' => $plotInfo['yield_count'],
+                'photos_deleted' => $plotInfo['photo_count']
+            ]
+        );
+        
         echo json_encode([
             "success" => true,
             "message" => "Plot deleted successfully"

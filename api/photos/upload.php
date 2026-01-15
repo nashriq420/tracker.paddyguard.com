@@ -12,10 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Database connection
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
+require_once '../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
@@ -39,6 +36,8 @@ if (!$decoded || !isset($decoded['user_id'])) {
     http_response_code(401);
     die(json_encode(["error" => "Invalid token"]));
 }
+
+require_once(__DIR__ . '/../logs/log_activity.php');
 
 // Check if file and plot_id are provided
 if (!isset($_FILES['photo']) || !isset($_POST['plot_id'])) {

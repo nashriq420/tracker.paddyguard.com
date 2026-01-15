@@ -1,6 +1,7 @@
 <?php
+// api/admin/create_user.php - WITH LOGGING
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -8,12 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
-
-require_once(__DIR__ . '/../logs/log_activity.php');
+require_once '../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
@@ -21,6 +17,8 @@ try {
 } catch(PDOException $e) {
     die(json_encode(["error" => "Connection failed: " . $e->getMessage()]));
 }
+
+require_once(__DIR__ . '/../logs/log_activity.php');
 
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
@@ -44,6 +42,11 @@ if ($role !== 'admin' && $role !== 'region_manager') {
     http_response_code(403);
     die(json_encode(["error" => "Access denied"]));
 }
+
+// Get creator's info for logging
+$creatorStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+$creatorStmt->execute([$user_id]);
+$creator = $creatorStmt->fetch(PDO::FETCH_ASSOC);
 
 $input = file_get_contents("php://input");
 $data = json_decode($input);
@@ -77,10 +80,29 @@ try {
     ]);
     
     if ($result) {
+        $new_user_id = $conn->lastInsertId();
+        
+        // Log user creation
+        logActivity(
+            $conn,
+            $user_id,
+            $creator['name'],
+            $creator['role'],
+            'create_user',
+            "Created new user: {$data->name} (Role: {$data->role})",
+            [
+                'new_user_id' => $new_user_id,
+                'new_user_name' => $data->name,
+                'new_user_phone' => $data->phone,
+                'new_user_role' => $data->role,
+                'location_id' => $location_id
+            ]
+        );
+        
         echo json_encode([
             "success" => true,
             "message" => "User created successfully",
-            "user_id" => $conn->lastInsertId()
+            "user_id" => $new_user_id
         ]);
     } else {
         echo json_encode(["error" => "Failed to create user"]);
@@ -89,35 +111,5 @@ try {
 } catch(PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
-}
-
-// After successful user creation:
-if ($result) {
-    // Log the activity
-    logActivity(
-        $conn,
-        $user_id, // Current user (admin/manager) ID
-        $decoded['name'] ?? 'Unknown', // Current user name
-        $role, // Current user role
-        'create_user',
-        "Created new {$data->role} user: {$data->name}",
-        [
-            'entity_type' => 'user',
-            'entity_id' => $conn->lastInsertId(),
-            'entity_name' => $data->name,
-            'new_value' => [
-                'name' => $data->name,
-                'phone' => $data->phone,
-                'role' => $data->role,
-                'location_id' => $location_id
-            ]
-        ]
-    );
-    
-    echo json_encode([
-        "success" => true,
-        "message" => "User created successfully",
-        "user_id" => $conn->lastInsertId()
-    ]);
 }
 ?>

@@ -1,6 +1,8 @@
+
 <?php
+// api/plots/create_plot.php - WITH LOGGING
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -10,8 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 $host = "localhost";
 $db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
+$username = "paddygua_tracker_user";
+$password = "~HYGPSd_OS,2kzQ]";
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
@@ -19,6 +21,8 @@ try {
 } catch(PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
+
+require_once(__DIR__ . '/../logs/log_activity.php');
 
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
@@ -35,6 +39,11 @@ if (!$decoded || !isset($decoded['user_id'])) {
     die(json_encode(["error" => "Invalid token"]));
 }
 
+// Get user info
+$userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+$userStmt->execute([$decoded['user_id']]);
+$user = $userStmt->fetch(PDO::FETCH_ASSOC);
+
 $input = file_get_contents("php://input");
 $data = json_decode($input);
 
@@ -50,6 +59,11 @@ try {
         die(json_encode(["error" => "Plot lot number already exists"]));
     }
     
+    // Get farmer name for logging
+    $farmerStmt = $conn->prepare("SELECT name FROM users WHERE id = ?");
+    $farmerStmt->execute([$data->farmer_id]);
+    $farmer = $farmerStmt->fetch(PDO::FETCH_ASSOC);
+    
     $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id) 
                            VALUES (?, ?, ?)");
     
@@ -60,10 +74,29 @@ try {
     ]);
     
     if ($result) {
+        $plot_id = $conn->lastInsertId();
+        
+        // Log plot creation
+        logActivity(
+            $conn,
+            $decoded['user_id'],
+            $user['name'],
+            $user['role'],
+            'create_plot',
+            "Created plot: {$data->plot_lot} for farmer {$farmer['name']}",
+            [
+                'plot_id' => $plot_id,
+                'plot_lot' => $data->plot_lot,
+                'farmer_id' => $data->farmer_id,
+                'farmer_name' => $farmer['name'],
+                'location_id' => $data->location_id
+            ]
+        );
+        
         echo json_encode([
             "success" => true,
             "message" => "Plot created successfully",
-            "plot_id" => $conn->lastInsertId()
+            "plot_id" => $plot_id
         ]);
     } else {
         echo json_encode(["error" => "Failed to create plot"]);

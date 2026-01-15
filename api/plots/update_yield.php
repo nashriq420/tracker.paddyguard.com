@@ -9,10 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Database connection
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
+require_once '../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
@@ -85,7 +82,22 @@ try {
             'yield_kg' => $data->yield_kg,
             'updated_by' => $decoded['user_id']
         ]);
-        
+        // Log yield update
+logActivity(
+    $conn,
+    $decoded['user_id'],
+    $user['name'],
+    $user['role'],
+    'update_yield',
+    "Updated yield for plot {$data->plot_id}: Season {$data->season}/{$data->year} = {$data->yield_kg} kg",
+    [
+        'plot_id' => $data->plot_id,
+        'year' => $data->year,
+        'season' => $data->season,
+        'yield_kg' => $data->yield_kg,
+        'notes' => $data->notes ?? null
+    ]
+);
         echo json_encode([
             "success" => true, 
             "message" => "Yield updated successfully",

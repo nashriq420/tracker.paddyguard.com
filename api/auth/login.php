@@ -9,10 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "paddygua_tracker_user";
-$password = "~HYGPSd_OS,2kzQ]";
+require_once 'connection.php';
+
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);

@@ -1,10 +1,7 @@
 <?php
 header('Content-Type: application/json');
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
+require_once '../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
