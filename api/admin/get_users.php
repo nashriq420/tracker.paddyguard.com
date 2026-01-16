@@ -63,23 +63,30 @@ try {
                   FROM users WHERE 1=1";
     }
     
-    if ($role === 'region_manager') {
-        // Get region manager's authority/region
-        $regionQuery = "SELECT region FROM users WHERE id = ?";
-        $regionStmt = $conn->prepare($regionQuery);
-        $regionStmt->execute([$decoded['user_id']]);
-        $regionData = $regionStmt->fetch(PDO::FETCH_ASSOC);
-        
-        if ($hasLocationId) {
-            $query .= " AND (r.authority = ? OR u.region = ? OR u.id = ?)";
-            $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
-            $stmt->execute([$regionData['region'], $regionData['region'], $decoded['user_id']]);
-        } else {
-            $query .= " AND (region = ? OR id = ?)";
-            $stmt = $conn->prepare($query . " ORDER BY created_at DESC");
-            $stmt->execute([$regionData['region'], $decoded['user_id']]);
-        }
+if ($role === 'region_manager') {
+    // Get region manager's region info
+    $userQuery = "SELECT u.region, u.location_id,
+                  r.id as region_id, r.authority
+                  FROM users u
+                  LEFT JOIN locations l ON u.location_id = l.id
+                  LEFT JOIN cooperations c ON l.cooperation_id = c.id
+                  LEFT JOIN regions r ON c.region_id = r.id
+                  WHERE u.id = ?";
+    $userStmt = $conn->prepare($userQuery);
+    $userStmt->execute([$decoded['user_id']]);
+    $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
+    
+    // Filter users by region authority OR location hierarchy
+    if ($hasLocationId) {
+        $query .= " AND (r.authority = ? OR u.region = ? OR u.id = ?)";
+        $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
+        $stmt->execute([$userData['authority'], $userData['region'], $decoded['user_id']]);
     } else {
+        $query .= " AND (u.region = ? OR u.id = ?)";
+        $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
+        $stmt->execute([$userData['region'], $decoded['user_id']]);
+    }
+}else {
         // Admin sees all
         $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
         $stmt->execute();

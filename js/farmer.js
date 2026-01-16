@@ -15,20 +15,25 @@ function checkAuth() {
     }
     
     currentUser = user;
-    document.getElementById('user-name').textContent = user.name || 'Farmer';
+    document.getElementById('user-name').textContent = user.name;
     
-    // FIX: Check if data exists and isn't the text "null"
-    const region = (user.region && user.region !== 'null') ? user.region : '';
-    const location = (user.location && user.location !== 'null') ? user.location : '';
-    
-    const locationEl = document.getElementById('user-location');
-    
-    if (region && location) {
-        locationEl.textContent = `${region} - ${location}`;
-    } else if (region) {
-        locationEl.textContent = region;
-    } else {
-        locationEl.textContent = 'Location not assigned';
+    // Load user's full location details
+    loadUserLocation();
+}
+
+// Load user's full location information
+async function loadUserLocation() {
+    try {
+        const data = await apiCall('/api/admin/get_current_user.php');
+        
+        if (data.success && data.user && data.user.full_location) {
+            document.getElementById('user-location').textContent = data.user.full_location;
+        } else {
+            document.getElementById('user-location').textContent = 'Location not assigned';
+        }
+    } catch (error) {
+        console.error('Error loading location:', error);
+        document.getElementById('user-location').textContent = 'Location not assigned';
     }
 }
 

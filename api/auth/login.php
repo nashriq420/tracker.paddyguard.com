@@ -11,14 +11,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once 'connection.php';
 
-
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
-    die(json_encode(["error" => "Connection failed"]));
-}
-
 // Include logging function
 require_once(__DIR__ . '/../logs/log_activity.php');
 
@@ -30,40 +22,27 @@ if (!$data || !isset($data->phone) || !isset($data->password)) {
 }
 
 // Query user with location info
-$stmt = $conn->prepare("
-    SELECT u.*, 
-           l.id as location_id,
-           COALESCE(r.authority, u.region) as region_name
-    FROM users u
-    LEFT JOIN locations l ON u.location_id = l.id
-    LEFT JOIN cooperations c ON l.cooperation_id = c.id
-    LEFT JOIN regions r ON c.region_id = r.id
-    WHERE u.phone = ?
-");
+// Query user with location details
+$stmt = $conn->prepare("SELECT u.*, 
+                        CONCAT_WS(' - ', s.state_name, r.region_name, c.cooperation_name, l.location_name) as full_location,
+                        l.location_name as location_text,
+                        r.region_name as region_text,
+                        r.authority
+                        FROM users u
+                        LEFT JOIN locations l ON u.location_id = l.id
+                        LEFT JOIN cooperations c ON l.cooperation_id = c.id
+                        LEFT JOIN regions r ON c.region_id = r.id
+                        LEFT JOIN states s ON r.state_id = s.id
+                        WHERE u.phone = ?");
 $stmt->execute([$data->phone]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$user) {
-    // Log failed login attempt
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    error_log("Failed login attempt for phone: {$data->phone} from IP: {$ip}");
     die(json_encode(["error" => "User not found"]));
 }
 
+// Verify password
 if (!password_verify($data->password, $user['password'])) {
-    // Log failed login attempt
-    logActivity(
-        $conn,
-        $user['id'],
-        $user['name'],
-        $user['role'],
-        'login',
-        "Failed login attempt - incorrect password",
-        [
-            'location_id' => $user['location_id'],
-            'region_name' => $user['region_name']
-        ]
-    );
     die(json_encode(["error" => "Invalid password"]));
 }
 
@@ -71,23 +50,10 @@ if (!password_verify($data->password, $user['password'])) {
 $token = base64_encode(json_encode([
     'user_id' => $user['id'],
     'role' => $user['role'],
-    'region' => $user['region']
+    'region' => $user['authority'] ?? $user['region']
 ]));
 
-// Log successful login
-logActivity(
-    $conn,
-    $user['id'],
-    $user['name'],
-    $user['role'],
-    'login',
-    "User logged in successfully",
-    [
-        'location_id' => $user['location_id'],
-        'region_name' => $user['region_name']
-    ]
-);
-
+// Return success
 echo json_encode([
     "success" => true,
     "token" => $token,
@@ -96,8 +62,10 @@ echo json_encode([
         "name" => $user['name'],
         "phone" => $user['phone'],
         "role" => $user['role'],
-        "region" => $user['region'],
-        "location" => $user['location']
+        "region" => $user['region_text'] ?? $user['region'],
+        "location" => $user['location_text'] ?? $user['location'],
+        "location_id" => $user['location_id'],
+        "full_location" => $user['full_location']
     ]
 ]);
 ?>

@@ -24,9 +24,8 @@ function checkAuth() {
     currentUser = user;
     document.getElementById('user-name').textContent = user.name;
     
-    const regionText = user.region || 'Unknown Region';
-    const locationText = user.location || '';
-    document.getElementById('user-region').textContent = `${regionText}${locationText ? ' - ' + locationText : ''}`;
+    // Load user's full location details
+    loadUserLocation();
 }
 
 // Initialize
@@ -125,7 +124,28 @@ async function loadPlots() {
         console.error('Error loading plots:', error);
     }
 }
-
+// Load user's full location information
+async function loadUserLocation() {
+    try {
+        const data = await apiCall('/admin/get_current_user.php');
+        
+        if (data.success && data.user) {
+            // Update current user with full location data
+            currentUser.authority = data.user.authority;
+            currentUser.region_name = data.user.region_name;
+            currentUser.full_location = data.user.full_location;
+            
+            const regionText = data.user.authority || data.user.region || 'Unknown Region';
+            const locationText = data.user.location_name || '';
+            document.getElementById('user-region').textContent = `${regionText}${locationText ? ' - ' + locationText : ''}`;
+        } else {
+            document.getElementById('user-region').textContent = 'Location not assigned';
+        }
+    } catch (error) {
+        console.error('Error loading location:', error);
+        document.getElementById('user-region').textContent = 'Location not assigned';
+    }
+}
 // Update Statistics
 function updateStats() {
     const year = document.getElementById('year-filter').value;
@@ -563,30 +583,44 @@ async function loadLocationHierarchy() {
 }
 
 function populateRegionManagerDropdowns() {
+    console.log('Current user:', currentUser);
+    console.log('Location hierarchy:', locationHierarchy);
+    
     // Filter regions matching user's authority/region
     const userRegions = locationHierarchy.regions.filter(r => r.authority === currentUser.region);
     
-    // Safety fallback: if no specific match, show all (or handle error)
-    const regionsToShow = userRegions.length > 0 ? userRegions : locationHierarchy.regions;
+    console.log('User regions:', userRegions);
     
-    const fillSelect = (id) => {
+    if (userRegions.length === 0) {
+        console.error('No regions found for authority:', currentUser.region);
+        alert('Unable to load your region. Please contact admin.');
+        return;
+    }
+    
+    const fillSelect = (id, isReadOnly = false) => {
         const select = document.getElementById(id);
         if (select) {
-            select.innerHTML = '<option value="">Select Region</option>';
-            regionsToShow.forEach(region => {
+            select.innerHTML = '';
+            userRegions.forEach(region => {
                 select.innerHTML += `<option value="${region.id}">${region.region_name} (${region.authority})</option>`;
             });
             
-            // Auto-select if only one region
-            if (regionsToShow.length === 1) {
-                select.value = regionsToShow[0].id;
+            // Auto-select the only/first region and make it readonly
+            if (userRegions.length >= 1) {
+                select.value = userRegions[0].id;
+                if (isReadOnly) {
+                    select.disabled = true;
+                    select.style.backgroundColor = '#f3f4f6';
+                    select.style.cursor = 'not-allowed';
+                }
                 select.dispatchEvent(new Event('change')); // Trigger change to load coops
             }
         }
     };
 
-    fillSelect('new-farmer-region');
-    fillSelect('new-plot-region');
+    // Make region selection readonly for farmer/plot creation
+    fillSelect('new-farmer-region', true);
+    fillSelect('new-plot-region', true);
 }
 
 // Cascading Dropdowns
