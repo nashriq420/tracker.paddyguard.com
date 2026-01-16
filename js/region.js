@@ -67,6 +67,7 @@ async function logout() {
 }
 
 // API Helper
+// API Helper with better Error Handling
 async function apiCall(endpoint, options = {}) {
     const token = localStorage.getItem('token');
     options.headers = {
@@ -75,8 +76,24 @@ async function apiCall(endpoint, options = {}) {
         'Content-Type': 'application/json'
     };
     
-    const response = await fetch(`${API_BASE}${endpoint}`, options);
-    return await response.json();
+    try {
+        const response = await fetch(`${API_BASE}${endpoint}`, options);
+        
+        // 1. Get text first, before parsing JSON
+        const text = await response.text();
+        
+        // 2. Try to parse it
+        try {
+            return JSON.parse(text);
+        } catch (e) {
+            // 3. If parsing fails, log the raw text so you can see the PHP error
+            console.error(`Server returned non-JSON for ${endpoint}:`, text);
+            throw new Error('Server returned invalid data. Check console for details.');
+        }
+    } catch (error) {
+        console.error('API Call failed:', error);
+        throw error;
+    }
 }
 
 // Load Farmers
