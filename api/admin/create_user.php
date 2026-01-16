@@ -22,6 +22,7 @@ require_once(__DIR__ . '/../logs/log_activity.php');
 
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
+
 if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
     http_response_code(401);
     die(json_encode(["error" => "No token provided"]));

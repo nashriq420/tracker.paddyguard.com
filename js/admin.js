@@ -14,6 +14,7 @@ let allLogs = [];
 let currentLogPage = 0;
 let logsPerPage = 50;
 let totalLogs = 0;
+let allActivityLogs = [];
 
 // Location hierarchy data
 let locationHierarchy = {
@@ -126,6 +127,29 @@ if (healthUrgencyFilter) healthUrgencyFilter.addEventListener('change', renderHe
     if (logUserFilter) logUserFilter.addEventListener('change', applyLogFilters);
     if (logDateFrom) logDateFrom.addEventListener('change', applyLogFilters);
     if (logDateTo) logDateTo.addEventListener('change', applyLogFilters);
+    
+     // Check if activity logs section exists
+    const activityTable = document.getElementById('audit-logs-table');
+    if (activityTable) {
+        console.log('Activity logs section found, loading from /logs/get_logs.php...');
+        loadActivityLogs();
+        
+        // Add filter listeners
+        const searchInput = document.getElementById('audit-search');
+        const actionFilter = document.getElementById('audit-action-filter');
+        const entityFilter = document.getElementById('audit-entity-filter');
+        
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                clearTimeout(window.searchTimeout);
+                window.searchTimeout = setTimeout(loadActivityLogs, 500);
+            });
+        }
+        if (actionFilter) actionFilter.addEventListener('change', loadActivityLogs);
+        if (entityFilter) entityFilter.addEventListener('change', loadActivityLogs);
+    } else {
+        console.log('Activity logs section not found in HTML');
+    }
 });
 
 // Logout
@@ -3557,137 +3581,433 @@ function openAdminAnalysisModal(item) {
 }
 
 // Load Activity Logs
+// Find the "loadActivityLogs" function and update the success block:
+
 async function loadActivityLogs() {
+    console.log('Loading activity logs...');
+    const tbody = document.getElementById('audit-logs-table'); // Ensure this ID matches your HTML
+    if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center">Loading...</td></tr>';
+
     try {
-        const activityType = document.getElementById('log-activity-type-filter')?.value || '';
-        const userId = document.getElementById('log-user-filter')?.value || '';
-        const dateFrom = document.getElementById('log-date-from')?.value || '';
-        const dateTo = document.getElementById('log-date-to')?.value || '';
-        
-        const params = new URLSearchParams({
-            limit: logsPerPage,
-            offset: currentLogPage * logsPerPage
-        });
-        
-        if (activityType) params.append('activity_type', activityType);
-        if (userId) params.append('user_id', userId);
-        if (dateFrom) params.append('date_from', dateFrom);
-        if (dateTo) params.append('date_to', dateTo);
-        
-        const data = await apiCall(`/logs/get_logs.php?${params.toString()}`);
+        const data = await apiCall(`/logs/get_logs.php?limit=100`);
         
         if (data.success) {
-            allLogs = data.logs;
-            totalLogs = data.total;
+            allActivityLogs = data.logs || [];
+            
+            // --- FIX START: Set the Total Logs variable needed for stats ---
+            totalLogs = data.total || allActivityLogs.length; 
+            // -----------------------------------------------------------
+
             renderActivityLogs();
-            updateLogStatistics();
-            updateLogPagination();
+            
+            // --- FIX START: Explicitly call the stats update function ---
+            updateLogStatistics(); 
+            // ----------------------------------------------------------
+            
+        } else {
+            if(tbody) tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger">${data.error || 'Failed to load'}</td></tr>`;
         }
     } catch (error) {
-        console.error('Error loading logs:', error);
+        console.error('Error:', error);
+        if(tbody) tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger">System Error</td></tr>`;
     }
 }
 
 // Render Activity Logs Table
+// Find the "renderActivityLogs" function and replace it with this fixed version:
+
 function renderActivityLogs() {
-    const tbody = document.getElementById('logs-table-body');
+    const tbody = document.getElementById('audit-logs-table');
     
-    if (!tbody) return;
-    
-    if (allLogs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No activity logs found</td></tr>';
+    if (!tbody) {
+        console.error('audit-logs-table element not found!');
         return;
     }
     
-    tbody.innerHTML = allLogs.map(log => {
-        const timestamp = new Date(log.created_at);
-        const formattedDate = timestamp.toLocaleDateString('en-GB');
-        const formattedTime = timestamp.toLocaleTimeString('en-GB');
+    if (allActivityLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 20px;">No activity logs found</td></tr>`;
+        return;
+    }
+    
+    tbody.innerHTML = allActivityLogs.map(log => {
+        // 1. Format Timestamp
+        const date = new Date(log.created_at);
+        const timeString = date.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
         
-        // Activity type badge color
-        const activityColors = {
-            'login': 'success',
-            'logout': 'warning',
-            'create_user': 'success',
-            'update_user': 'admin',
-            'delete_user': 'warning',
-            'create_plot': 'success',
-            'update_plot': 'admin',
-            'delete_plot': 'warning',
-            'update_yield': 'admin',
-            'upload_photo': 'success',
-            'delete_photo': 'warning'
-        };
+        // 2. Extract Data safely
+        const userName = log.user_name || 'Unknown';
+        const userRole = (log.user_role || 'unknown').replace('_', ' ');
+        const action = log.action_type || 'UNKNOWN';
+        const description = log.description || '-';
+        const ipAddress = log.ip_address || '-';
         
-        const badgeClass = activityColors[log.activity_type] || 'region';
+        // 3. Extract Region/Location from the "new_values" (JSON data)
+        let regionDisplay = '-';
+        if (log.new_values) {
+            // Check for region name or location name in the extra data
+            if (log.new_values.region_name) regionDisplay = log.new_values.region_name;
+            else if (log.new_values.location_name) regionDisplay = log.new_values.location_name;
+        }
+
+        // 4. Badge Colors
+        let roleBadge = userRole === 'admin' ? 'bg-danger' : userRole === 'region manager' ? 'bg-primary' : 'bg-success';
+        let actionColor = action.includes('delete') ? '#ef4444' : action.includes('update') ? '#f59e0b' : '#10b981';
         
-        // Role badge
-        const roleClass = log.user_role === 'admin' ? 'admin' : 
-                         log.user_role === 'region_manager' ? 'region' : 'farmer';
-        
-        // Format activity type
-        const activityLabel = log.activity_type.replace(/_/g, ' ').toUpperCase();
-        
-        // Location info
-        const locationInfo = log.location_name || log.region_name || '-';
-        
+        // 5. Return Corrected HTML Row (8 Columns to match Header)
         return `
             <tr>
-                <td>
-                    <div style="font-weight: 600;">${formattedDate}</div>
-                    <div style="font-size: 0.875rem; color: #6b7280;">${formattedTime}</div>
-                </td>
-                <td>
-                    <div style="font-weight: 600;">${log.user_name}</div>
-                    <div style="font-size: 0.875rem; color: #6b7280;">${log.user_phone || '-'}</div>
-                </td>
-                <td>
-                    <span class="badge badge-${roleClass}">${log.user_role.replace('_', ' ')}</span>
-                </td>
-                <td>
-                    <span class="badge badge-${badgeClass}">${activityLabel}</span>
-                </td>
-                <td style="max-width: 300px;">
-                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${log.activity_description}">
-                        ${log.activity_description}
-                    </div>
-                </td>
-                <td>${locationInfo}</td>
-                <td style="font-size: 0.875rem; font-family: monospace;">${log.ip_address || '-'}</td>
-                <td>
-                    <button class="btn btn-sm btn-secondary" onclick="viewLogDetails(${log.id})">
-                        View
-                    </button>
-                </td>
+                <td style="white-space:nowrap;">${timeString}</td>
+                <td><strong>${userName}</strong></td>
+                <td><span class="badge ${roleBadge}">${userRole.toUpperCase()}</span></td>
+                <td><span style="color:${actionColor}; font-weight:bold;">${action.toUpperCase()}</span></td>
+                <td>${description}</td>
+                <td>${regionDisplay}</td>  <td>${ipAddress}</td>
+<td>
+    <button class="btn btn-sm btn-secondary" onclick="viewLogDetails(${log.id})">View</button>
+</td>
             </tr>
         `;
     }).join('');
 }
 
+
+function viewActivityDetails(activity) {
+    console.log('Activity data:', activity); // Debug log
+    
+    // FIXED: Changed to match your HTML modal ID
+    const modal = document.getElementById('log-detail-modal');
+    const content = document.getElementById('log-detail-content');
+    
+    if (!modal || !content) {
+        console.error('Modal elements not found!');
+        return;
+    }
+    
+    if (!activity) {
+        content.innerHTML = '<p style="color: #ef4444;">Activity data not found</p>';
+        modal.classList.add('active');
+        return;
+    }
+    
+    // Format the timestamp
+    let formattedTime = 'Invalid Date';
+    if (activity.timestamp || activity.created_at) {
+        const date = new Date(activity.timestamp || activity.created_at);
+        if (!isNaN(date.getTime())) {
+            formattedTime = date.toLocaleString('en-GB', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+    }
+    
+    // Get user info
+    const userName = activity.user_name || activity.name || 'Unknown User';
+    const userRole = activity.user_role || activity.role || 'Unknown Role';
+    
+    content.innerHTML = `
+        <div style="line-height: 1.8;">
+            <h4 style="color: #374151; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb;">
+                Activity Details
+            </h4>
+            
+            <div style="display: grid; gap: 12px;">
+                <div>
+                    <strong style="color: #6b7280;">User:</strong>
+                    <span style="color: #374151;">${userName} (${userRole})</span>
+                </div>
+                
+                <div>
+                    <strong style="color: #6b7280;">Action:</strong>
+                    <span style="color: #374151;">${activity.action || 'undefined'}</span>
+                </div>
+                
+                <div>
+                    <strong style="color: #6b7280;">Time:</strong>
+                    <span style="color: #374151;">${formattedTime}</span>
+                </div>
+                
+                <div>
+                    <strong style="color: #6b7280;">IP Address:</strong>
+                    <span style="color: #374151;">${activity.ip_address || 'N/A'}</span>
+                </div>
+                
+                ${activity.description ? `
+                <div>
+                    <strong style="color: #6b7280;">Description:</strong>
+                    <span style="color: #374151;">${activity.description}</span>
+                </div>
+                ` : ''}
+                
+                ${activity.user_agent ? `
+                <div>
+                    <strong style="color: #6b7280;">User Agent:</strong>
+                    <span style="color: #374151; font-size: 0.875rem;">${activity.user_agent}</span>
+                </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+    
+    modal.classList.add('active');
+}
+
+function closeLogDetailModal() {
+    const modal = document.getElementById('log-detail-modal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
 // Update Log Statistics
+// Add or Update this function in admin (2).js
+
 async function updateLogStatistics() {
+    // 1. Update Total immediately from the loaded data
+    const totalEl = document.getElementById('log-stat-total');
+    if (totalEl) totalEl.textContent = allActivityLogs.length; // Use array length directly for accuracy
+
+    // 2. Fetch "Today" and "Week" counts
     try {
-        // Get today's logs
         const today = new Date().toISOString().split('T')[0];
+        
+        // Get Today's Count
         const todayData = await apiCall(`/logs/get_logs.php?date_from=${today}&date_to=${today}`);
+        if(document.getElementById('log-stat-today')) {
+            document.getElementById('log-stat-today').textContent = todayData.total || 0;
+        }
+
+        // Get Active Users (Unique User IDs in current list)
+        const uniqueUsers = new Set(allActivityLogs.map(log => log.user_id)).size;
+        if(document.getElementById('log-stat-users')) {
+            document.getElementById('log-stat-users').textContent = uniqueUsers;
+        }
         
-        // Get this week's logs
-        const weekAgo = new Date();
-        weekAgo.setDate(weekAgo.getDate() - 7);
-        const weekData = await apiCall(`/logs/get_logs.php?date_from=${weekAgo.toISOString().split('T')[0]}`);
-        
-        // Count unique users
-        const uniqueUsers = new Set(allLogs.map(log => log.user_id)).size;
-        
-        document.getElementById('log-stat-total').textContent = totalLogs.toLocaleString();
-        document.getElementById('log-stat-today').textContent = (todayData.total || 0).toLocaleString();
-        document.getElementById('log-stat-week').textContent = (weekData.total || 0).toLocaleString();
-        document.getElementById('log-stat-users').textContent = uniqueUsers;
-    } catch (error) {
-        console.error('Error updating log statistics:', error);
+    } catch (e) {
+        console.error("Stats update failed", e);
     }
 }
 
+//Update Activity Stats
+function updateActivityStats() {
+    const total = allActivityLogs.length;
+    
+    // Count by action type
+    let creates = 0;
+    let updates = 0;
+    let deletes = 0;
+    
+    allActivityLogs.forEach(log => {
+        const action = (log.action || log.action_type || '').toUpperCase();
+        if (action.includes('CREATE') || action.includes('ADD')) creates++;
+        else if (action.includes('UPDATE') || action.includes('EDIT')) updates++;
+        else if (action.includes('DELETE') || action.includes('REMOVE')) deletes++;
+    });
+    
+    const totalEl = document.getElementById('audit-stat-total');
+    const createEl = document.getElementById('audit-stat-create');
+    const updateEl = document.getElementById('audit-stat-update');
+    const deleteEl = document.getElementById('audit-stat-delete');
+    
+    if (totalEl) totalEl.textContent = total;
+    if (createEl) createEl.textContent = creates;
+    if (updateEl) updateEl.textContent = updates;
+    if (deleteEl) deleteEl.textContent = deletes;
+}
+
+// View Activity Detail using YOUR existing endpoint
+// REPLACE your existing viewActivityDetail function with this:
+
+async function viewActivityDetail(logId) {
+    console.log('Viewing log details for ID:', logId);
+    
+    // 1. Try to find the log in our local array first (Best for file-based logs)
+    // We compare weakly (==) to match "1" with 1, or "file_1" with "file_1"
+    const localLog = allActivityLogs.find(l => l.id == logId);
+    
+    if (localLog) {
+        showSimpleLogDetail(localLog);
+        return; 
+    }
+
+    // 2. Fallback: If not found locally, try API (Only works for numeric DB IDs)
+    // This is only needed if you implement pagination that doesn't load all data
+    if (typeof logId === 'number' || (typeof logId === 'string' && /^\d+$/.test(logId))) {
+        try {
+            const data = await apiCall(`/logs/get_log_details.php?id=${logId}`);
+            if (data.success && data.log) {
+                 // Convert API format to Simple Detail format if needed, or create specific renderer
+                 // For now, re-using simple detail is safest
+                 showSimpleLogDetail(data.log);
+                 return;
+            }
+        } catch (error) {
+            console.error('Error fetching log details:', error);
+        }
+    }
+    
+    UI.message.error('Error', 'Log details not found');
+}
+
+// ENSURE showSimpleLogDetail handles the data structure correctly
+function showSimpleLogDetail(log) {
+    const content = document.getElementById('audit-detail-content');
+    if (!content) return;
+    
+    // Handle variable field names between DB and File sources
+    const timestamp = log.timestamp || log.created_at || log.date;
+    const userName = log.username || log.user_name || log.user || 'Unknown';
+    const userRole = log.role || log.user_role || 'unknown';
+    const action = log.action || log.action_type || 'UNKNOWN';
+    const entity = log.entity || log.entity_type || 'SYSTEM'; // Default to SYSTEM for file logs
+    const description = log.description || log.entity_name || log.details || 'N/A';
+    const ipAddress = log.ip_address || log.ip || 'N/A';
+    
+    // Parse additional data if it's a string
+    let extraData = log.new_values || log.additional_data || log.data || {};
+    if (typeof extraData === 'string') {
+        try { extraData = JSON.parse(extraData); } catch(e) {}
+    }
+
+    content.innerHTML = `
+        <div style="line-height: 1.8;">
+            <div style="padding: 15px; background: #f9fafb; border-radius: 8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h4 style="margin:0; color: #374151;">Activity Details</h4>
+                    <span style="font-size:0.75rem; background:#e5e7eb; padding:2px 8px; border-radius:4px;">
+                        Source: ${log.source ? log.source.toUpperCase() : 'DB'}
+                    </span>
+                </div>
+                <table style="width: 100%;">
+                    <tr><td style="padding: 5px; width: 120px;"><strong>Time:</strong></td><td>${new Date(timestamp).toLocaleString()}</td></tr>
+                    <tr><td style="padding: 5px;"><strong>User:</strong></td><td>${userName} <span class="badge badge-secondary">${userRole}</span></td></tr>
+                    <tr><td style="padding: 5px;"><strong>Action:</strong></td><td>${action}</td></tr>
+                    <tr><td style="padding: 5px;"><strong>Entity:</strong></td><td>${entity}</td></tr>
+                    <tr><td style="padding: 5px;"><strong>IP Address:</strong></td><td>${ipAddress}</td></tr>
+                    <tr><td style="padding: 5px; vertical-align:top;"><strong>Description:</strong></td><td>${description}</td></tr>
+                </table>
+            </div>
+            
+            ${Object.keys(extraData).length > 0 ? `
+            <div style="margin-top: 15px;">
+                <h5 style="margin-bottom: 10px; color: #374151;">Additional Data</h5>
+                <pre style="background: #1f2937; color: #10b981; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem;">${JSON.stringify(extraData, null, 2)}</pre>
+            </div>
+            ` : ''}
+        </div>
+    `;
+    
+    const modal = document.getElementById('audit-detail-modal');
+    if(modal) modal.classList.add('active');
+}
+// Fallback function to show simple log detail
+function showSimpleLogDetail(log) {
+    const content = document.getElementById('audit-detail-content');
+    if (!content) return;
+    
+    const timestamp = log.timestamp || log.created_at || log.date;
+    const userName = log.username || log.user_name || log.user || 'Unknown';
+    const userRole = log.role || log.user_role || 'unknown';
+    const action = log.action || log.action_type || 'UNKNOWN';
+    const entity = log.entity || log.entity_type || 'UNKNOWN';
+    const description = log.description || log.entity_name || log.details || 'N/A';
+    const ipAddress = log.ip_address || log.ip || 'N/A';
+    
+    content.innerHTML = `
+        <div style="line-height: 1.8;">
+            <div style="padding: 15px; background: #f9fafb; border-radius: 8px;">
+                <h4 style="margin-bottom: 10px; color: #374151;">Activity Details</h4>
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="padding: 5px;"><strong>Timestamp:</strong></td>
+                        <td style="padding: 5px;">${new Date(timestamp).toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 5px;"><strong>User:</strong></td>
+                        <td style="padding: 5px;">${userName} (${userRole})</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 5px;"><strong>Action:</strong></td>
+                        <td style="padding: 5px;">${action}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 5px;"><strong>Entity:</strong></td>
+                        <td style="padding: 5px;">${entity}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 5px;"><strong>Description:</strong></td>
+                        <td style="padding: 5px;">${description}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 5px;"><strong>IP Address:</strong></td>
+                        <td style="padding: 5px;">${ipAddress}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('audit-detail-modal').classList.add('active');
+}
+
+function closeAuditDetailModal() {
+    const modal = document.getElementById('audit-detail-modal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+// Export Activity Logs to CSV
+async function exportAuditLogs() {
+    try {
+        if (allActivityLogs.length === 0) {
+            alert('No logs to export');
+            return;
+        }
+        
+        // Create CSV
+        const headers = ['Timestamp', 'User', 'Role', 'Action', 'Entity', 'Description', 'IP Address'];
+        const csv = [
+            headers.join(','),
+            ...allActivityLogs.map(log => {
+                const timestamp = log.timestamp || log.created_at || log.date;
+                const userName = log.username || log.user_name || log.user || 'Unknown';
+                const userRole = log.role || log.user_role || 'unknown';
+                const action = log.action || log.action_type || 'UNKNOWN';
+                const entity = log.entity || log.entity_type || 'UNKNOWN';
+                const description = log.description || log.entity_name || log.details || '';
+                const ipAddress = log.ip_address || log.ip || '';
+                
+                return [
+                    new Date(timestamp).toLocaleString(),
+                    userName,
+                    userRole,
+                    action,
+                    entity,
+                    description,
+                    ipAddress
+                ].map(v => `"${v}"`).join(',');
+            })
+        ].join('\n');
+        
+        // Download
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `activity_logs_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        
+        alert('Activity logs exported successfully!');
+    } catch (error) {
+        console.error('Export error:', error);
+        alert('Failed to export activity logs');
+    }
+}
 // Update Pagination
 function updateLogPagination() {
     const showingFrom = currentLogPage * logsPerPage + 1;
@@ -3757,108 +4077,150 @@ function refreshLogs() {
 }
 
 // View log details
+// Global variable to store the currently viewed log ID (helper for modal actions)
+let currentLogId = null;
+
+// ========================================
+// ACTIVITY LOG DETAIL VIEWING
+// ========================================
+
+// Main function called by "View" buttons in the table
 function viewLogDetails(logId) {
-    const log = allLogs.find(l => l.id === logId);
+    console.log('Viewing log ID:', logId);
+    
+    // Find the log in our loaded array
+    const log = allActivityLogs.find(l => l.id == logId);
     
     if (!log) {
-        alert('Log not found');
+        UI.message.error('Error', 'Activity log not found');
+        console.error('Log not found for ID:', logId);
         return;
     }
     
-    const timestamp = new Date(log.created_at);
-    const formattedDateTime = timestamp.toLocaleString('en-GB');
+    console.log('Found log:', log);
     
-    let detailsHTML = `
+    // Format the timestamp
+    let formattedTime = 'Invalid Date';
+    if (log.created_at || log.timestamp) {
+        const date = new Date(log.created_at || log.timestamp);
+        if (!isNaN(date.getTime())) {
+            formattedTime = date.toLocaleString('en-GB', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+        }
+    }
+    
+    // Get user info safely
+    const userName = log.user_name || 'Unknown User';
+    const userRole = (log.user_role || 'unknown').replace('_', ' ').toUpperCase();
+    const actionType = (log.action_type || 'UNKNOWN').toUpperCase();
+    const description = log.description || '-';
+    const ipAddress = log.ip_address || 'N/A';
+    
+    // Get region/location from new_values if available
+    let regionDisplay = '-';
+    let locationDisplay = '-';
+    
+    if (log.new_values) {
+        try {
+            const newValues = typeof log.new_values === 'string' 
+                ? JSON.parse(log.new_values) 
+                : log.new_values;
+            
+            regionDisplay = newValues.region_name || newValues.region || '-';
+            locationDisplay = newValues.location_name || newValues.location || '-';
+        } catch (e) {
+            console.error('Error parsing new_values:', e);
+        }
+    }
+    
+    // Build the detail HTML
+    const content = document.getElementById('log-detail-content');
+    
+    if (!content) {
+        console.error('log-detail-content element not found!');
+        return;
+    }
+    
+    content.innerHTML = `
         <div style="line-height: 1.8;">
-            <div style="display: grid; grid-template-columns: 150px 1fr; gap: 10px; margin-bottom: 20px;">
-                <div style="font-weight: 600; color: #6b7280;">Timestamp:</div>
-                <div>${formattedDateTime}</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">User:</div>
-                <div>${log.user_name} (${log.user_phone || 'No phone'})</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">Role:</div>
-                <div><span class="badge badge-${log.user_role === 'admin' ? 'admin' : log.user_role === 'region_manager' ? 'region' : 'farmer'}">${log.user_role.replace('_', ' ')}</span></div>
-                
-                <div style="font-weight: 600; color: #6b7280;">Activity:</div>
-                <div>${log.activity_type.replace(/_/g, ' ').toUpperCase()}</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">Description:</div>
-                <div>${log.activity_description}</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">Region:</div>
-                <div>${log.region_name || '-'}</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">Location:</div>
-                <div>${log.location_name || '-'}</div>
-                
-                <div style="font-weight: 600; color: #6b7280;">IP Address:</div>
-                <div style="font-family: monospace;">${log.ip_address || '-'}</div>
-            </div>
-    `;
-    
-    // Show entity details if available
-    if (log.entity_type) {
-        detailsHTML += `
-            <div style="padding: 15px; background: #f3f4f6; border-radius: 8px; margin-top: 20px;">
-                <h4 style="margin-bottom: 10px;">Entity Details</h4>
-                <div style="display: grid; grid-template-columns: 150px 1fr; gap: 10px;">
-                    <div style="font-weight: 600; color: #6b7280;">Entity Type:</div>
-                    <div>${log.entity_type}</div>
+            <!-- Header Section -->
+            <div style="padding: 15px; background: #f9fafb; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 20px;">
+                <h4 style="margin: 0 0 10px 0; color: #374151;">Activity Details</h4>
+                <div style="display: grid; gap: 12px;">
+                    <div>
+                        <strong style="color: #6b7280;">Timestamp:</strong>
+                        <span style="color: #374151;">${formattedTime}</span>
+                    </div>
                     
-                    ${log.entity_id ? `
-                        <div style="font-weight: 600; color: #6b7280;">Entity ID:</div>
-                        <div>${log.entity_id}</div>
+                    <div>
+                        <strong style="color: #6b7280;">User:</strong>
+                        <span style="color: #374151;">${userName}</span>
+                        <span class="badge badge-secondary" style="margin-left: 8px;">${userRole}</span>
+                    </div>
+                    
+                    <div>
+                        <strong style="color: #6b7280;">Action:</strong>
+                        <span style="color: #374151; font-weight: 600;">${actionType}</span>
+                    </div>
+                    
+                    <div>
+                        <strong style="color: #6b7280;">Description:</strong>
+                        <span style="color: #374151;">${description}</span>
+                    </div>
+                    
+                    ${regionDisplay !== '-' ? `
+                    <div>
+                        <strong style="color: #6b7280;">Region:</strong>
+                        <span style="color: #374151;">${regionDisplay}</span>
+                    </div>
                     ` : ''}
                     
-                    ${log.entity_name ? `
-                        <div style="font-weight: 600; color: #6b7280;">Entity Name:</div>
-                        <div>${log.entity_name}</div>
+                    ${locationDisplay !== '-' ? `
+                    <div>
+                        <strong style="color: #6b7280;">Location:</strong>
+                        <span style="color: #374151;">${locationDisplay}</span>
+                    </div>
                     ` : ''}
+                    
+                    <div>
+                        <strong style="color: #6b7280;">IP Address:</strong>
+                        <span style="color: #374151;">${ipAddress}</span>
+                    </div>
                 </div>
             </div>
-        `;
-    }
-    
-    // Show changes if available
-    if (log.old_value || log.new_value) {
-        detailsHTML += `
-            <div style="padding: 15px; background: #fef3c7; border-radius: 8px; margin-top: 15px;">
-                <h4 style="margin-bottom: 10px;">Changes</h4>
-                ${log.old_value ? `
-                    <div style="margin-bottom: 10px;">
-                        <strong>Old Value:</strong>
-                        <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(log.old_value, null, 2)}</pre>
-                    </div>
-                ` : ''}
-                ${log.new_value ? `
-                    <div>
-                        <strong>New Value:</strong>
-                        <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(log.new_value, null, 2)}</pre>
-                    </div>
-                ` : ''}
+            
+            ${log.new_values ? `
+            <!-- Additional Data Section -->
+            <div>
+                <h4 style="color: #374151; margin-bottom: 10px;">Additional Data</h4>
+                <pre style="background: #1f2937; color: #10b981; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.875rem; line-height: 1.5;">${JSON.stringify(typeof log.new_values === 'string' ? JSON.parse(log.new_values) : log.new_values, null, 2)}</pre>
             </div>
-        `;
+            ` : ''}
+        </div>
+    `;
+    
+    // Open the modal
+    const modal = document.getElementById('log-detail-modal');
+    if (modal) {
+        modal.classList.add('active');
+    } else {
+        console.error('log-detail-modal element not found!');
     }
-    
-    // Show user agent
-    if (log.user_agent) {
-        detailsHTML += `
-            <div style="padding: 15px; background: #e5e7eb; border-radius: 8px; margin-top: 15px;">
-                <h4 style="margin-bottom: 10px;">Browser/Device Info</h4>
-                <div style="font-size: 0.875rem; word-break: break-all;">${log.user_agent}</div>
-            </div>
-        `;
-    }
-    
-    detailsHTML += '</div>';
-    
-    document.getElementById('log-detail-content').innerHTML = detailsHTML;
-    document.getElementById('log-detail-modal').classList.add('active');
 }
 
+// Close modal function
 function closeLogDetailModal() {
-    document.getElementById('log-detail-modal').classList.remove('active');
+    const modal = document.getElementById('log-detail-modal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
 }
 
 // Export logs to CSV
