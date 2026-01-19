@@ -24,7 +24,7 @@ function checkAuth() {
 // Load user's full location information
 async function loadUserLocation() {
     try {
-        const data = await apiCall('/api/admin/get_current_user.php');
+        const data = await apiCall('/admin/get_current_user.php');
         
         if (data.success && data.user && data.user.full_location) {
             document.getElementById('user-location').textContent = data.user.full_location;
@@ -190,6 +190,20 @@ async function loadPhotos() {
     }
 }
 
+// Load Activity Logs
+async function loadActivityLogs() {
+    try {
+        const data = await apiCall('/activity/get_farmer_logs.php');
+        
+        if (data.success) {
+            activityLogs = data.logs;
+            renderActivityLogs();
+        }
+    } catch (error) {
+        console.error('Error loading activity logs:', error);
+    }
+}
+
 // Update Statistics
 function updateStats() {
     const year = document.getElementById('year-filter').value;
@@ -254,6 +268,213 @@ function renderPlots() {
     }).join('');
 }
 
+// Edit Yield Modal Functions
+let currentEditPlotId = null;
+let currentEditYear = null;
+let currentEditSeason = null;
+
+window.editYield = function(plotId, year, season, currentKg) {
+    const plot = myPlots.find(p => p.id === plotId);
+    
+    if (!plot) {
+        alert('Plot not found');
+        return;
+    }
+    
+    currentEditPlotId = plotId;
+    currentEditYear = year;
+    currentEditSeason = season;
+    
+    document.getElementById('edit-plot-lot').textContent = plot.plot_lot;
+    document.getElementById('edit-year').value = year;
+    document.getElementById('edit-season').value = `Season ${season}`;
+    document.getElementById('edit-yield-kg').value = currentKg || '';
+    document.getElementById('edit-notes').value = '';
+    
+    document.getElementById('edit-yield-modal').classList.add('active');
+}
+
+window.closeEditYieldModal = function() {
+    document.getElementById('edit-yield-modal').classList.remove('active');
+    currentEditPlotId = null;
+    currentEditYear = null;
+    currentEditSeason = null;
+}
+
+window.saveYield = async function() {
+    const yield_kg = document.getElementById('edit-yield-kg').value;
+    const notes = document.getElementById('edit-notes').value;
+    
+    if (!yield_kg) {
+        alert('Please enter yield value');
+        return;
+    }
+    
+    try {
+        const data = await apiCall('/plots/update_yield.php', {
+            method: 'POST',
+            body: JSON.stringify({
+                plot_id: currentEditPlotId,
+                year: currentEditYear,
+                season: currentEditSeason,
+                yield_kg,
+                notes
+            })
+        });
+        
+        if (data.success) {
+            closeEditYieldModal();
+            loadPlots();
+            loadActivityLogs(); // Refresh activity
+            alert('Yield updated successfully!');
+        } else {
+            alert(data.error || 'Error updating yield');
+        }
+    } catch (error) {
+        alert('Error updating yield');
+    }
+}
+// View Plot Photos
+window.viewPlotPhotos = function(plotId) {
+    const plot = myPlots.find(p => p.id === plotId);
+    const plotPhotos = myPhotos.filter(p => p.plot_id === plotId);
+    
+    if (!plot) {
+        alert('Plot not found');
+        return;
+    }
+    
+    const modal = document.getElementById('plot-photos-modal');
+    const content = document.getElementById('plot-photos-content');
+    
+    if (plotPhotos.length === 0) {
+        content.innerHTML = `
+            <div style="text-align: center; padding: 40px; color: #999;">
+                <div style="font-size: 4rem; margin-bottom: 20px;">ðŸ"¸</div>
+                <h3>No photos yet</h3>
+                <p>Upload photos for ${plot.plot_lot} to see them here</p>
+            </div>
+        `;
+    } else {
+        content.innerHTML = `
+            <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot}</h3>
+            <div class="photo-grid">
+                ${plotPhotos.map(photo => {
+                    const date = new Date(photo.uploaded_at).toLocaleDateString();
+                    const time = new Date(photo.uploaded_at).toLocaleTimeString();
+                    const lat = parseFloat(photo.latitude);
+                    const lng = parseFloat(photo.longitude);
+                    const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+                    
+                    return `
+                        <div class="photo-item">
+                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')">
+                            <div class="photo-info">
+                                <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
+                                ${hasGPS ? 
+                                    `<span style="color: #3b82f6; font-size: 0.85rem;">ðŸ" ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` : 
+                                    '<span style="color: #9ca3af; font-size: 0.85rem;">ðŸ" No GPS data</span>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+    
+    modal.classList.add('active');
+}
+
+window.closePlotPhotosModal = function() {
+    document.getElementById('plot-photos-modal').classList.remove('active');
+}
+
+// Render Activity Logs
+function renderActivityLogs() {
+    const container = document.getElementById('activity-log-list');
+    
+    if (!container) return;
+    
+    if (activityLogs.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">No activity recorded yet</p>';
+        return;
+    }
+    
+    container.innerHTML = activityLogs.slice(0, 10).map(log => {
+        const date = new Date(log.created_at).toLocaleDateString();
+        const time = new Date(log.created_at).toLocaleTimeString();
+        const icon = getActivityIcon(log.activity_type);
+        const plot = myPlots.find(p => p.id === log.plot_id);
+        
+        return `
+            <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                    <span style="font-size: 1.5rem;">${icon}</span>
+                    <div>
+                        <strong>${log.activity_type}</strong>
+                        ${plot ? `<span style="color: #10b981;"> - ${plot.plot_lot}</span>` : ''}
+                        <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
+                    </div>
+                </div>
+                ${log.description ? `<div style="color: #374151; margin-left: 40px;">${log.description}</div>` : ''}
+            </div>
+        `;
+    }).join('');
+}
+// View Plot Activity
+window.viewPlotActivity = function(plotId) {
+    const plot = myPlots.find(p => p.id === plotId);
+    const plotLogs = activityLogs.filter(log => log.plot_id === plotId);
+    
+    if (!plot) {
+        alert('Plot not found');
+        return;
+    }
+    
+    const modal = document.getElementById('plot-activity-modal');
+    const content = document.getElementById('plot-activity-content');
+    
+    content.innerHTML = `
+        <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot} - Activity Log</h3>
+        ${plotLogs.length === 0 ? 
+            '<p style="text-align: center; color: #999; padding: 40px;">No activity recorded yet</p>' :
+            plotLogs.map(log => {
+                const date = new Date(log.created_at).toLocaleDateString();
+                const time = new Date(log.created_at).toLocaleTimeString();
+                const icon = getActivityIcon(log.activity_type);
+                
+                return `
+                    <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                            <span style="font-size: 1.5rem;">${icon}</span>
+                            <div>
+                                <strong>${log.activity_type}</strong>
+                                <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
+                            </div>
+                        </div>
+                        ${log.description ? `<div style="color: #374151; margin-left: 40px;">${log.description}</div>` : ''}
+                    </div>
+                `;
+            }).join('')
+        }
+    `;
+    
+    modal.classList.add('active');
+}
+
+window.closePlotActivityModal = function() {
+    document.getElementById('plot-activity-modal').classList.remove('active');
+}
+
+function getActivityIcon(type) {
+    const icons = {
+        'Photo Uploaded': 'ðŸ"¸',
+        'Yield Updated': 'ðŸ"Š',
+        'Health Analysis': 'ðŸ"¬',
+        'Plot Created': 'âœ…'
+    };
+    return icons[type] || 'ðŸ"‹';
+}
 // Populate plot select for photo upload
 function populatePlotSelect() {
     const select = document.getElementById('photo-plot-select');

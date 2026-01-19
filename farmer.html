@@ -5,31 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Farmer Dashboard - Paddy Guard</title>
     <link rel="stylesheet" href="css/style.css">
-    <!-- PWA Meta Tags -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Paddy Guard">
-<meta name="theme-color" content="#10b981">
-<meta name="description" content="Growth Enhancer & Disease Prevention Tracker for Rice Farmers">
-
-<!-- Apple Touch Icons -->
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
-<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png">
-<link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144x144.png">
-
-<!-- Favicon -->
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
-
-<!-- Manifest -->
-<link rel="manifest" href="/manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#10b981">
 </head>
 <body class="dashboard">
     <!-- Navbar -->
     <nav class="navbar">
         <div class="navbar-brand">
-            <h2>ðŸŒ¾ Paddy Guard</h2>
+            <h2>🌾 Paddy Guard</h2>
             <span class="badge badge-farmer">FARMER</span>
         </div>
         <div class="navbar-user">
@@ -86,11 +70,12 @@
                             <th>Season 2 (kg)</th>
                             <th>Change</th>
                             <th>Photos</th>
+                            <th>Activity</th>
                         </tr>
                     </thead>
                     <tbody id="plots-table-body">
                         <tr>
-                            <td colspan="6" class="text-center">Loading...</td>
+                            <td colspan="7" class="text-center">Loading...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -98,7 +83,7 @@
         </div>
 
         <!-- Photo Upload -->
-<div class="card">
+        <div class="card">
             <div class="card-header">
                 <h3 class="card-title">Upload Plot Photos</h3>
             </div>
@@ -116,11 +101,11 @@
                 <p style="margin-bottom: 20px;">GPS location will be automatically extracted</p>
                 
                 <div style="display: flex; gap: 15px; justify-content: center;">
-                    <button class="btn btn-primary" id="btn-gallery" style="display: flex; align-items: center; gap: 8px;">
-                        <span>📁</span> Gallery
+                    <button class="btn btn-primary" id="btn-gallery">
+                        📁 Gallery
                     </button>
-                    <button class="btn btn-success" id="btn-camera" style="display: flex; align-items: center; gap: 8px;">
-                        <span>📷</span> Camera
+                    <button class="btn btn-success" id="btn-camera">
+                        📷 Camera
                     </button>
                 </div>
 
@@ -135,23 +120,148 @@
             <div id="upload-success" class="success-message" style="display: none; margin-top: 20px;">
                 Photo uploaded successfully! GPS: <span id="gps-coords"></span>
             </div>
+            <div class="card" id="photo-gallery-card" style="display: none; margin-top: 20px;">
+    <div class="card-header">
+        <h3>Recent Photos</h3>
+    </div>
+    <div class="card-body">
+        <div id="photo-gallery" class="photo-grid">
+            </div>
+    </div>
+</div>
         </div>
 
-        </div>
-
-        <!-- Photo Gallery -->
-        <div class="card" id="photo-gallery-card" style="display: none;">
+        <!-- Recent Activity Log -->
+        <div class="card">
             <div class="card-header">
-                <h3 class="card-title">My Plot Photos</h3>
+                <h3 class="card-title">📋 Recent Activity</h3>
+            </div>
+            <div id="activity-log-list">
+                <p style="text-align: center; color: #999; padding: 20px;">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Plant Health Analysis -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🌾 AI Plant Health Analysis</h3>
             </div>
             
-            <div class="photo-grid" id="photo-gallery">
+            <div class="form-group">
+                <label>Select Plot</label>
+                <select id="health-plot-select" class="form-control">
+                    <option value="">Select a plot to analyze</option>
+                </select>
+            </div>
+
+            <div id="health-upload-area" class="upload-area" style="cursor: default;">
+                <div style="font-size: 3rem; margin-bottom: 16px;">🔬</div>
+                <h3>Upload Plant Photo for AI Analysis</h3>
+                <p>Get instant disease detection and health recommendations</p>
+                
+                <div style="display: flex; gap: 15px; justify-content: center; margin-top: 15px;">
+                    <button class="btn btn-primary" id="btn-health-gallery">
+                        📁 Gallery
+                    </button>
+                    <button class="btn btn-success" id="btn-health-camera">
+                        📷 Camera
+                    </button>
+                </div>
+
+                <input type="file" id="health-input" accept="image/*" style="display: none;">
+                <input type="file" id="health-camera-input" accept="image/*" capture="environment" style="display: none;">
+            </div>
+
+            <div id="health-progress" style="display: none; margin-top: 20px;">
+                <div class="spinner"></div> Analyzing plant health...
+            </div>
+
+            <div id="health-result" style="display: none; margin-top: 20px;">
+            </div>
+        </div>
+
+        <!-- Analysis History -->
+        <div class="card" id="analysis-history-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">📊 Analysis History</h3>
+            </div>
+            
+            <div id="analysis-history">
+                <!-- History will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Yield Modal -->
+    <div id="edit-yield-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Update Yield</h3>
+                <button class="close-btn" onclick="closeEditYieldModal()">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Plot: <span id="edit-plot-lot"></span></label>
+            </div>
+            <div class="form-group">
+                <label>Year</label>
+                <input type="number" id="edit-year" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label>Season</label>
+                <input type="text" id="edit-season" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label>Yield (kg)</label>
+                <input type="number" step="0.01" id="edit-yield-kg" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Notes (Optional)</label>
+                <textarea id="edit-notes" class="form-control" rows="3"></textarea>
+            </div>
+            <button class="btn btn-success btn-block" onclick="saveYield()">Save Yield</button>
+        </div>
+    </div>
+
+    <!-- Plot Photos Modal -->
+     
+    <div id="plot-photos-modal" class="modal">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h3 class="modal-title">📸 Plot Photos</h3>
+                <button class="close-btn" onclick="closePlotPhotosModal()">&times;</button>
+            </div>
+            <div id="plot-photos-content">
                 <!-- Photos will be loaded here -->
             </div>
         </div>
     </div>
-<!-- PWA Init -->
-<script src="/pwa-init.js"></script>
+
+    <!-- Plot Activity Modal -->
+    <div id="plot-activity-modal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h3 class="modal-title">📋 Activity Log</h3>
+                <button class="close-btn" onclick="closePlotActivityModal()">&times;</button>
+            </div>
+            <div id="plot-activity-content">
+                <!-- Activity will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Detail Modal -->
+    <div id="analysis-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 class="modal-title">🔬 Plant Health Analysis Details</h3>
+                <button class="close-btn" onclick="closeAnalysisModal()">&times;</button>
+            </div>
+            <div id="analysis-detail-content">
+                <!-- Details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
     <script src="js/farmer.js"></script>
 </body>
 </html>

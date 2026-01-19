@@ -3,7 +3,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -14,11 +14,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 // Database connection
 require_once '../auth/connection.php';
 
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
-    die(json_encode(["error" => "Connection failed: " . $e->getMessage()]));
+// Activity logging function
+function logActivity($conn, $user_id, $plot_id, $activity_type, $description = null) {
+    try {
+        $conn->exec("
+            CREATE TABLE IF NOT EXISTS activity_logs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                plot_id INT,
+                activity_type VARCHAR(100) NOT NULL,
+                description TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
+                INDEX idx_user_created (user_id, created_at DESC),
+                INDEX idx_plot (plot_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+        
+        $stmt = $conn->prepare("
+            INSERT INTO activity_logs (user_id, plot_id, activity_type, description)
+            VALUES (?, ?, ?, ?)
+        ");
+        
+        $stmt->execute([$user_id, $plot_id, $activity_type, $description]);
+        
+        return true;
+    } catch(PDOException $e) {
+        error_log("Failed to log activity: " . $e->getMessage());
+        return false;
+    }
 }
 
 // Verify token
@@ -37,8 +62,6 @@ if (!$decoded || !isset($decoded['user_id'])) {
     die(json_encode(["error" => "Invalid token"]));
 }
 
-require_once(__DIR__ . '/../logs/log_activity.php');
-
 // Check if file and plot_id are provided
 if (!isset($_FILES['photo']) || !isset($_POST['plot_id'])) {
     http_response_code(400);
@@ -47,6 +70,7 @@ if (!isset($_FILES['photo']) || !isset($_POST['plot_id'])) {
 
 $plot_id = $_POST['plot_id'];
 $file = $_FILES['photo'];
+$user_id = $decoded['user_id'];
 
 // Check for upload errors
 if ($file['error'] !== UPLOAD_ERR_OK) {
@@ -112,6 +136,11 @@ $filepath = $upload_dir . $new_filename;
 // Move uploaded file
 if (move_uploaded_file($file['tmp_name'], $filepath)) {
     try {
+        // Get plot information for activity log
+        $plotStmt = $conn->prepare("SELECT plot_lot FROM plots WHERE id = ?");
+        $plotStmt->execute([$plot_id]);
+        $plot = $plotStmt->fetch(PDO::FETCH_ASSOC);
+        
         // Save to database
         $query = "INSERT INTO photos (plot_id, farmer_id, filename, filepath, latitude, longitude) 
                   VALUES (?, ?, ?, ?, ?, ?)";
@@ -121,12 +150,17 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
         
         $stmt->execute([
             $plot_id,
-            $decoded['user_id'],
+            $user_id,
             $new_filename,
             $db_filepath,
             $latitude,
             $longitude
         ]);
+        
+        // Log activity
+        $gpsInfo = ($latitude && $longitude) ? "with GPS coordinates" : "without GPS data";
+        $description = "Uploaded photo for plot " . ($plot['plot_lot'] ?? 'Unknown') . " " . $gpsInfo;
+        logActivity($conn, $user_id, $plot_id, 'Photo Uploaded', $description);
         
         echo json_encode([
             "success" => true,
