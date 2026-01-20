@@ -2,6 +2,7 @@ const API_BASE = 'https://tracker.paddyguard.com/api';
 let currentUser = null;
 let myPlots = [];
 let myPhotos = [];
+let activityLogs = [];
 let isOnline = navigator.onLine;
 
 // Check authentication (Fixed Null-Null issue)
@@ -43,9 +44,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loadUserProfile();
     loadPlots();
     loadPhotos();
+    loadActivityLogs();
     setupPhotoUpload();
     setupOfflineSync();
     showPendingUploads();
+    setupHealthAnalysis();
     
     // Year filter listener
     document.getElementById('year-filter').addEventListener('change', renderPlots);
@@ -122,7 +125,7 @@ async function apiCall(endpoint, options = {}) {
 // load fresh user data
 async function loadUserProfile() {
     try {
-        const response = await fetch(`${API_BASE}/users/get_current_user.php`, {
+        const response = await fetch(`${API_BASE}/admin/get_current_user.php`, {
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('token')}`
             }
@@ -168,6 +171,7 @@ async function loadPlots() {
             updateStats();
             renderPlots();
             populatePlotSelect();
+            populateHealthPlotSelect();
         }
     } catch (error) {
         console.error('Error loading plots:', error);
@@ -193,7 +197,7 @@ async function loadPhotos() {
 // Load Activity Logs
 async function loadActivityLogs() {
     try {
-        const data = await apiCall('/activity/get_farmer_logs.php');
+        const data = await apiCall('/logs/get_farmer_logs.php');
         
         if (data.success) {
             activityLogs = data.logs;
@@ -260,8 +264,13 @@ function renderPlots() {
                 <td>${s1 ? s1 + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
                 <td>${s2 ? s2 + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
                 <td>${change}</td>
+
                 <td>
                     <span class="badge badge-success">${plotPhotos} photos</span>
+                    
+                </td>
+                                <td><button class="btn btn-sm btn-primary" onclick="viewPlotDetails(${plot.id})">
+                        View</button>
                 </td>
             </tr>
         `;
@@ -389,6 +398,94 @@ window.closePlotPhotosModal = function() {
     document.getElementById('plot-photos-modal').classList.remove('active');
 }
 
+// View Plot Details with Photos
+window.viewPlotDetails = function(plotId) {
+    console.log('Looking for plot ID:', plotId);
+    console.log('Available plots:', myPlots);
+    
+    const plot = myPlots.find(p => parseInt(p.id) === parseInt(plotId));
+    const plotPhotos = myPhotos.filter(p => parseInt(p.plot_id) === parseInt(plotId));
+    const year = document.getElementById('year-filter').value;
+    
+    if (!plot) {
+        console.error('Plot not found. ID:', plotId, 'Available IDs:', myPlots.map(p => p.id));
+        alert('Plot not found. Please refresh the page and try again.');
+        return;
+    }
+    
+    const s1 = plot[`season1_${year}`];
+    const s2 = plot[`season2_${year}`];
+    
+    let changeHtml = '-';
+    if (s1 && s2) {
+        const diff = s2 - s1;
+        const percent = ((diff / s1) * 100).toFixed(1);
+        const color = diff > 0 ? '#10b981' : '#f59e0b';
+        const arrow = diff > 0 ? '↗' : '↘';
+        changeHtml = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
+    }
+    
+    const modal = document.getElementById('plot-photos-modal');
+    const content = document.getElementById('plot-photos-content');
+    
+    content.innerHTML = `
+        <div style="margin-bottom: 30px;">
+            <h3 style="color: #10b981; margin-bottom: 20px;">${plot.plot_lot}</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Location</p>
+                    <p style="font-weight: 600; color: #374151;">${plot.location || plot.location_name || 'N/A'}</p>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Year</p>
+                    <p style="font-weight: 600; color: #374151;">${year}</p>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 1 Yield</p>
+                    <p style="font-weight: 600; color: #374151;">${s1 ? s1 + ' kg' : 'Not recorded'}</p>
+                </div>
+                <div>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 2 Yield</p>
+                    <p style="font-weight: 600; color: #374151;">${s2 ? s2 + ' kg' : 'Not recorded'}</p>
+                </div>
+                <div style="grid-column: span 2;">
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Performance Change</p>
+                    <p style="font-weight: 600;">${changeHtml}</p>
+                </div>
+            </div>
+        </div>
+        
+        <h4 style="color: #374151; margin-bottom: 15px;">📸 Plot Photos (${plotPhotos.length})</h4>
+        ${plotPhotos.length === 0 ? 
+            '<p style="text-align: center; padding: 40px; color: #999;">No photos uploaded yet</p>' :
+            `<div class="photo-grid">
+                ${plotPhotos.map(photo => {
+                    const date = new Date(photo.uploaded_at).toLocaleDateString();
+                    const time = new Date(photo.uploaded_at).toLocaleTimeString();
+                    const lat = parseFloat(photo.latitude);
+                    const lng = parseFloat(photo.longitude);
+                    const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+                    
+                    return `
+                        <div class="photo-item">
+                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')" style="cursor: pointer;">
+                            <div class="photo-info">
+                                <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
+                                ${hasGPS ? 
+                                    `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` : 
+                                    '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>`
+        }
+    `;
+    
+    modal.classList.add('active');
+}
+
 // Render Activity Logs
 function renderActivityLogs() {
     const container = document.getElementById('activity-log-list');
@@ -404,7 +501,6 @@ function renderActivityLogs() {
         const date = new Date(log.created_at).toLocaleDateString();
         const time = new Date(log.created_at).toLocaleTimeString();
         const icon = getActivityIcon(log.activity_type);
-        const plot = myPlots.find(p => p.id === log.plot_id);
         
         return `
             <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
@@ -412,7 +508,7 @@ function renderActivityLogs() {
                     <span style="font-size: 1.5rem;">${icon}</span>
                     <div>
                         <strong>${log.activity_type}</strong>
-                        ${plot ? `<span style="color: #10b981;"> - ${plot.plot_lot}</span>` : ''}
+                        ${log.plot_lot ? `<span style="color: #10b981;"> - ${log.plot_lot}</span>` : ''}
                         <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
                     </div>
                 </div>
@@ -420,6 +516,18 @@ function renderActivityLogs() {
             </div>
         `;
     }).join('');
+}
+
+function getActivityIcon(type) {
+    const icons = {
+        'Photo Uploaded': '📸',
+        'Yield Updated': '📊',
+        'Health Analysis': '🔬',
+        'Plot Created': '✅',
+        'login': '🔐',
+        'logout': '🚪'
+    };
+    return icons[type] || '📋';
 }
 // View Plot Activity
 window.viewPlotActivity = function(plotId) {
@@ -485,6 +593,17 @@ function populatePlotSelect() {
     });
 }
 
+// Populate health analysis plot dropdown
+function populateHealthPlotSelect() {
+    const select = document.getElementById('health-plot-select');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">Select a plot to analyze</option>';
+    
+    myPlots.forEach(plot => {
+        select.innerHTML += `<option value="${plot.id}">${plot.plot_lot} - ${plot.location}</option>`;
+    });
+}
 // Setup Photo Upload (Updated for Camera & Gallery)
 function setupPhotoUpload() {
     const uploadArea = document.getElementById('upload-area');
@@ -538,6 +657,139 @@ function setupPhotoUpload() {
             uploadPhoto(e.dataTransfer.files[0]);
         }
     });
+}
+
+// Setup Health Analysis Upload
+function setupHealthAnalysis() {
+    const btnGallery = document.getElementById('btn-health-gallery');
+    const btnCamera = document.getElementById('btn-health-camera');
+    const galleryInput = document.getElementById('health-input');
+    const cameraInput = document.getElementById('health-camera-input');
+    
+    if (btnGallery) {
+        btnGallery.addEventListener('click', (e) => {
+            e.stopPropagation();
+            galleryInput.click();
+        });
+    }
+    
+    if (btnCamera) {
+        btnCamera.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cameraInput.click();
+        });
+    }
+    
+    if (galleryInput) {
+        galleryInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadHealthPhoto(e.target.files[0]);
+            }
+        });
+    }
+    
+    if (cameraInput) {
+        cameraInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadHealthPhoto(e.target.files[0]);
+            }
+        });
+    }
+}
+
+// Upload Health Analysis Photo
+async function uploadHealthPhoto(file) {
+    const plotId = document.getElementById('health-plot-select').value;
+    
+    if (!plotId) {
+        alert('Please select a plot first!');
+        return;
+    }
+    
+    if (!file.type.startsWith('image/')) {
+        alert('Please select an image file');
+        return;
+    }
+    
+    document.getElementById('health-progress').style.display = 'block';
+    document.getElementById('health-result').style.display = 'none';
+    
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('plot_id', plotId);
+    
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/health/analyze.php`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            },
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        document.getElementById('health-progress').style.display = 'none';
+        
+        if (data.success) {
+            displayHealthResult(data);
+            document.getElementById('health-input').value = '';
+            document.getElementById('health-camera-input').value = '';
+        } else {
+            alert('Analysis failed: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        document.getElementById('health-progress').style.display = 'none';
+        alert('Analysis error: ' + error.message);
+    }
+}
+
+// Display Health Analysis Result
+function displayHealthResult(data) {
+    const resultDiv = document.getElementById('health-result');
+    
+    const urgencyColor = {
+        'low': '#10b981',
+        'medium': '#f59e0b',
+        'high': '#ef4444',
+        'critical': '#dc2626'
+    };
+    
+    const color = urgencyColor[data.urgency_level?.toLowerCase()] || '#6b7280';
+    
+    resultDiv.innerHTML = `
+        <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border-left: 4px solid ${color};">
+            <h4 style="color: ${color}; margin-bottom: 15px;">Analysis Complete</h4>
+            
+            <div style="margin-bottom: 15px;">
+                <strong>Health Status:</strong> ${data.health_status || 'N/A'}
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <strong>Urgency Level:</strong> 
+                <span style="color: ${color}; font-weight: bold; text-transform: uppercase;">
+                    ${data.urgency_level || 'N/A'}
+                </span>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <strong>Analysis Result:</strong>
+                <div style="margin-top: 8px; padding: 12px; background: white; border-radius: 6px; max-height: 300px; overflow-y: auto;">
+                    ${data.analysis_result ? data.analysis_result.replace(/\n/g, '<br>') : 'No detailed analysis available'}
+                </div>
+            </div>
+            
+            ${data.image_path ? `
+                <div style="margin-top: 15px;">
+                    <strong>Analyzed Image:</strong><br>
+                    <img src="${data.image_path}" style="max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px;" alt="Plant health image">
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    resultDiv.style.display = 'block';
 }
 
 // Upload Photo with offline support
