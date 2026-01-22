@@ -1500,6 +1500,8 @@ function updatePhotoLocationFilter() {
     }
 }
 
+// Replace the renderPhotosByRegion function in admin.js
+
 function renderPhotosByRegion() {
     const container = document.getElementById('photos-by-region');
     const regionFilter = document.getElementById('photo-region-filter').value;
@@ -1554,20 +1556,16 @@ function renderPhotosByRegion() {
                 const date = new Date(photo.uploaded_at).toLocaleDateString();
                 const time = new Date(photo.uploaded_at).toLocaleTimeString();
                 
-                // FIX: Convert strings to numbers safely
-                const lat = parseFloat(photo.latitude);
-                const lng = parseFloat(photo.longitude);
-                const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-
+                // Changed onclick to call openPhotoPopup instead of window.open
                 html += `
                     <div class="photo-item">
-                        <img src="${photo.filepath}" alt="Plot ${photo.plot.plot_lot}" onclick="window.open('${photo.filepath}', '_blank')">
+                        <img src="${photo.filepath}" alt="Plot ${photo.plot.plot_lot}" onclick="openPhotoPopup('${photo.filepath}', '${photo.plot.plot_lot}', '${photo.plot.farmer_name}', '${date}', '${time}', ${photo.latitude}, ${photo.longitude})" style="cursor: pointer;">
                         <div class="photo-info">
                             <strong>${photo.plot.plot_lot}</strong><br>
                             ${photo.plot.farmer_name}<br>
                             ${date} ${time}<br>
-                            ${hasGPS ? 
-                                `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}` : 
+                            ${photo.latitude && photo.longitude ? 
+                                `📍 ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}` : 
                                 '📍 No GPS'}
                         </div>
                     </div>
@@ -1582,6 +1580,48 @@ function renderPhotosByRegion() {
     
     container.innerHTML = html;
 }
+
+// Add new functions for photo popup
+function openPhotoPopup(filepath, plotLot, farmerName, date, time, lat, lon) {
+    const modal = document.getElementById('photo-popup-modal');
+    const img = document.getElementById('photo-popup-img');
+    const info = document.getElementById('photo-popup-info');
+    
+    img.src = filepath;
+    
+    const gpsInfo = (lat && lon) 
+        ? `<p><strong>GPS:</strong> ${parseFloat(lat).toFixed(6)}, ${parseFloat(lon).toFixed(6)}</p>`
+        : '<p><strong>GPS:</strong> No location data</p>';
+    
+    info.innerHTML = `
+        <p><strong>Plot:</strong> ${plotLot}</p>
+        <p><strong>Farmer:</strong> ${farmerName}</p>
+        <p><strong>Date:</strong> ${date} at ${time}</p>
+        ${gpsInfo}
+    `;
+    
+    modal.classList.add('active');
+}
+
+function closePhotoPopup() {
+    const modal = document.getElementById('photo-popup-modal');
+    modal.classList.remove('active');
+}
+
+// Close popup when clicking outside the image
+window.addEventListener('click', function(event) {
+    const modal = document.getElementById('photo-popup-modal');
+    if (event.target === modal) {
+        closePhotoPopup();
+    }
+});
+
+// Close popup with Escape key
+window.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closePhotoPopup();
+    }
+});
 
 // Call renderAnalytics after loadPlots completes
 async function loadPlots() {

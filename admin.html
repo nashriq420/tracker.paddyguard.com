@@ -40,19 +40,10 @@
             <button class="btn btn-danger" onclick="logout()">Logout</button>
         </div>
     </nav>
- 
-  <!-- Add this tab -->
-          <div id="analytics-section" style="display: none;">
-                 <a href="analytics.html" class="nav-link">
-    📊 Advanced Analytics
-  </a>
-  <div id="analytics-root"></div>
-</div>
 
     <div class="container">
         <!-- Tab Navigation -->
         <nav class="tab-navigation">
-  
             <ul class="tab-nav-list">
                 <li class="tab-nav-item">
                     <button class="tab-nav-button active" onclick="switchTab('overview')" id="tab-overview">
@@ -128,8 +119,7 @@
             </div>
 
             <!-- Quick Actions -->
-             
-<div class="card">              
+            <div class="card">              
                 <div class="card-header">
                     <h3 class="card-title">⚡ Quick Actions</h3>
                 </div>
@@ -157,6 +147,7 @@
                 </div>
             </div>
 
+
             <!-- Recent Activity Summary -->
             <div class="card">
                 <div class="card-header">
@@ -177,10 +168,8 @@
                     </div>
                 </div>
             </div>
-        </div>
-<!-- Add this to admin.html and region.html -->
-
-<!-- Activity Logs Card -->
+            
+            <!-- Activity Logs Card -->
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">📋 Activity Logs</h3>
@@ -257,7 +246,7 @@
                     <th>Details</th>
                 </tr>
             </thead>
-            <tbody id="logs-table-body">
+            <tbody id="audit-logs-table">
                 <tr>
                     <td colspan="8" class="text-center">Loading...</td>
                 </tr>
@@ -289,6 +278,8 @@
         </div>
     </div>
 </div>
+        </div>
+
         <!-- Tab Content: Data Quality -->
         <div id="content-quality" class="tab-content">
             <div id="quality-dashboard-root">
@@ -501,7 +492,8 @@
                         </button>
                     </div>
                 </div>
-
+            
+            <!-- Map Legend -->
 <div id="photo-map-container" style="display: none;">
     
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
@@ -534,6 +526,115 @@
             </div>
         </div>
     </div>
+    
+       <!-- Photo Statistics -->
+        <div style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Photos with GPS</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #1e40af;" id="map-gps-count">0</div>
+            </div>
+            <div style="padding: 15px; background: #fee2e2; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">Photos without GPS</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #dc2626;" id="map-no-gps-count">0</div>
+            </div>
+            <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Total Plots Mapped</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="map-plots-count">0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plant Health Analysis Dashboard -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">🔬 AI Plant Health Analyses</h3>
+        <div style="display: flex; gap: 10px;">
+            <select id="health-region-filter">
+                <option value="">All Regions</option>
+                <option value="IADA Barat Laut">IADA Barat Laut</option>
+                <option value="MADA">MADA</option>
+            </select>
+            <select id="health-status-filter">
+                <option value="">All Health Status</option>
+                <option value="Healthy">Healthy</option>
+                <option value="Minor Issues">Minor Issues</option>
+                <option value="Moderate Disease">Moderate Disease</option>
+                <option value="Severe Disease">Severe Disease</option>
+                <option value="Critical">Critical</option>
+            </select>
+            <select id="health-urgency-filter">
+                <option value="">All Urgency Levels</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Health Analysis Statistics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Total Analyses</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="health-total-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Healthy Plants</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="health-healthy-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #9a3412; margin-bottom: 5px;">Minor/Moderate Issues</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #9a3412;" id="health-moderate-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">Severe/Critical</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #dc2626;" id="health-severe-count">0</div>
+        </div>
+    </div>
+
+    <!-- Analysis List -->
+    <div id="health-analyses-list">
+        <p class="text-center" style="padding: 20px; color: #999;">Loading analyses...</p>
+    </div>
+</div>
+
+<!-- Photo Detail Modal -->
+<div id="photo-detail-modal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Photo Details</h3>
+            <button class="close-btn" onclick="closePhotoDetailModal()">&times;</button>
+        </div>
+        <div id="photo-detail-content">
+            <!-- Photo details will be loaded here -->
+        </div>
+    </div>
+</div>
+<!-- Photo Popup Modal -->
+<div id="photo-popup-modal" class="modal">
+    <div class="modal-content" style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent; box-shadow: none;">
+        <div style="position: relative;">
+            <button class="close-btn" onclick="closePhotoPopup()" style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 10;">&times;</button>
+            <img id="photo-popup-img" src="" alt="Photo" style="max-width: 90vw; max-height: 80vh; border-radius: 8px; display: block; margin: 0 auto;">
+            <div id="photo-popup-info" style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
+                <!-- Photo info will be inserted here -->
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Health Analysis Detail Modal -->
+<div id="health-analysis-modal" class="modal">
+    <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header">
+            <h3 class="modal-title">🔬 Plant Health Analysis</h3>
+            <button class="close-btn" onclick="closeHealthAnalysisModal()">&times;</button>
+        </div>
+        <div id="health-analysis-content">
+            <!-- Analysis details will be loaded here -->
+        </div>
+    </div>
+</div>
 </div>
             </div>
         </div>
@@ -1080,15 +1181,59 @@
         </div>
     </div>
 </div>
-
-<!-- Load the React component -->
-<script>
-  function showAnalytics() {
-    document.getElementById('analytics-section').style.display = 'block';
-    // Mount React component
-  }
-</script>
+<script src="js/ui-utilities.js"></script>
 <script src="js/admin.js"></script>
+<script>
+
+        // Example: Enhanced form submission with loading
+        async function submitFormWithLoading(formData) {
+            const submitBtn = document.querySelector('#submit-btn');
+            
+            try {
+                UI.loading.button(submitBtn, true);
+                
+                const result = await apiCallWithUI('/api/endpoint.php', {
+                    method: 'POST',
+                    body: JSON.stringify(formData)
+                });
+                
+                UI.message.success('Success', 'Operation completed successfully');
+                
+            } catch (error) {
+                // Error already handled by apiCallWithUI
+                console.error(error);
+            } finally {
+                UI.loading.button(submitBtn, false);
+            }
+        }
+        
+        // Example: Form validation
+        function validateUserForm() {
+            const formData = {
+                name: document.getElementById('user-name').value,
+                phone: document.getElementById('user-phone').value,
+                password: document.getElementById('user-password').value
+            };
+            
+            const errors = Validator.validateForm(formData, {
+                name: [v => Validator.required(v, 'Name')],
+                phone: [
+                    v => Validator.required(v, 'Phone'),
+                    v => Validator.phone(v)
+                ],
+                password: [
+                    v => Validator.required(v, 'Password'),
+                    v => Validator.password(v)
+                ]
+            });
+            
+            if (Validator.showErrors(errors)) {
+                return false;
+            }
+            
+            return true;
+        }
+    </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
