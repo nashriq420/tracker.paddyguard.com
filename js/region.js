@@ -582,18 +582,24 @@ async function loadLocationHierarchy() {
     }
 }
 
+// Populate dropdowns for region manager
 function populateRegionManagerDropdowns() {
     console.log('Current user:', currentUser);
-    console.log('Location hierarchy:', locationHierarchy);
+    console.log('Available regions:', locationHierarchy.regions);
     
-    // Filter regions matching user's authority/region
-    const userRegions = locationHierarchy.regions.filter(r => r.authority === currentUser.region);
+    // Try to match by region_name first, then by authority
+    let userRegions = locationHierarchy.regions.filter(r => r.region_name === currentUser.region);
     
-    console.log('User regions:', userRegions);
+    // If no match by region_name, try by authority
+    if (userRegions.length === 0) {
+        userRegions = locationHierarchy.regions.filter(r => r.authority === currentUser.region);
+    }
+    
+    console.log('Filtered regions for:', currentUser.region, userRegions);
     
     if (userRegions.length === 0) {
-        console.error('No regions found for authority:', currentUser.region);
-        alert('Unable to load your region. Please contact admin.');
+        console.error('No regions found for:', currentUser.region);
+        alert('No regions found for your area. Please contact admin.');
         return;
     }
     
