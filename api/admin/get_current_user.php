@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -41,12 +41,12 @@ try {
               LEFT JOIN regions r ON c.region_id = r.id
               LEFT JOIN states s ON r.state_id = s.id
               WHERE u.id = ?";
-    
+
     $stmt = $conn->prepare($query);
     $stmt->execute([$user_id]);
-    
+
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($user) {
         echo json_encode([
             "success" => true,
@@ -56,8 +56,8 @@ try {
         http_response_code(404);
         echo json_encode(["error" => "User not found"]);
     }
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

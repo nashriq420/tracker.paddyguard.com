@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -16,7 +16,7 @@ $password = "";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -42,9 +42,9 @@ if (!$input || !isset($input->id)) {
 try {
     $stmt = $conn->prepare("UPDATE regions SET is_active = 0 WHERE id = ?");
     $stmt->execute([$input->id]);
-    
+
     echo json_encode(["success" => true, "message" => "Region deleted"]);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => $e->getMessage()]);
 }

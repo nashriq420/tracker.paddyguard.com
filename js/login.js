@@ -1,4 +1,4 @@
-const API_BASE =  'http://localhost:8080/api';
+const API_BASE = 'http://localhost/api';
 
 document.getElementById('login-btn').addEventListener('click', login);
 
@@ -11,17 +11,17 @@ async function login() {
     const password = document.getElementById('password').value;
     const errorDiv = document.getElementById('error-message');
     const loginBtn = document.getElementById('login-btn');
-    
+
     // Validation
     if (!phone || !password) {
         showError('Please enter both phone and password');
         return;
     }
-    
+
     // Disable button
     loginBtn.disabled = true;
     loginBtn.innerHTML = '<span class="spinner"></span> Logging in...';
-    
+
     try {
         const response = await fetch(`${API_BASE}/auth/login.php`, {
             method: 'POST',
@@ -30,14 +30,14 @@ async function login() {
             },
             body: JSON.stringify({ phone, password })
         });
-        
+
         console.log('Response status:', response.status);
         console.log('Response headers:', response.headers);
-        
+
         // Get response as text first to see what's returned
         const text = await response.text();
         console.log('Response text:', text);
-        
+
         // Try to parse JSON
         let data;
         try {
@@ -49,14 +49,14 @@ async function login() {
             loginBtn.textContent = 'Login';
             return;
         }
-        
+
         console.log('Parsed data:', data);
-        
+
         if (data.success) {
             // Store token and user info
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            
+
             // Redirect based on role
             switch (data.user.role) {
                 case 'admin':
@@ -87,7 +87,7 @@ function showError(message) {
     const errorDiv = document.getElementById('error-message');
     errorDiv.textContent = message;
     errorDiv.style.display = 'block';
-    
+
     setTimeout(() => {
         errorDiv.style.display = 'none';
     }, 5000);

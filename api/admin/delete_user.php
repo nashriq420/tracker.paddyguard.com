@@ -1,7 +1,7 @@
 <?php
 // api/admin/delete_user.php - WITH LOGGING
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -14,7 +14,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -52,20 +52,20 @@ try {
     $userStmt = $conn->prepare("SELECT name, phone, role FROM users WHERE id = ?");
     $userStmt->execute([$data->user_id]);
     $deletedUser = $userStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if (!$deletedUser) {
         die(json_encode(["error" => "User not found"]));
     }
-    
+
     // Count related data
     $plotStmt = $conn->prepare("SELECT COUNT(*) as count FROM plots WHERE farmer_id = ?");
     $plotStmt->execute([$data->user_id]);
     $plotCount = $plotStmt->fetch(PDO::FETCH_ASSOC)['count'];
-    
+
     // Delete user
     $stmt = $conn->prepare("DELETE FROM users WHERE id = ? AND role != 'admin'");
     $stmt->execute([$data->user_id]);
-    
+
     // Log critical deletion event
     logCriticalEvent(
         $conn,
@@ -74,7 +74,7 @@ try {
         $decoded['user_id'],
         'high'
     );
-    
+
     // Log regular activity
     logActivity(
         $conn,
@@ -91,10 +91,10 @@ try {
             'plots_affected' => $plotCount
         ]
     );
-    
+
     echo json_encode(["success" => true, "message" => "User deleted"]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => $e->getMessage()]);
 }

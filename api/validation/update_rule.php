@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -13,7 +13,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -61,17 +61,17 @@ try {
         VALUES (?, ?, 1)
         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = CURRENT_TIMESTAMP
     ");
-    
+
     $stmt->execute([$input['setting_key'], $input['setting_value']]);
-    
+
     echo json_encode([
         "success" => true,
         "message" => "Validation rule updated",
         "setting_key" => $input['setting_key'],
         "setting_value" => $input['setting_value']
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -34,7 +34,7 @@ try {
     $query = "SELECT p.id, p.plot_id, p.farmer_id, p.filename, p.filepath, 
               p.latitude, p.longitude, p.uploaded_at
               FROM photos p";
-    
+
     // Filter based on role
     if ($role === 'farmer') {
         $query .= " WHERE p.farmer_id = :user_id";
@@ -44,15 +44,15 @@ try {
         $regionStmt = $conn->prepare($regionQuery);
         $regionStmt->execute(['user_id' => $user_id]);
         $regionData = $regionStmt->fetch(PDO::FETCH_ASSOC);
-        
+
         $query .= " INNER JOIN plots pl ON p.plot_id = pl.id
                     WHERE pl.region = :region";
     }
-    
+
     $query .= " ORDER BY p.uploaded_at DESC";
-    
+
     $stmt = $conn->prepare($query);
-    
+
     if ($role === 'farmer') {
         $stmt->execute(['user_id' => $user_id]);
     } elseif ($role === 'region_manager') {
@@ -60,17 +60,17 @@ try {
     } else {
         $stmt->execute();
     }
-    
+
     $photos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Convert file paths to URLs
     foreach ($photos as &$photo) {
         $photo['filepath'] = str_replace('../../uploads/', '/uploads/', $photo['filepath']);
     }
-    
+
     echo json_encode(["success" => true, "photos" => $photos]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

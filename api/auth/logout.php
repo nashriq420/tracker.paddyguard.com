@@ -1,7 +1,7 @@
 <?php
 // api/auth/logout.php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -15,7 +15,7 @@ require_once 'connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["success" => false, "error" => "Connection failed"]));
 }
 
@@ -44,7 +44,7 @@ try {
     $stmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
     $stmt->execute([$user_id]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($user) {
         // Log logout activity
         logActivity(
@@ -59,13 +59,13 @@ try {
             ]
         );
     }
-    
+
     echo json_encode([
         "success" => true,
         "message" => "Logged out successfully"
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["success" => false, "error" => "Logout error"]);
 }

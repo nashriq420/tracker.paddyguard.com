@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -45,7 +45,7 @@ try {
             INDEX idx_plot (plot_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
-    
+
     // Get farmer's activity logs
     if ($role === 'farmer') {
         $query = "SELECT al.*, p.plot_lot 
@@ -54,7 +54,7 @@ try {
                   WHERE al.user_id = ?
                   ORDER BY al.created_at DESC
                   LIMIT 50";
-        
+
         $stmt = $conn->prepare($query);
         $stmt->execute([$user_id]);
     } else {
@@ -65,19 +65,19 @@ try {
                   LEFT JOIN users u ON al.user_id = u.id
                   ORDER BY al.created_at DESC
                   LIMIT 100";
-        
+
         $stmt = $conn->prepare($query);
         $stmt->execute();
     }
-    
+
     $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     echo json_encode([
         "success" => true,
         "logs" => $logs
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

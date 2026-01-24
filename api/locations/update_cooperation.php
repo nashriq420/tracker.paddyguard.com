@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -16,7 +16,7 @@ $password = "";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -42,9 +42,9 @@ if (!$input || !isset($input->id) || !isset($input->cooperation_code) || !isset(
 try {
     $stmt = $conn->prepare("UPDATE cooperation SET cooperation_code = ?, cooperation_name = ?, region_id = ? WHERE id = ?");
     $stmt->execute([strtoupper($input->cooperation_code), $input->cooperation_name, $input->authority, $input->region_id, $input->id]);
-    
+
     echo json_encode(["success" => true, "message" => "Cooperation updated"]);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     if ($e->getCode() == 23000) {
         echo json_encode(["error" => "Cooperation already exists"]);
     } else {

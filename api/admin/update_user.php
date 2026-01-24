@@ -1,7 +1,7 @@
 <?php
 // api/admin/update_user.php - WITH LOGGING
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -14,7 +14,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -55,35 +55,39 @@ try {
         $hashed = password_hash($input->password, PASSWORD_BCRYPT);
         $stmt = $conn->prepare($query);
         $result = $stmt->execute([
-            $input->name, 
-            $input->phone, 
-            $hashed, 
-            $input->role, 
-            $input->location_id ?? null, 
+            $input->name,
+            $input->phone,
+            $hashed,
+            $input->role,
+            $input->location_id ?? null,
             $input->user_id
         ]);
-        
+
         $changes = ['password' => 'changed'];
     } else {
         $query = "UPDATE users SET name = ?, phone = ?, role = ?, location_id = ? WHERE id = ?";
         $stmt = $conn->prepare($query);
         $result = $stmt->execute([
-            $input->name, 
-            $input->phone, 
-            $input->role, 
-            $input->location_id ?? null, 
+            $input->name,
+            $input->phone,
+            $input->role,
+            $input->location_id ?? null,
             $input->user_id
         ]);
-        
+
         $changes = [];
     }
-    
+
     // Track what changed
-    if ($oldData['name'] !== $input->name) $changes['name'] = "{$oldData['name']} → {$input->name}";
-    if ($oldData['phone'] !== $input->phone) $changes['phone'] = "{$oldData['phone']} → {$input->phone}";
-    if ($oldData['role'] !== $input->role) $changes['role'] = "{$oldData['role']} → {$input->role}";
-    if ($oldData['location_id'] != ($input->location_id ?? null)) $changes['location_id'] = "changed";
-    
+    if ($oldData['name'] !== $input->name)
+        $changes['name'] = "{$oldData['name']} → {$input->name}";
+    if ($oldData['phone'] !== $input->phone)
+        $changes['phone'] = "{$oldData['phone']} → {$input->phone}";
+    if ($oldData['role'] !== $input->role)
+        $changes['role'] = "{$oldData['role']} → {$input->role}";
+    if ($oldData['location_id'] != ($input->location_id ?? null))
+        $changes['location_id'] = "changed";
+
     // Log user update
     logActivity(
         $conn,
@@ -98,10 +102,10 @@ try {
             'changes' => $changes
         ]
     );
-    
+
     echo json_encode(["success" => true, "message" => "User updated"]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => $e->getMessage()]);
 }

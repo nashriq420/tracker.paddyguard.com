@@ -1,7 +1,7 @@
 <?php
 // api/admin/create_user.php - WITH LOGGING & REGION FIX
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -58,7 +58,7 @@ if ($role === 'region_manager' && isset($data->location_id)) {
     $rmStmt = $conn->prepare($rmQuery);
     $rmStmt->execute([$user_id]);
     $rmData = $rmStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     // Get the target location's region
     $locQuery = "SELECT r.id as region_id, r.authority
                  FROM locations l
@@ -68,7 +68,7 @@ if ($role === 'region_manager' && isset($data->location_id)) {
     $locStmt = $conn->prepare($locQuery);
     $locStmt->execute([$data->location_id]);
     $locData = $locStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     // Validate same region
     if (!$locData || $locData['region_id'] != $rmData['region_id']) {
         http_response_code(403);
@@ -95,12 +95,12 @@ if ($location_id) {
         ");
         $locQuery->execute([$location_id]);
         $locResult = $locQuery->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($locResult) {
             $region_name_str = $locResult['region_name']; // e.g., 'PPK Kuantan'
             $location_name_str = $locResult['location_name']; // e.g., 'Kuantan'
         }
-    } catch(PDOException $e) {
+    } catch (PDOException $e) {
         // Handle error silently or log it
     }
 }
@@ -109,15 +109,15 @@ if ($location_id) {
 try {
     $checkStmt = $conn->prepare("SELECT id FROM users WHERE phone = ?");
     $checkStmt->execute([$data->phone]);
-    
+
     if ($checkStmt->rowCount() > 0) {
         die(json_encode(["error" => "Phone number already exists"]));
     }
-    
+
     // Updated INSERT to include region and location strings
     $stmt = $conn->prepare("INSERT INTO users (name, phone, password, role, region, location, location_id, created_by) 
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    
+
     $result = $stmt->execute([
         $data->name,
         $data->phone,
@@ -128,12 +128,16 @@ try {
         $location_id,
         $user_id
     ]);
-    
+
     if ($result) {
         $new_user_id = $conn->lastInsertId();
-        
+
         logActivity(
-            $conn, $user_id, $creator['name'], $creator['role'], 'create_user',
+            $conn,
+            $user_id,
+            $creator['name'],
+            $creator['role'],
+            'create_user',
             "Created new user: {$data->name} (Role: {$data->role})",
             [
                 'new_user_id' => $new_user_id,
@@ -141,13 +145,13 @@ try {
                 'location_id' => $location_id
             ]
         );
-        
+
         echo json_encode(["success" => true, "message" => "User created successfully", "user_id" => $new_user_id]);
     } else {
         echo json_encode(["error" => "Failed to create user"]);
     }
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

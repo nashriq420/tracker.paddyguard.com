@@ -3,7 +3,7 @@
 // Replace the existing delete_plot.php with this version
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -19,7 +19,7 @@ $password = "~HYGPSd_OS,2kzQ]";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["success" => false, "error" => "Connection failed"]));
 }
 
@@ -75,24 +75,24 @@ try {
     ");
     $plotStmt->execute([$data->plot_id]);
     $plotInfo = $plotStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if (!$plotInfo) {
         http_response_code(404);
         die(json_encode(["success" => false, "error" => "Plot not found"]));
     }
-    
+
     // Delete related yields
     $deleteYields = $conn->prepare("DELETE FROM yields WHERE plot_id = ?");
     $deleteYields->execute([$data->plot_id]);
-    
+
     // Delete related photos
     $deletePhotos = $conn->prepare("DELETE FROM photos WHERE plot_id = ?");
     $deletePhotos->execute([$data->plot_id]);
-    
+
     // Delete the plot
     $deletePlot = $conn->prepare("DELETE FROM plots WHERE id = ?");
     $result = $deletePlot->execute([$data->plot_id]);
-    
+
     if ($result) {
         // Log critical deletion
         logCriticalEvent(
@@ -102,7 +102,7 @@ try {
             $decoded['user_id'],
             'medium'
         );
-        
+
         // Log activity
         logActivity(
             $conn,
@@ -119,7 +119,7 @@ try {
                 'photos_deleted' => $plotInfo['photo_count']
             ]
         );
-        
+
         echo json_encode([
             "success" => true,
             "message" => "Plot deleted successfully"
@@ -131,8 +131,8 @@ try {
             "error" => "Failed to delete plot"
         ]);
     }
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode([
         "success" => false,

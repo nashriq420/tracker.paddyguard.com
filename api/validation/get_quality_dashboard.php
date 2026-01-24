@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -13,7 +13,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -37,11 +37,11 @@ $user_id = $decoded['user_id'];
 try {
     // Get current year
     $year = isset($_GET['year']) ? intval($_GET['year']) : date('Y');
-    
+
     // Build WHERE clause based on role
     $whereClause = "";
     $params = [$year];
-    
+
     if ($role === 'region_manager') {
         $stmt = $conn->prepare("SELECT region FROM users WHERE id = ?");
         $stmt->execute([$user_id]);
@@ -50,7 +50,7 @@ try {
         $params[] = $userData['region'];
         $params[] = $userData['region'];
     }
-    
+
     // Overall Statistics
     $query = "
         SELECT 
@@ -68,20 +68,20 @@ try {
         LEFT JOIN regions r ON c.region_id = r.id
         WHERE 1=1 $whereClause
     ";
-    
+
     $stmt = $conn->prepare($query);
     $stmt->execute(array_merge([$year, $year], array_slice($params, 1)));
     $overview = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     // Calculate derived metrics
-    $completion_rate = $overview['total_plots'] > 0 
-        ? ($overview['plots_with_data'] / $overview['total_plots']) * 100 
+    $completion_rate = $overview['total_plots'] > 0
+        ? ($overview['plots_with_data'] / $overview['total_plots']) * 100
         : 0;
-    
+
     $quality_score = $overview['plots_with_data'] > 0
         ? ($overview['valid_entries'] / $overview['plots_with_data']) * 100
         : 100;
-    
+
     // Active Alerts
     $alertQuery = "
         SELECT 
@@ -114,19 +114,19 @@ try {
             va.created_at DESC
         LIMIT 50
     ";
-    
+
     $stmt = $conn->prepare($alertQuery);
     $stmt->execute(array_merge([$year], array_slice($params, 1)));
     $alerts = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Parse alert data
     foreach ($alerts as &$alert) {
         $alert['alert_data'] = json_decode($alert['alert_data'], true);
-        
+
         // Extract key info from alert data
         $firstError = !empty($alert['alert_data']['errors']) ? $alert['alert_data']['errors'][0] : null;
         $firstWarning = !empty($alert['alert_data']['warnings']) ? $alert['alert_data']['warnings'][0] : null;
-        
+
         if ($firstError) {
             $alert['issue'] = $firstError['message'];
             $alert['severity'] = $firstError['severity'];
@@ -138,7 +138,7 @@ try {
             $alert['change'] = isset($firstWarning['change']) ? $firstWarning['change'] . '%' : null;
         }
     }
-    
+
     // Regional Statistics
     $regionalQuery = "
         SELECT 
@@ -159,28 +159,28 @@ try {
         GROUP BY COALESCE(r.authority, p.region)
         HAVING region IS NOT NULL
     ";
-    
+
     $stmt = $conn->prepare($regionalQuery);
     $stmt->execute(array_merge([$year, $year], array_slice($params, 1)));
     $regional_stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Calculate quality score for each region
     foreach ($regional_stats as &$region) {
         $plots_with_data = $region['total_plots'] * ($region['completion_rate'] / 100);
         $region['quality_score'] = $plots_with_data > 0
             ? ($region['valid_entries'] / $plots_with_data) * 100
             : 100;
-        
+
         $region['avg_yield'] = round($region['avg_yield'], 2);
         $region['completion_rate'] = round($region['completion_rate'], 1);
         $region['quality_score'] = round($region['quality_score'], 1);
     }
-    
+
     // Get validation rules
     $rulesQuery = "SELECT setting_key, setting_value FROM validation_settings WHERE is_active = 1";
     $stmt = $conn->query($rulesQuery);
     $rulesData = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     $validation_rules = [
         'minYield' => 2000,
         'maxYield' => 12000,
@@ -188,13 +188,13 @@ try {
         'maxDecrease' => 50,
         'outlierThreshold' => 2.5
     ];
-    
+
     foreach ($rulesData as $rule) {
         $key = str_replace('_', '', ucwords($rule['setting_key'], '_'));
         $key = lcfirst(str_replace('_', '', $key));
         $validation_rules[$key] = floatval($rule['setting_value']);
     }
-    
+
     // Return all data
 // Return all data
     echo json_encode([
@@ -215,8 +215,8 @@ try {
             "validationRules" => $validation_rules // <--- CHANGED THIS KEY (was validation_rules) to match JS too
         ]
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

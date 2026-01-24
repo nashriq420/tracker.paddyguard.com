@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
@@ -16,7 +16,7 @@ $password = "";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -24,13 +24,13 @@ try {
     $state_id = $_GET['state_id'] ?? null;
     $region_id = $_GET['region_id'] ?? null;
     $cooperation_id = $_GET['cooperation_id'] ?? null;
-    
+
     $response = ["success" => true];
-    
+
     // Get States
     $stmt = $conn->query("SELECT * FROM states WHERE is_active = 1 ORDER BY state_name");
     $response['states'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Get Regions (filtered by state if provided)
     $query = "SELECT r.*, s.state_name 
               FROM regions r 
@@ -44,7 +44,7 @@ try {
         $stmt = $conn->query($query . " ORDER BY r.region_name");
     }
     $response['regions'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Get Cooperations (filtered by region if provided)
     $query = "SELECT c.*, r.region_name, r.authority 
               FROM cooperations c 
@@ -58,7 +58,7 @@ try {
         $stmt = $conn->query($query . " ORDER BY c.cooperation_name");
     }
     $response['cooperations'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Get Locations
     // We join locations -> cooperations -> regions
     $query = "SELECT l.id, l.location_name, l.cooperation_id, c.cooperation_name, r.region_name 
@@ -66,7 +66,7 @@ try {
               JOIN cooperations c ON l.cooperation_id = c.id 
               JOIN regions r ON c.region_id = r.id 
               WHERE l.is_active = 1";
-    
+
     if ($cooperation_id) {
         $query .= " AND l.cooperation_id = ?";
         $stmt = $conn->prepare($query . " ORDER BY l.location_name");
@@ -75,10 +75,10 @@ try {
         $stmt = $conn->query($query . " ORDER BY l.location_name");
     }
     $response['locations'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     echo json_encode($response);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => $e->getMessage()]);
 }

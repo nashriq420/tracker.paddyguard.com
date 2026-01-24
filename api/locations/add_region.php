@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -16,7 +16,7 @@ $password = "";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -42,12 +42,12 @@ if (!$input || !isset($input->region_code) || !isset($input->region_name) || !is
 try {
     $stmt = $conn->prepare("INSERT INTO regions (region_code, region_name, authority, state_id) VALUES (?, ?, ?, ?)");
     $stmt->execute([strtoupper($input->region_code), $input->region_name, $input->authority, $input->state_id]);
-    
+
     echo json_encode([
         "success" => true,
         "region_id" => $conn->lastInsertId()
     ]);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     if ($e->getCode() == 23000) {
         echo json_encode(["error" => "Region already exists"]);
     } else {

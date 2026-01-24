@@ -1,8 +1,7 @@
-
 <?php
 // api/plots/create_plot.php - WITH LOGGING
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -18,7 +17,7 @@ $password = "~HYGPSd_OS,2kzQ]";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -54,28 +53,28 @@ if (!$data || !isset($data->plot_lot) || !isset($data->farmer_id) || !isset($dat
 try {
     $checkStmt = $conn->prepare("SELECT id FROM plots WHERE plot_lot = ?");
     $checkStmt->execute([$data->plot_lot]);
-    
+
     if ($checkStmt->rowCount() > 0) {
         die(json_encode(["error" => "Plot lot number already exists"]));
     }
-    
+
     // Get farmer name for logging
     $farmerStmt = $conn->prepare("SELECT name FROM users WHERE id = ?");
     $farmerStmt->execute([$data->farmer_id]);
     $farmer = $farmerStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id) 
                            VALUES (?, ?, ?)");
-    
+
     $result = $stmt->execute([
         $data->plot_lot,
         $data->farmer_id,
         $data->location_id
     ]);
-    
+
     if ($result) {
         $plot_id = $conn->lastInsertId();
-        
+
         // Log plot creation
         logActivity(
             $conn,
@@ -92,7 +91,7 @@ try {
                 'location_id' => $data->location_id
             ]
         );
-        
+
         echo json_encode([
             "success" => true,
             "message" => "Plot created successfully",
@@ -101,8 +100,8 @@ try {
     } else {
         echo json_encode(["error" => "Failed to create plot"]);
     }
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

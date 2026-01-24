@@ -3,7 +3,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once '../auth/connection.php';
 
 // Activity logging function
-function logActivity($conn, $user_id, $plot_id, $activity_type, $description = null) {
+function logActivity($conn, $user_id, $plot_id, $activity_type, $description = null)
+{
     try {
         $conn->exec("
             CREATE TABLE IF NOT EXISTS activity_logs (
@@ -31,16 +32,16 @@ function logActivity($conn, $user_id, $plot_id, $activity_type, $description = n
                 INDEX idx_plot (plot_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
-        
+
         $stmt = $conn->prepare("
             INSERT INTO activity_logs (user_id, plot_id, activity_type, description)
             VALUES (?, ?, ?, ?)
         ");
-        
+
         $stmt->execute([$user_id, $plot_id, $activity_type, $description]);
-        
+
         return true;
-    } catch(PDOException $e) {
+    } catch (PDOException $e) {
         error_log("Failed to log activity: " . $e->getMessage());
         return false;
     }
@@ -109,7 +110,7 @@ $longitude = null;
 
 if (function_exists('exif_read_data') && in_array($ext, ['jpg', 'jpeg'])) {
     $exif = @exif_read_data($file['tmp_name']);
-    
+
     if ($exif && isset($exif['GPSLatitude']) && isset($exif['GPSLongitude'])) {
         $latitude = gps_to_decimal($exif['GPSLatitude'], $exif['GPSLatitudeRef']);
         $longitude = gps_to_decimal($exif['GPSLongitude'], $exif['GPSLongitudeRef']);
@@ -140,14 +141,14 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
         $plotStmt = $conn->prepare("SELECT plot_lot FROM plots WHERE id = ?");
         $plotStmt->execute([$plot_id]);
         $plot = $plotStmt->fetch(PDO::FETCH_ASSOC);
-        
+
         // Save to database
         $query = "INSERT INTO photos (plot_id, farmer_id, filename, filepath, latitude, longitude) 
                   VALUES (?, ?, ?, ?, ?, ?)";
-        
+
         $stmt = $conn->prepare($query);
         $db_filepath = '/uploads/photos/' . $new_filename;
-        
+
         $stmt->execute([
             $plot_id,
             $user_id,
@@ -156,12 +157,12 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
             $latitude,
             $longitude
         ]);
-        
+
         // Log activity
         $gpsInfo = ($latitude && $longitude) ? "with GPS coordinates" : "without GPS data";
         $description = "Uploaded photo for plot " . ($plot['plot_lot'] ?? 'Unknown') . " " . $gpsInfo;
         logActivity($conn, $user_id, $plot_id, 'Photo Uploaded', $description);
-        
+
         echo json_encode([
             "success" => true,
             "photo_id" => $conn->lastInsertId(),
@@ -170,8 +171,8 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
             "latitude" => $latitude,
             "longitude" => $longitude
         ]);
-        
-    } catch(PDOException $e) {
+
+    } catch (PDOException $e) {
         // Delete uploaded file if database insert fails
         @unlink($filepath);
         http_response_code(500);
@@ -183,24 +184,28 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
 }
 
 // Helper function to convert GPS coordinates
-function gps_to_decimal($gps, $ref) {
+function gps_to_decimal($gps, $ref)
+{
     $degrees = count($gps) > 0 ? gps_frac($gps[0]) : 0;
     $minutes = count($gps) > 1 ? gps_frac($gps[1]) : 0;
     $seconds = count($gps) > 2 ? gps_frac($gps[2]) : 0;
-    
+
     $decimal = $degrees + ($minutes / 60) + ($seconds / 3600);
-    
+
     if ($ref == 'S' || $ref == 'W') {
         $decimal = -$decimal;
     }
-    
+
     return $decimal;
 }
 
-function gps_frac($str) {
+function gps_frac($str)
+{
     $parts = explode('/', $str);
-    if (count($parts) <= 0) return 0;
-    if (count($parts) == 1) return $parts[0];
+    if (count($parts) <= 0)
+        return 0;
+    if (count($parts) == 1)
+        return $parts[0];
     return floatval($parts[0]) / floatval($parts[1]);
 }
 ?>

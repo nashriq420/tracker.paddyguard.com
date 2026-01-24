@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -13,7 +13,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -57,13 +57,13 @@ try {
               LEFT JOIN yields y4 ON p.id = y4.plot_id AND y4.year = 2025 AND y4.season = '2'
               LEFT JOIN yields y5 ON p.id = y5.plot_id AND y5.year = 2026 AND y5.season = '1'
               LEFT JOIN yields y6 ON p.id = y6.plot_id AND y6.year = 2026 AND y6.season = '2'";
-    
+
     if ($role === 'region_manager') {
         $userQuery = "SELECT region FROM users WHERE id = ?";
         $userStmt = $conn->prepare($userQuery);
         $userStmt->execute([$user_id]);
         $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
-        
+
         $query .= " WHERE (r.authority = ? OR p.region = ?)";
         $stmt = $conn->prepare($query);
         $stmt->execute([$userData['region'], $userData['region']]);
@@ -75,9 +75,9 @@ try {
         $stmt = $conn->prepare($query);
         $stmt->execute();
     }
-    
+
     $plots = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Add legacy fields for compatibility
     foreach ($plots as &$plot) {
         if (!isset($plot['region']) || empty($plot['region'])) {
@@ -87,10 +87,10 @@ try {
             $plot['location'] = $plot['location_name'];
         }
     }
-    
+
     echo json_encode(["success" => true, "plots" => $plots]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

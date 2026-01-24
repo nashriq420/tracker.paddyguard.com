@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -13,7 +13,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -32,11 +32,12 @@ if (!$decoded || !isset($decoded['user_id'])) {
 }
 
 // Get validation rules from settings table
-function getValidationRules($conn) {
+function getValidationRules($conn)
+{
     try {
         $stmt = $conn->query("SELECT setting_key, setting_value FROM validation_settings WHERE is_active = 1");
         $settings = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
+
         $rules = [
             'min_yield' => 2000,
             'max_yield' => 12000,
@@ -44,11 +45,11 @@ function getValidationRules($conn) {
             'max_decrease_percent' => 50,
             'outlier_threshold' => 2.5
         ];
-        
+
         foreach ($settings as $setting) {
             $rules[$setting['setting_key']] = floatval($setting['setting_value']);
         }
-        
+
         return $rules;
     } catch (PDOException $e) {
         // Return defaults if table doesn't exist yet
@@ -63,11 +64,12 @@ function getValidationRules($conn) {
 }
 
 // Validate yield value
-function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
+function validateYield($conn, $plot_id, $year, $season, $yield_kg)
+{
     $rules = getValidationRules($conn);
     $warnings = [];
     $errors = [];
-    
+
     // Rule 1: Minimum yield check
     if ($yield_kg < $rules['min_yield']) {
         $errors[] = [
@@ -78,7 +80,7 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
             'actual' => $yield_kg
         ];
     }
-    
+
     // Rule 2: Maximum yield check
     if ($yield_kg > $rules['max_yield']) {
         $errors[] = [
@@ -89,19 +91,19 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
             'actual' => $yield_kg
         ];
     }
-    
+
     // Rule 3: Season-to-season comparison
     $previousSeason = $season == '1' ? '2' : '1';
     $previousYear = $season == '1' ? $year - 1 : $year;
-    
+
     $stmt = $conn->prepare("SELECT yield_kg FROM yields WHERE plot_id = ? AND year = ? AND season = ?");
     $stmt->execute([$plot_id, $previousYear, $previousSeason]);
     $previous = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($previous && $previous['yield_kg'] > 0) {
         $prev_yield = floatval($previous['yield_kg']);
         $change_percent = (($yield_kg - $prev_yield) / $prev_yield) * 100;
-        
+
         if ($change_percent > $rules['max_increase_percent']) {
             $warnings[] = [
                 'type' => 'UNUSUAL_INCREASE',
@@ -112,7 +114,7 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
                 'change' => round($change_percent, 1)
             ];
         }
-        
+
         if ($change_percent < -$rules['max_decrease_percent']) {
             $warnings[] = [
                 'type' => 'SIGNIFICANT_DECREASE',
@@ -124,7 +126,7 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
             ];
         }
     }
-    
+
     // Rule 4: Outlier detection (compare to regional average)
     $stmt = $conn->prepare("
         SELECT AVG(y.yield_kg) as avg_yield, STDDEV(y.yield_kg) as std_dev
@@ -137,10 +139,10 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
     ");
     $stmt->execute([$year, $season, $plot_id]);
     $stats = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($stats && $stats['avg_yield'] && $stats['std_dev']) {
         $z_score = abs(($yield_kg - $stats['avg_yield']) / $stats['std_dev']);
-        
+
         if ($z_score > $rules['outlier_threshold']) {
             $warnings[] = [
                 'type' => 'STATISTICAL_OUTLIER',
@@ -151,7 +153,7 @@ function validateYield($conn, $plot_id, $year, $season, $yield_kg) {
             ];
         }
     }
-    
+
     return [
         'is_valid' => count($errors) === 0,
         'warnings' => $warnings,
@@ -177,12 +179,12 @@ try {
         $input['season'],
         $input['yield_kg']
     );
-    
+
     // If there are errors and auto_reject is enabled, reject the submission
     if (!$validation['is_valid']) {
         $stmt = $conn->query("SELECT setting_value FROM validation_settings WHERE setting_key = 'auto_reject_errors'");
         $auto_reject = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($auto_reject && $auto_reject['setting_value'] == '1') {
             http_response_code(422);
             echo json_encode([
@@ -193,7 +195,7 @@ try {
             exit();
         }
     }
-    
+
     // Log validation alerts
     if ($validation['needs_review']) {
         $alert_type = count($validation['errors']) > 0 ? 'error' : 'warning';
@@ -201,7 +203,7 @@ try {
             'errors' => $validation['errors'],
             'warnings' => $validation['warnings']
         ]);
-        
+
         $stmt = $conn->prepare("
             INSERT INTO validation_alerts (plot_id, year, season, yield_kg, alert_type, alert_data, created_by)
             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -216,14 +218,14 @@ try {
             $decoded['user_id']
         ]);
     }
-    
+
     // Return validation result
     echo json_encode([
         "success" => true,
         "validation" => $validation
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

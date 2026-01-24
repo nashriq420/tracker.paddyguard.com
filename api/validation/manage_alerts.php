@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -13,7 +13,7 @@ require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -59,13 +59,13 @@ try {
                 WHERE id = ?
             ");
             $stmt->execute([$user_id, $notes, $alert_id]);
-            
+
             echo json_encode([
                 "success" => true,
                 "message" => "Alert marked as resolved"
             ]);
             break;
-            
+
         case 'flag':
             // Flag alert for admin review
             $stmt = $conn->prepare("
@@ -77,20 +77,20 @@ try {
                 WHERE id = ?
             ");
             $stmt->execute([$user_id, $notes, $alert_id]);
-            
+
             echo json_encode([
                 "success" => true,
                 "message" => "Alert flagged for review"
             ]);
             break;
-            
+
         case 'ignore':
             // Ignore alert (only for admins)
             if ($role !== 'admin') {
                 http_response_code(403);
                 die(json_encode(["error" => "Only admins can ignore alerts"]));
             }
-            
+
             $stmt = $conn->prepare("
                 UPDATE validation_alerts 
                 SET status = 'ignored',
@@ -100,13 +100,13 @@ try {
                 WHERE id = ?
             ");
             $stmt->execute([$user_id, $notes, $alert_id]);
-            
+
             echo json_encode([
                 "success" => true,
                 "message" => "Alert ignored"
             ]);
             break;
-            
+
         case 'reopen':
             // Reopen alert
             $stmt = $conn->prepare("
@@ -118,20 +118,20 @@ try {
                 WHERE id = ?
             ");
             $stmt->execute([$alert_id]);
-            
+
             echo json_encode([
                 "success" => true,
                 "message" => "Alert reopened"
             ]);
             break;
-            
+
         case 'bulk_resolve':
             // Resolve multiple alerts at once
             if (!isset($input['alert_ids']) || !is_array($input['alert_ids'])) {
                 http_response_code(400);
                 die(json_encode(["error" => "alert_ids array required for bulk operations"]));
             }
-            
+
             $placeholders = str_repeat('?,', count($input['alert_ids']) - 1) . '?';
             $stmt = $conn->prepare("
                 UPDATE validation_alerts 
@@ -141,23 +141,23 @@ try {
                     resolution_notes = ?
                 WHERE id IN ($placeholders)
             ");
-            
+
             $params = array_merge([$user_id, $notes], $input['alert_ids']);
             $stmt->execute($params);
-            
+
             echo json_encode([
                 "success" => true,
                 "message" => count($input['alert_ids']) . " alerts resolved",
                 "count" => $stmt->rowCount()
             ]);
             break;
-            
+
         default:
             http_response_code(400);
             echo json_encode(["error" => "Invalid action"]);
     }
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }

@@ -4,11 +4,12 @@ error_reporting(E_ALL);
 ini_set('display_errors', 0);
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: https://tracker.paddyguard.com');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') exit();
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS')
+    exit();
 
 require_once '../auth/connection.php';
 
@@ -22,56 +23,56 @@ if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
 try {
     // 2. Check Database Table
     $checkTable = $conn->query("SHOW TABLES LIKE 'activity_logs'");
-    
+
     if ($checkTable->rowCount() > 0) {
-        
+
         // Get pagination and filter parameters
-        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 100;
-        $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
+        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 100;
+        $offset = isset($_GET['offset']) ? (int) $_GET['offset'] : 0;
         $activityType = isset($_GET['activity_type']) ? trim($_GET['activity_type']) : '';
-        $userId = isset($_GET['user_id']) ? (int)$_GET['user_id'] : 0;
+        $userId = isset($_GET['user_id']) ? (int) $_GET['user_id'] : 0;
         $dateFrom = isset($_GET['date_from']) ? trim($_GET['date_from']) : '';
         $dateTo = isset($_GET['date_to']) ? trim($_GET['date_to']) : '';
-        
+
         // Build Query
         $query = "SELECT * FROM activity_logs WHERE 1=1";
         $params = [];
 
         // Apply Activity Type Filter (FIXED: was checking 'action', should be 'activity_type')
-        if (!empty($activityType)) { 
-            $query .= " AND action_type = ?"; 
-            $params[] = $activityType; 
+        if (!empty($activityType)) {
+            $query .= " AND action_type = ?";
+            $params[] = $activityType;
         }
-        
+
         // Apply User ID Filter
-        if (!empty($userId)) { 
-            $query .= " AND user_id = ?"; 
-            $params[] = $userId; 
+        if (!empty($userId)) {
+            $query .= " AND user_id = ?";
+            $params[] = $userId;
         }
-        
+
         // Apply Date From Filter (NEW)
         if (!empty($dateFrom)) {
             $query .= " AND DATE(created_at) >= ?";
             $params[] = $dateFrom;
         }
-        
+
         // Apply Date To Filter (NEW)
         if (!empty($dateTo)) {
             $query .= " AND DATE(created_at) <= ?";
             $params[] = $dateTo;
         }
-        
+
         // Get total count (for pagination) - BEFORE adding LIMIT
         $countQuery = "SELECT COUNT(*) as total FROM activity_logs WHERE 1=1";
         $countParams = [];
-        
-        if (!empty($activityType)) { 
-            $countQuery .= " AND action_type = ?"; 
-            $countParams[] = $activityType; 
+
+        if (!empty($activityType)) {
+            $countQuery .= " AND action_type = ?";
+            $countParams[] = $activityType;
         }
-        if (!empty($userId)) { 
-            $countQuery .= " AND user_id = ?"; 
-            $countParams[] = $userId; 
+        if (!empty($userId)) {
+            $countQuery .= " AND user_id = ?";
+            $countParams[] = $userId;
         }
         if (!empty($dateFrom)) {
             $countQuery .= " AND DATE(created_at) >= ?";
@@ -81,16 +82,16 @@ try {
             $countQuery .= " AND DATE(created_at) <= ?";
             $countParams[] = $dateTo;
         }
-        
+
         $countStmt = $conn->prepare($countQuery);
         $countStmt->execute($countParams);
         $totalCount = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
-        
+
         // Add ordering and pagination to main query
         $query .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
         $params[] = $limit;
         $params[] = $offset;
-        
+
         // Execute main query
         $stmt = $conn->prepare($query);
         $stmt->execute($params);
@@ -111,7 +112,7 @@ try {
                 'description' => $log['description'] ?? '',
                 'ip_address' => $log['ip_address'] ?? 'N/A',
                 'new_values' => $extraData,
-                'entity_type' => 'DB', 
+                'entity_type' => 'DB',
                 'source' => 'database'
             ];
         }
@@ -129,11 +130,11 @@ try {
                 'date_to' => $dateTo ?: 'none'
             ]
         ]);
-        
+
     } else {
         // 3. Fallback: Table missing
         echo json_encode([
-            "success" => false, 
+            "success" => false,
             "error" => "Table 'activity_logs' not found. Please import the SQL file."
         ]);
     }
@@ -142,7 +143,7 @@ try {
     error_log("Activity Logs Error: " . $e->getMessage()); // Log to PHP error log
     http_response_code(500);
     echo json_encode([
-        "success" => false, 
+        "success" => false,
         "error" => "Database error: " . $e->getMessage()
     ]);
 }

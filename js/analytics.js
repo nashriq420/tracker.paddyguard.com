@@ -4,7 +4,7 @@ import { TrendingUp, TrendingDown, Download, Filter, Calendar, MapPin, Users, Aw
 // Recharts components
 const { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = window.Recharts || {};
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = 'http://localhost/api';
 
 const AdvancedAnalytics = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -26,11 +26,11 @@ const AdvancedAnalytics = () => {
   // Real-time auto-refresh
   useEffect(() => {
     if (!autoRefresh) return;
-    
+
     const interval = setInterval(() => {
       loadAnalyticsData(true); // Silent refresh
     }, refreshInterval * 1000);
-    
+
     return () => clearInterval(interval);
   }, [autoRefresh, refreshInterval, timeRange, selectedRegion]);
 
@@ -42,7 +42,7 @@ const AdvancedAnalytics = () => {
         loadAnalyticsData();
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, []);
@@ -57,11 +57,11 @@ const AdvancedAnalytics = () => {
         ...options.headers
       }
     });
-    
+
     if (!response.ok) {
       throw new Error(`API call failed: ${response.status}`);
     }
-    
+
     return await response.json();
   };
 
@@ -70,7 +70,7 @@ const AdvancedAnalytics = () => {
       setLoading(true);
       setError(null);
     }
-    
+
     try {
       // Fetch real data from APIs
       const [usersData, plotsData, photosData] = await Promise.all([
@@ -88,10 +88,10 @@ const AdvancedAnalytics = () => {
         plotsData.plots,
         photosData.photos || []
       );
-      
+
       setAnalyticsData(processedData);
       setLastUpdate(new Date());
-      
+
       if (!silent) {
         // Show success toast
         showToast('Data refreshed successfully', 'success');
@@ -99,11 +99,11 @@ const AdvancedAnalytics = () => {
     } catch (err) {
       console.error('Error loading analytics:', err);
       setError(err.message);
-      
+
       if (!silent) {
         showToast('Failed to load data: ' + err.message, 'error');
       }
-      
+
       // Fallback to mock data if API fails
       if (!analyticsData) {
         setAnalyticsData(generateMockData());
@@ -118,13 +118,12 @@ const AdvancedAnalytics = () => {
   const showToast = (message, type = 'info') => {
     // Simple toast notification
     const toast = document.createElement('div');
-    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
-      type === 'success' ? 'bg-green-500' : 
-      type === 'error' ? 'bg-red-500' : 'bg-blue-500'
-    } text-white font-medium transition-opacity duration-300`;
+    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${type === 'success' ? 'bg-green-500' :
+        type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+      } text-white font-medium transition-opacity duration-300`;
     toast.textContent = message;
     document.body.appendChild(toast);
-    
+
     setTimeout(() => {
       toast.style.opacity = '0';
       setTimeout(() => document.body.removeChild(toast), 300);
@@ -133,7 +132,7 @@ const AdvancedAnalytics = () => {
 
   const exportReport = async (format) => {
     setExporting(true);
-    
+
     try {
       if (format === 'csv') {
         // Generate CSV client-side
@@ -169,14 +168,14 @@ const AdvancedAnalytics = () => {
           region: selectedRegion
         })
       });
-      
+
       if (!response.ok) {
         throw new Error('PDF export failed');
       }
-      
+
       // Check if it's a PDF or JSON error
       const contentType = response.headers.get('content-type');
-      
+
       if (contentType && contentType.includes('application/json')) {
         const data = await response.json();
         if (!data.success) {
@@ -193,7 +192,7 @@ const AdvancedAnalytics = () => {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        
+
         showToast('PDF exported successfully', 'success');
       }
     } catch (err) {
@@ -215,13 +214,13 @@ const AdvancedAnalytics = () => {
           region: selectedRegion
         })
       });
-      
+
       if (!response.ok) {
         throw new Error('Excel export failed');
       }
-      
+
       const contentType = response.headers.get('content-type');
-      
+
       if (contentType && contentType.includes('application/json')) {
         const data = await response.json();
         if (!data.success) {
@@ -238,7 +237,7 @@ const AdvancedAnalytics = () => {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        
+
         showToast('Excel exported successfully', 'success');
       }
     } catch (err) {
@@ -260,8 +259,8 @@ const AdvancedAnalytics = () => {
     // Filter by selected region
     let filteredPlots = plots;
     if (selectedRegion !== 'all') {
-      filteredPlots = plots.filter(p => 
-        p.region === selectedRegion || 
+      filteredPlots = plots.filter(p =>
+        p.region === selectedRegion ||
         p.region_name === selectedRegion ||
         p.authority === selectedRegion
       );
@@ -271,9 +270,9 @@ const AdvancedAnalytics = () => {
     const farmers = users.filter(u => u.role === 'farmer');
     const s1Key = `season1_${timeRange}`;
     const s2Key = `season2_${timeRange}`;
-    
+
     const plotsWithYield = filteredPlots.filter(p => p[s1Key] || p[s2Key]);
-    const totalYield = plotsWithYield.reduce((sum, p) => 
+    const totalYield = plotsWithYield.reduce((sum, p) =>
       sum + (parseFloat(p[s1Key] || 0) + parseFloat(p[s2Key] || 0)), 0
     );
     const avgYield = plotsWithYield.length > 0 ? totalYield / plotsWithYield.length : 0;
@@ -282,7 +281,7 @@ const AdvancedAnalytics = () => {
     const prevYear = (parseInt(timeRange) - 1).toString();
     const prevS1Key = `season1_${prevYear}`;
     const prevS2Key = `season2_${prevYear}`;
-    const prevYield = plotsWithYield.reduce((sum, p) => 
+    const prevYield = plotsWithYield.reduce((sum, p) =>
       sum + (parseFloat(p[prevS1Key] || 0) + parseFloat(p[prevS2Key] || 0)), 0
     );
     const prevAvgYield = plotsWithYield.length > 0 ? prevYield / plotsWithYield.length : 0;
@@ -307,7 +306,7 @@ const AdvancedAnalytics = () => {
       const s2Avg = data.s2.length > 0 ? data.s2.reduce((a, b) => a + b, 0) / data.s2.length : 0;
       const improvement = s1Avg > 0 ? ((s2Avg - s1Avg) / s1Avg * 100) : 0;
       const efficiency = Math.min(95, 75 + (improvement > 0 ? improvement / 2 : 0));
-      
+
       return {
         region,
         s1: Math.round(s1Avg),
@@ -371,13 +370,13 @@ const AdvancedAnalytics = () => {
 
     // Monthly trends (simulated from available data)
     const monthlyTrends = generateMonthlyTrends(regionPerformance);
-    
+
     // Seasonal comparison
     const seasonalComparison = generateSeasonalComparison(filteredPlots, timeRange);
-    
+
     // Predictive data
     const predictiveData = generatePredictiveData(avgYield);
-    
+
     // Factor analysis
     const factorAnalysis = generateFactorAnalysis(regionPerformance);
 
@@ -418,11 +417,11 @@ const AdvancedAnalytics = () => {
 
   const generateSeasonalComparison = (plots, year) => {
     const locations = {};
-    
+
     plots.forEach(plot => {
       const loc = plot.location_name || plot.location || 'Unknown';
       if (!locations[loc]) locations[loc] = { s1_2024: [], s2_2024: [], s1_2025: [], s2_2025: [] };
-      
+
       if (plot.season1_2024) locations[loc].s1_2024.push(parseFloat(plot.season1_2024));
       if (plot.season2_2024) locations[loc].s2_2024.push(parseFloat(plot.season2_2024));
       if (plot.season1_2025) locations[loc].s1_2025.push(parseFloat(plot.season1_2025));
@@ -441,11 +440,11 @@ const AdvancedAnalytics = () => {
   const generatePredictiveData = (currentAvg) => {
     const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const growthRate = 1.015; // 1.5% monthly growth
-    
+
     return months.map((month, idx) => {
       const predicted = Math.round(currentAvg * Math.pow(growthRate, idx + 1));
       const confidence = Math.max(78, 95 - (idx * 3));
-      
+
       return {
         month,
         predicted,
@@ -456,10 +455,10 @@ const AdvancedAnalytics = () => {
   };
 
   const generateFactorAnalysis = (regionPerformance) => {
-    const avgEfficiency = regionPerformance.length > 0 
-      ? regionPerformance.reduce((sum, r) => sum + r.efficiency, 0) / regionPerformance.length 
+    const avgEfficiency = regionPerformance.length > 0
+      ? regionPerformance.reduce((sum, r) => sum + r.efficiency, 0) / regionPerformance.length
       : 75;
-    
+
     return [
       { factor: 'Weather', impact: 92, score: 8.5 },
       { factor: 'Soil Quality', impact: 88, score: avgEfficiency / 10 },
@@ -538,7 +537,7 @@ const AdvancedAnalytics = () => {
   const exportReport = (format) => {
     // Generate report based on format
     const reportData = generateReportData();
-    
+
     if (format === 'csv') {
       downloadCSV(reportData);
     } else if (format === 'pdf') {
@@ -550,25 +549,25 @@ const AdvancedAnalytics = () => {
 
   const generateReportData = () => {
     if (!analyticsData) return '';
-    
+
     let csv = 'Paddy Guard Analytics Report\n';
     csv += `Generated: ${new Date().toLocaleString()}\n`;
     csv += `Time Range: ${timeRange}\n`;
     csv += `Region: ${selectedRegion === 'all' ? 'All Regions' : selectedRegion}\n\n`;
-    
+
     csv += 'Overview Metrics\n';
     csv += 'Metric,Value\n';
     csv += `Total Plots,${analyticsData.overview.totalPlots}\n`;
     csv += `Total Farmers,${analyticsData.overview.totalFarmers}\n`;
     csv += `Average Yield,${analyticsData.overview.averageYield} kg\n`;
     csv += `Yield Growth,${analyticsData.overview.yieldGrowth}%\n\n`;
-    
+
     csv += 'Top Performers\n';
     csv += 'Rank,Farmer,Plot,Location,Yield (kg),Improvement (%)\n';
     analyticsData.topPerformers.forEach(p => {
       csv += `${p.rank},${p.farmer},${p.plot},${p.location},${p.yield},${p.improvement}\n`;
     });
-    
+
     return csv;
   };
 
@@ -626,7 +625,7 @@ const AdvancedAnalytics = () => {
               <p className="text-green-100">Comprehensive insights and predictive analysis</p>
               {lastUpdate && (
                 <p className="text-green-200 text-sm mt-2">
-                  Last updated: {lastUpdate.toLocaleTimeString()} 
+                  Last updated: {lastUpdate.toLocaleTimeString()}
                   {autoRefresh && <span className="ml-2">• Auto-refresh: {refreshInterval}s</span>}
                 </p>
               )}
@@ -643,11 +642,10 @@ const AdvancedAnalytics = () => {
               </button>
               <button
                 onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition font-medium ${
-                  autoRefresh 
-                    ? 'bg-white text-green-600 hover:bg-green-50' 
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition font-medium ${autoRefresh
+                    ? 'bg-white text-green-600 hover:bg-green-50'
                     : 'bg-green-800 text-white hover:bg-green-900'
-                }`}
+                  }`}
               >
                 {autoRefresh ? '⏸' : '▶'} Auto-refresh
               </button>
@@ -697,7 +695,7 @@ const AdvancedAnalytics = () => {
                 <option value="all">All Years</option>
               </select>
             </div>
-            
+
             <div className="flex items-center gap-2">
               <MapPin size={18} className="text-gray-500" />
               <select
@@ -744,11 +742,10 @@ const AdvancedAnalytics = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-6 py-4 border-b-2 transition font-medium ${
-                    activeTab === tab.id
+                  className={`flex items-center gap-2 px-6 py-4 border-b-2 transition font-medium ${activeTab === tab.id
                       ? 'border-green-500 text-green-600'
                       : 'border-transparent text-gray-600 hover:text-gray-900'
-                  }`}
+                    }`}
                 >
                   <Icon size={18} />
                   {tab.label}
@@ -906,12 +903,12 @@ const AdvancedAnalytics = () => {
                 <AreaChart data={analyticsData.yieldTrends}>
                   <defs>
                     <linearGradient id="colorMADA" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="colorIADA" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -1058,12 +1055,11 @@ const AdvancedAnalytics = () => {
                     className="flex items-center gap-4 p-4 bg-gradient-to-r from-gray-50 to-white rounded-lg border border-gray-200 hover:shadow-md transition"
                   >
                     {/* Rank Badge */}
-                    <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
-                      performer.rank === 1 ? 'bg-yellow-100 text-yellow-700' :
-                      performer.rank === 2 ? 'bg-gray-100 text-gray-700' :
-                      performer.rank === 3 ? 'bg-orange-100 text-orange-700' :
-                      'bg-blue-100 text-blue-700'
-                    }`}>
+                    <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${performer.rank === 1 ? 'bg-yellow-100 text-yellow-700' :
+                        performer.rank === 2 ? 'bg-gray-100 text-gray-700' :
+                          performer.rank === 3 ? 'bg-orange-100 text-orange-700' :
+                            'bg-blue-100 text-blue-700'
+                      }`}>
                       {performer.rank === 1 ? '🥇' : performer.rank === 2 ? '🥈' : performer.rank === 3 ? '🥉' : performer.rank}
                     </div>
 

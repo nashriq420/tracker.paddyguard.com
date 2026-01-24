@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:8080');
+header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -16,7 +16,7 @@ $password = "";
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
+} catch (PDOException $e) {
     die(json_encode(["error" => "Connection failed"]));
 }
 
@@ -44,20 +44,20 @@ try {
     // Build base query with filters
     $whereClause = "WHERE 1=1";
     $params = [];
-    
+
     if ($region !== 'all') {
         $whereClause .= " AND (r.region_name = ? OR r.authority = ? OR p.region = ?)";
         $params[] = $region;
         $params[] = $region;
         $params[] = $region;
     }
-    
+
     if ($role === 'region_manager') {
         $userQuery = "SELECT region FROM users WHERE id = ?";
         $userStmt = $conn->prepare($userQuery);
         $userStmt->execute([$decoded['user_id']]);
         $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
-        
+
         $whereClause .= " AND (r.authority = ? OR p.region = ?)";
         $params[] = $userData['region'];
         $params[] = $userData['region'];
@@ -65,7 +65,7 @@ try {
         $whereClause .= " AND p.farmer_id = ?";
         $params[] = $decoded['user_id'];
     }
-    
+
     // Get comprehensive plot data with yields
     $plotQuery = "SELECT 
         p.id, p.plot_lot, p.farmer_id,
@@ -91,11 +91,11 @@ try {
         LEFT JOIN yields y5 ON p.id = y5.plot_id AND y5.year = 2026 AND y5.season = '1'
         LEFT JOIN yields y6 ON p.id = y6.plot_id AND y6.year = 2026 AND y6.season = '2'
         $whereClause";
-    
+
     $stmt = $conn->prepare($plotQuery);
     $stmt->execute($params);
     $plots = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Get user counts
     $userCountQuery = "SELECT 
         COUNT(*) as total,
@@ -103,7 +103,7 @@ try {
         SUM(CASE WHEN role = 'region_manager' THEN 1 ELSE 0 END) as managers,
         SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) as admins
         FROM users";
-    
+
     if ($role === 'region_manager') {
         $userCountQuery .= " WHERE region = ?";
         $stmt = $conn->prepare($userCountQuery);
@@ -111,9 +111,9 @@ try {
     } else {
         $stmt = $conn->query($userCountQuery);
     }
-    
+
     $userCounts = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     // Get photo counts
     $photoQuery = "SELECT COUNT(*) as total FROM photos";
     if ($role === 'farmer') {
@@ -124,10 +124,10 @@ try {
         $stmt = $conn->query($photoQuery);
     }
     $photoCount = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
-    
+
     // Process analytics
     $analytics = processAnalytics($plots, $year);
-    
+
     // Add metadata
     $analytics['metadata'] = [
         'total_users' => $userCounts['total'],
@@ -138,52 +138,53 @@ try {
         'region_filter' => $region,
         'user_role' => $role
     ];
-    
+
     echo json_encode([
         "success" => true,
         "analytics" => $analytics
     ]);
-    
-} catch(PDOException $e) {
+
+} catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(["error" => "Database error: " . $e->getMessage()]);
 }
 
-function processAnalytics($plots, $year) {
+function processAnalytics($plots, $year)
+{
     $s1Key = "season1_$year";
     $s2Key = "season2_$year";
-    
+
     // Overview metrics
     $totalPlots = count($plots);
-    $plotsWithYield = array_filter($plots, function($p) use ($s1Key, $s2Key) {
+    $plotsWithYield = array_filter($plots, function ($p) use ($s1Key, $s2Key) {
         return !empty($p[$s1Key]) || !empty($p[$s2Key]);
     });
-    
+
     $totalYield = 0;
     foreach ($plotsWithYield as $plot) {
         $totalYield += floatval($plot[$s1Key] ?? 0) + floatval($plot[$s2Key] ?? 0);
     }
-    
+
     $avgYield = count($plotsWithYield) > 0 ? $totalYield / count($plotsWithYield) : 0;
-    
+
     // Calculate growth from previous year
     $prevYear = $year - 1;
     $prevS1Key = "season1_$prevYear";
     $prevS2Key = "season2_$prevYear";
-    
+
     $prevYield = 0;
     foreach ($plotsWithYield as $plot) {
         $prevYield += floatval($plot[$prevS1Key] ?? 0) + floatval($plot[$prevS2Key] ?? 0);
     }
-    
+
     $prevAvgYield = count($plotsWithYield) > 0 ? $prevYield / count($plotsWithYield) : 0;
     $yieldGrowth = $prevAvgYield > 0 ? (($avgYield - $prevAvgYield) / $prevAvgYield * 100) : 0;
-    
+
     // Regional analysis
     $regionMap = [];
     foreach ($plots as $plot) {
         $region = $plot['region_name'] ?: $plot['authority'] ?: 'Unknown';
-        
+
         if (!isset($regionMap[$region])) {
             $regionMap[$region] = [
                 'plots' => [],
@@ -191,9 +192,9 @@ function processAnalytics($plots, $year) {
                 's2' => []
             ];
         }
-        
+
         $regionMap[$region]['plots'][] = $plot;
-        
+
         if (!empty($plot[$s1Key])) {
             $regionMap[$region]['s1'][] = floatval($plot[$s1Key]);
         }
@@ -201,14 +202,14 @@ function processAnalytics($plots, $year) {
             $regionMap[$region]['s2'][] = floatval($plot[$s2Key]);
         }
     }
-    
+
     $regionPerformance = [];
     foreach ($regionMap as $region => $data) {
         $s1Avg = !empty($data['s1']) ? array_sum($data['s1']) / count($data['s1']) : 0;
         $s2Avg = !empty($data['s2']) ? array_sum($data['s2']) / count($data['s2']) : 0;
         $improvement = $s1Avg > 0 ? (($s2Avg - $s1Avg) / $s1Avg * 100) : 0;
         $efficiency = min(95, 75 + ($improvement > 0 ? $improvement / 2 : 0));
-        
+
         $regionPerformance[] = [
             'region' => $region,
             's1' => round($s1Avg),
@@ -218,12 +219,12 @@ function processAnalytics($plots, $year) {
             'plot_count' => count($data['plots'])
         ];
     }
-    
+
     // Sort by season 2 average descending
-    usort($regionPerformance, function($a, $b) {
+    usort($regionPerformance, function ($a, $b) {
         return $b['s2'] - $a['s2'];
     });
-    
+
     // Distribution analysis
     $yieldRanges = [
         ['range' => '< 4000kg', 'min' => 0, 'max' => 4000, 'count' => 0],
@@ -232,10 +233,10 @@ function processAnalytics($plots, $year) {
         ['range' => '6000-7000kg', 'min' => 6000, 'max' => 7000, 'count' => 0],
         ['range' => '> 7000kg', 'min' => 7000, 'max' => 999999, 'count' => 0]
     ];
-    
+
     foreach ($plots as $plot) {
         $totalPlotYield = floatval($plot[$s1Key] ?? 0) + floatval($plot[$s2Key] ?? 0);
-        
+
         foreach ($yieldRanges as &$range) {
             if ($totalPlotYield >= $range['min'] && $totalPlotYield < $range['max']) {
                 $range['count']++;
@@ -243,18 +244,18 @@ function processAnalytics($plots, $year) {
             }
         }
     }
-    
+
     $totalCounted = array_sum(array_column($yieldRanges, 'count'));
     foreach ($yieldRanges as &$range) {
         $range['percentage'] = $totalCounted > 0 ? round($range['count'] / $totalCounted * 100, 1) : 0;
     }
-    
+
     // Top performers
     $topPerformers = [];
     foreach ($plots as $plot) {
         $s1 = floatval($plot[$s1Key] ?? 0);
         $s2 = floatval($plot[$s2Key] ?? 0);
-        
+
         if ($s1 > 0 && $s2 > 0) {
             $topPerformers[] = [
                 'plot_lot' => $plot['plot_lot'],
@@ -265,22 +266,22 @@ function processAnalytics($plots, $year) {
             ];
         }
     }
-    
+
     // Sort by yield descending
-    usort($topPerformers, function($a, $b) {
+    usort($topPerformers, function ($a, $b) {
         return $b['yield'] - $a['yield'];
     });
-    
+
     $topPerformers = array_slice($topPerformers, 0, 10);
-    
+
     // Add rankings
     foreach ($topPerformers as $idx => &$performer) {
         $performer['rank'] = $idx + 1;
     }
-    
+
     $topRegion = !empty($regionPerformance) ? $regionPerformance[0]['region'] : 'N/A';
     $topEfficiency = !empty($regionPerformance) ? $regionPerformance[0]['efficiency'] : 0;
-    
+
     return [
         'overview' => [
             'total_plots' => $totalPlots,
