@@ -59,14 +59,29 @@ try {
     $farmerStmt->execute([$data->farmer_id]);
     $farmer = $farmerStmt->fetch(PDO::FETCH_ASSOC);
 
-    $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id, region) 
-                           VALUES (?, ?, ?, ?)");
+    // Get Location and Region names
+    $locQuery = $conn->prepare("
+        SELECT l.location_name, r.authority as region_name 
+        FROM locations l
+        JOIN cooperations c ON l.cooperation_id = c.id
+        JOIN regions r ON c.region_id = r.id
+        WHERE l.id = ?
+    ");
+    $locQuery->execute([$data->location_id]);
+    $locResult = $locQuery->fetch(PDO::FETCH_ASSOC);
+
+    $location_name = $locResult['location_name'] ?? '';
+    $region_name = $locResult['region_name'] ?? '';
+
+    $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id, region, location) 
+                           VALUES (?, ?, ?, ?, ?)");
 
     $result = $stmt->execute([
         $data->plot_lot,
         $data->farmer_id,
         $data->location_id,
-        $data->region
+        $region_name,
+        $location_name
     ]);
 
     if ($result) {

@@ -287,7 +287,7 @@ function viewFarmerWithData(farmer) {
                             ${plotCount} plot${plotCount > 1 ? 's' : ''}
                         </span>
                     </div>
-                    <div class="table-wrapper">
+                    <div class="table-container">
                         <table style="font-size: 0.9rem;">
                             <thead>
                                 <tr>
@@ -489,6 +489,10 @@ function renderPhotos() {
         const photoUrl = photo.filepath.startsWith('http') ? photo.filepath :
             photo.filepath.startsWith('/') ? photo.filepath : '/' + photo.filepath;
 
+        const lat = parseFloat(photo.latitude);
+        const lng = parseFloat(photo.longitude);
+        const hasGps = !isNaN(lat) && !isNaN(lng);
+
         return `
             <div class="photo-item">
                 <img src="${photoUrl}" alt="Plot photo" onclick="openImageModal('${photoUrl}')">
@@ -496,8 +500,8 @@ function renderPhotos() {
                     <strong>${plot ? plot.plot_lot : 'Unknown'}</strong><br>
                     ${plot ? plot.farmer_name : 'Unknown Farmer'}<br>
                     ${date} ${time}<br>
-                    ${photo.latitude && photo.longitude ?
-                `📍 ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}` :
+                    ${hasGps ?
+                `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}` :
                 '📍 No GPS data'}
                 </div>
             </div>
