@@ -11,38 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 // Database connection
 require_once '../auth/connection.php';
 
-// Activity logging function
-function logActivity($conn, $user_id, $plot_id, $activity_type, $description = null)
-{
-    try {
-        $conn->exec("
-            CREATE TABLE IF NOT EXISTS activity_logs (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                plot_id INT,
-                activity_type VARCHAR(100) NOT NULL,
-                description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
-                INDEX idx_user_created (user_id, created_at DESC),
-                INDEX idx_plot (plot_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-        ");
-
-        $stmt = $conn->prepare("
-            INSERT INTO activity_logs (user_id, plot_id, activity_type, description)
-            VALUES (?, ?, ?, ?)
-        ");
-
-        $stmt->execute([$user_id, $plot_id, $activity_type, $description]);
-
-        return true;
-    } catch (PDOException $e) {
-        error_log("Failed to log activity: " . $e->getMessage());
-        return false;
-    }
-}
+// Activity logging
+require_once '../logs/log_activity.php';
 
 // Verify token
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
@@ -106,7 +76,20 @@ try {
             " Season " . $data->season .
             ": " . $data->yield_kg . " kg";
 
-        logActivity($conn, $user_id, $data->plot_id, 'Yield Updated', $description);
+        // Fetch user details for logging
+        $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+        $userStmt->execute([$user_id]);
+        $user = $userStmt->fetch(PDO::FETCH_ASSOC);
+
+        logActivity(
+            $conn,
+            $user_id,
+            $user['name'] ?? 'Unknown',
+            $user['role'] ?? 'farmer',
+            'Yield Updated',
+            $description,
+            ['entity_type' => 'plot', 'entity_id' => $data->plot_id]
+        );
 
         echo json_encode([
             "success" => true,

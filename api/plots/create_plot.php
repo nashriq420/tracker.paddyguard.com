@@ -9,11 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "paddygua_tracker_user";
-$password = "~HYGPSd_OS,2kzQ]";
-
+require_once '../auth/connection.php';
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -46,8 +42,8 @@ $user = $userStmt->fetch(PDO::FETCH_ASSOC);
 $input = file_get_contents("php://input");
 $data = json_decode($input);
 
-if (!$data || !isset($data->plot_lot) || !isset($data->farmer_id) || !isset($data->location_id)) {
-    die(json_encode(["error" => "Missing required fields: plot_lot, farmer_id, location_id"]));
+if (!$data || !isset($data->plot_lot) || !isset($data->farmer_id) || !isset($data->location_id) || !isset($data->region)) {
+    die(json_encode(["error" => "Missing required fields: plot_lot, farmer_id, location_id, region"]));
 }
 
 try {
@@ -63,13 +59,14 @@ try {
     $farmerStmt->execute([$data->farmer_id]);
     $farmer = $farmerStmt->fetch(PDO::FETCH_ASSOC);
 
-    $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id) 
-                           VALUES (?, ?, ?)");
+    $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id, region) 
+                           VALUES (?, ?, ?, ?)");
 
     $result = $stmt->execute([
         $data->plot_lot,
         $data->farmer_id,
-        $data->location_id
+        $data->location_id,
+        $data->region
     ]);
 
     if ($result) {

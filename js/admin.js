@@ -3774,7 +3774,7 @@ function renderActivityLogs() {
         // 2. Extract Data safely
         const userName = log.user_name || 'Unknown';
         const userRole = (log.user_role || 'unknown').replace('_', ' ');
-        const action = log.action_type || 'UNKNOWN';
+        const action = log.activity_type || log.action_type || 'UNKNOWN';
         const description = log.description || '-';
         const ipAddress = log.ip_address || '-';
 
@@ -4270,7 +4270,7 @@ function viewLogDetails(logId) {
     // Get user info safely
     const userName = log.user_name || 'Unknown User';
     const userRole = (log.user_role || 'unknown').replace('_', ' ').toUpperCase();
-    const actionType = (log.action_type || 'UNKNOWN').toUpperCase();
+    const actionType = (log.activity_type || log.action_type || 'UNKNOWN').toUpperCase();
     const description = log.description || '-';
     const ipAddress = log.ip_address || 'N/A';
 

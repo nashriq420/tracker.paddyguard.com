@@ -1,32 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Paddy Guard</title>
     <link rel="stylesheet" href="css/style.css">
     <!-- PWA Meta Tags -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Paddy Guard">
-    <meta name="theme-color" content="#10b981">
-    <meta name="description" content="Growth Enhancer & Disease Prevention Tracker for Rice Farmers">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paddy Guard">
+<meta name="theme-color" content="#10b981">
+<meta name="description" content="Growth Enhancer & Disease Prevention Tracker for Rice Farmers">
 
-    <!-- Apple Touch Icons -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
-    <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png">
-    <link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144x144.png">
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png">
+<link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144x144.png">
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
 
-    <!-- Manifest -->
-    <link rel="manifest" href="/manifest.json">
+<!-- Manifest -->
+<link rel="manifest" href="/manifest.json">
 </head>
-
 <body class="dashboard">
     <!-- Navbar -->
     <nav class="navbar">
@@ -121,29 +119,28 @@
             </div>
 
             <!-- Quick Actions -->
-            <!-- Quick Actions -->
-            <div class="card">
+            <div class="card">              
                 <div class="card-header">
                     <h3 class="card-title">⚡ Quick Actions</h3>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-
+                    
                     <button class="btn btn-success btn-block" onclick="window.location.href='analytics.html'">
-                        📊 Advanced Analytics
+                         📊 Advanced Analytics
                     </button>
 
                     <button class="btn btn-success btn-block" onclick="switchTab('users'); openAddUserModal();">
                         👤 Add New User
                     </button>
-
+                    
                     <button class="btn btn-success btn-block" onclick="switchTab('plots'); openAddPlotModal();">
                         🗺️ Add New Plot
                     </button>
-
+                    
                     <button class="btn btn-primary btn-block" onclick="switchTab('quality');">
                         ✅ View Data Quality
                     </button>
-
+                    
                     <button class="btn btn-primary btn-block" onclick="switchTab('analytics');">
                         📈 View Analytics
                     </button>
@@ -157,1718 +154,1092 @@
                     <h3 class="card-title">📋 System Status</h3>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
-                    <div
-                        style="padding: 16px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 8px;">
+                    <div style="padding: 16px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 8px;">
                         <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">Data Quality Score</div>
                         <div style="font-size: 2rem; font-weight: 700; color: #059669;" id="quick-quality-score">-</div>
                     </div>
-                    <div
-                        style="padding: 16px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px;">
+                    <div style="padding: 16px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px;">
                         <div style="font-weight: 600; color: #92400e; margin-bottom: 4px;">Pending Alerts</div>
-                        <div style="font-size: 2rem; font-weight: 700; color: #d97706;" id="quick-pending-alerts">-
-                        </div>
+                        <div style="font-size: 2rem; font-weight: 700; color: #d97706;" id="quick-pending-alerts">-</div>
                     </div>
-                    <div
-                        style="padding: 16px; background: #dbeafe; border-left: 4px solid #3b82f6; border-radius: 8px;">
+                    <div style="padding: 16px; background: #dbeafe; border-left: 4px solid #3b82f6; border-radius: 8px;">
                         <div style="font-weight: 600; color: #1e40af; margin-bottom: 4px;">Total Photos</div>
                         <div style="font-size: 2rem; font-weight: 700; color: #2563eb;" id="quick-total-photos">-</div>
                     </div>
                 </div>
             </div>
-
+            
             <!-- Activity Logs Card -->
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">📋 Activity Logs</h3>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-secondary" onclick="exportLogs()">📥 Export CSV</button>
-                        <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Refresh</button>
-                    </div>
-                </div>
-                <div class="card-header">
-                    <h3 class="card-title">⚡ Quick Actions</h3>
-                </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Activity Logs</h3>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" onclick="exportLogs()">📥 Export CSV</button>
+            <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Refresh</button>
+        </div>
+    </div>
 
-                    <button class="btn btn-success btn-block" onclick="window.location.href='analytics.html'">
-                        📊 Advanced Analytics
-                    </button>
+    <!-- Filters -->
+    <div class="search-bar">
+        <select id="log-activity-type-filter">
+            <option value="">All Activities</option>
+            <option value="login">Login</option>
+            <option value="logout">Logout</option>
+            <option value="create_user">Create User</option>
+            <option value="update_user">Update User</option>
+            <option value="delete_user">Delete User</option>
+            <option value="create_plot">Create Plot</option>
+            <option value="update_plot">Update Plot</option>
+            <option value="delete_plot">Delete Plot</option>
+            <option value="update_yield">Update Yield</option>
+            <option value="upload_photo">Upload Photo</option>
+            <option value="delete_photo">Delete Photo</option>
+            <option value="create_location">Create Location</option>
+            <option value="update_location">Update Location</option>
+            <option value="delete_location">Delete Location</option>
+        </select>
 
-                    <button class="btn btn-success btn-block" onclick="switchTab('users'); openAddUserModal();">
-                        👤 Add New User
-                    </button>
+        <select id="log-user-filter">
+            <option value="">All Users</option>
+            <!-- Populated dynamically -->
+        </select>
 
-                    <button class="btn btn-success btn-block" onclick="switchTab('plots'); openAddPlotModal();">
-                        🗺️ Add New Plot
-                    </button>
+        <input type="date" id="log-date-from" class="form-control" placeholder="From Date">
+        <input type="date" id="log-date-to" class="form-control" placeholder="To Date">
 
-                    <button class="btn btn-primary btn-block" onclick="switchTab('quality');">
-                        ✅ View Data Quality
-                    </button>
+        <button class="btn btn-primary" onclick="applyLogFilters()">Apply Filters</button>
+        <button class="btn btn-secondary" onclick="clearLogFilters()">Clear</button>
+    </div>
 
-                    <button class="btn btn-primary btn-block" onclick="switchTab('analytics');">
-                        📈 View Analytics
-                    </button>
+    <!-- Statistics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Total Activities</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #1e40af;" id="log-stat-total">0</div>
+        </div>
+        <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Today</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="log-stat-today">0</div>
+        </div>
+        <div style="padding: 15px; background: #fef3c7; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #92400e; margin-bottom: 5px;">This Week</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #92400e;" id="log-stat-week">0</div>
+        </div>
+        <div style="padding: 15px; background: #e9d5ff; border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #7e22ce; margin-bottom: 5px;">Active Users</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #7e22ce;" id="log-stat-users">0</div>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Activity</th>
+                    <th>Description</th>
+                    <th>Region/Location</th>
+                    <th>IP Address</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="audit-logs-table">
+                <tr>
+                    <td colspan="8" class="text-center">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+        <div>
+            Showing <span id="log-showing-from">0</span> to <span id="log-showing-to">0</span> of <span id="log-total-count">0</span> logs
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" id="log-prev-btn" onclick="previousLogPage()">← Previous</button>
+            <button class="btn btn-secondary" id="log-next-btn" onclick="nextLogPage()">Next →</button>
+        </div>
+    </div>
+</div>
+
+<!-- Log Detail Modal -->
+<div id="log-detail-modal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Activity Details</h3>
+            <button class="close-btn" onclick="closeLogDetailModal()">&times;</button>
+        </div>
+        <div id="log-detail-content">
+            <!-- Details will be loaded here -->
+        </div>
+    </div>
+</div>
+        </div>
+
+        <!-- Tab Content: Data Quality -->
+        <div id="content-quality" class="tab-content">
+            <div id="quality-dashboard-root">
+                <!-- React Quality Dashboard will be mounted here -->
+                <div style="text-align: center; padding: 40px; color: #6b7280;">
+                    <div class="spinner" style="margin: 0 auto 16px;"></div>
+                    <p>Loading Data Quality Dashboard...</p>
                 </div>
             </div>
+        </div>
 
-
-            <!-- Recent Activity Summary -->
+        <!-- Tab Content: Users -->
+        <div id="content-users" class="tab-content">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">📋 System Status</h3>
+                    <h3 class="card-title">User Management</h3>
+                    <button class="btn btn-success" onclick="openAddUserModal()">+ Add User</button>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
-                    <div
-                        style="padding: 16px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 8px;">
-                        <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">Data Quality Score</div>
-                        <div style="font-size: 2rem; font-weight: 700; color: #059669;" id="quick-quality-score">-</div>
-                    </div>
-                    <div
-                        style="padding: 16px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px;">
-                        <div style="font-weight: 600; color: #92400e; margin-bottom: 4px;">Pending Alerts</div>
-                        <div style="font-size: 2rem; font-weight: 700; color: #d97706;" id="quick-pending-alerts">-
-                        </div>
-                    </div>
-                    <div
-                        style="padding: 16px; background: #dbeafe; border-left: 4px solid #3b82f6; border-radius: 8px;">
-                        <div style="font-weight: 600; color: #1e40af; margin-bottom: 4px;">Total Photos</div>
-                        <div style="font-size: 2rem; font-weight: 700; color: #2563eb;" id="quick-total-photos">-</div>
-                    </div>
+
+                <div class="search-bar">
+                    <input type="text" class="search-input" id="user-search" placeholder="Search users...">
+                    <select id="role-filter">
+                        <option value="">All Roles</option>
+                        <option value="admin">Admin</option>
+                        <option value="region_manager">Region Manager</option>
+                        <option value="farmer">Farmer</option>
+                    </select>
                 </div>
-            </div>
 
-            <!-- Activity Logs Card -->
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">📋 Activity Logs</h3>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-secondary" onclick="exportLogs()">📥 Export CSV</button>
-                        <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Refresh</button>
-                    </div>
-                </div>
-                =======
-
-                <!-- Activity Logs Card -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3 class="card-title">📋 Activity Logs</h3>
-                        <div style="display: flex; gap: 10px;">
-                            <button class="btn btn-secondary" onclick="exportLogs()">📥 Export CSV</button>
-                            <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Refresh</button>
-                        </div>
-                    </div>
-                    >>>>>>> 00cde299ee195a580b16497111aeb70641e894d6
-
-                    <!-- Filters -->
-                    <div class="search-bar">
-                        <select id="log-activity-type-filter">
-                            <option value="">All Activities</option>
-                            <option value="login">Login</option>
-                            <option value="logout">Logout</option>
-                            <option value="create_user">Create User</option>
-                            <option value="update_user">Update User</option>
-                            <option value="delete_user">Delete User</option>
-                            <option value="create_plot">Create Plot</option>
-                            <option value="update_plot">Update Plot</option>
-                            <option value="delete_plot">Delete Plot</option>
-                            <option value="update_yield">Update Yield</option>
-                            <option value="upload_photo">Upload Photo</option>
-                            <option value="delete_photo">Delete Photo</option>
-                            <option value="create_location">Create Location</option>
-                            <option value="update_location">Update Location</option>
-                            <option value="delete_location">Delete Location</option>
-                        </select>
-
-                        <select id="log-user-filter">
-                            <option value="">All Users</option>
-                            <!-- Populated dynamically -->
-                        </select>
-
-                        <input type="date" id="log-date-from" class="form-control" placeholder="From Date">
-                        <input type="date" id="log-date-to" class="form-control" placeholder="To Date">
-
-                        <button class="btn btn-primary" onclick="applyLogFilters()">Apply Filters</button>
-                        <button class="btn btn-secondary" onclick="clearLogFilters()">Clear</button>
-                    </div>
-
-                    <!-- Statistics -->
-                    <div
-                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                        <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
-                            <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Total Activities
-                            </div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #1e40af;" id="log-stat-total">0
-                            </div>
-                        </div>
-                        <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
-                            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Today</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="log-stat-today">0
-                            </div>
-                        </div>
-                        <div style="padding: 15px; background: #fef3c7; border-radius: 8px;">
-                            <div style="font-size: 0.875rem; color: #92400e; margin-bottom: 5px;">This Week</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #92400e;" id="log-stat-week">0
-                            </div>
-                        </div>
-                        <div style="padding: 15px; background: #e9d5ff; border-radius: 8px;">
-                            <div style="font-size: 0.875rem; color: #7e22ce; margin-bottom: 5px;">Active Users</div>
-                            <th>User</th>
-                            <th>Role</th>
-                            <th>Activity</th>
-                            <th>Description</th>
-                            <th>Region/Location</th>
-                            <th>IP Address</th>
-                            <th>Details</th>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Phone</th>
+                                <th>Role</th>
+                                <th>Region</th>
+                                <th>Location</th>
+                                <th>Created</th>
+                                <th>Actions</th>
                             </tr>
-                            </thead>
-                            <tbody id="audit-logs-table">
+                        </thead>
+                        <tbody id="users-table-body">
+                            <tr>
+                                <td colspan="7" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Plots -->
+        <div id="content-plots" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">All Plots Overview</h3>
+                    <button class="btn btn-success" onclick="openAddPlotModal()">+ Add Plot</button>
+                </div>
+
+                <div class="search-bar">
+                    <input type="text" class="search-input" id="plot-search" placeholder="Search plots...">
+                    <select id="year-filter">
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2026">2026</option>
+                    </select>
+                    <select id="region-filter">
+                        <option value="">All Regions</option>
+                        <option value="IADA Barat Laut">IADA Barat Laut</option>
+                        <option value="MADA">MADA</option>
+                    </select>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Plot Lot</th>
+                                <th>Farmer</th>
+                                <th>Region</th>
+                                <th>Location</th>
+                                <th>Season 1 (kg)</th>
+                                <th>Season 2 (kg)</th>
+                                <th>Change</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plots-table-body">
+                            <tr>
+                                <td colspan="8" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Analytics (existing analytics dashboard) -->
+        <div id="content-analytics" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📊 Analytics Dashboard</h3>
+                    <select id="analytics-year" style="padding: 8px; border-radius: 6px; border: 2px solid #e5e7eb;">
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2026">2026</option>
+                    </select>
+                </div>
+
+                <!-- Yield Trends Chart -->
+                <div style="margin-bottom: 30px;">
+                    <h4 style="color: #374151; margin-bottom: 15px;">Yield Trends by Region</h4>
+                    <canvas id="yieldTrendsChart" style="max-height: 300px;"></canvas>
+                </div>
+
+                <!-- Region Performance -->
+                <div style="margin-bottom: 30px;">
+                    <h4 style="color: #374151; margin-bottom: 15px;">Average Yield by Region</h4>
+                    <canvas id="regionPerformanceChart" style="max-height: 300px;"></canvas>
+                </div>
+
+                <!-- Improvement Rate -->
+                <div style="margin-bottom: 30px;">
+                    <h4 style="color: #374151; margin-bottom: 15px;">Season 1 vs Season 2 Improvement Rate</h4>
+                    <canvas id="improvementChart" style="max-height: 300px;"></canvas>
+                </div>
+
+                <!-- Top Performing Plots -->
+                <div>
+                    <h4 style="color: #374151; margin-bottom: 15px;">🏆 Top 10 Performing Plots</h4>
+                    <div class="table-container">
+                        <table>
+                            <thead>
                                 <tr>
-                                    <td colspan="8" class="text-center">Loading...</td>
+                                    <th>Rank</th>
+                                    <th>Plot Lot</th>
+                                    <th>Farmer</th>
+                                    <th>Region</th>
+                                    <th>Location</th>
+                                    <th>Season 1 (kg)</th>
+                                    <th>Season 2 (kg)</th>
+                                    <th>Improvement</th>
                                 </tr>
+                            </thead>
+                            <tbody id="top-plots-table">
+                                <tr><td colspan="8" class="text-center">Loading...</td></tr>
                             </tbody>
-                            </table>
-                        </div>
-                        =======
-                        <!-- Logs Table -->
-                        <div class="table-container">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Timestamp</th>
-                                        <th>User</th>
-                                        <th>Role</th>
-                                        <th>Activity</th>
-                                        <th>Description</th>
-                                        <th>Region/Location</th>
-                                        <th>IP Address</th>
-                                        <th>Details</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="audit-logs-table">
-                                    <tr>
-                                        <td colspan="8" class="text-center">Loading...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        >>>>>>> 00cde299ee195a580b16497111aeb70641e894d6
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-                        <!-- Pagination -->
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-                            <div>
-                                Showing <span id="log-showing-from">0</span> to <span id="log-showing-to">0</span>
-                                of <span id="log-total-count">0</span> logs
-                            </div>
-                            <div style="display: flex; gap: 10px;">
-                                <button class="btn btn-secondary" id="log-prev-btn" onclick="previousLogPage()">←
-                                    Previous</button>
-                                <button class="btn btn-secondary" id="log-next-btn" onclick="nextLogPage()">Next
-                                    →</button>
-                            </div>
-                        </div>
+        <!-- Tab Content: Locations (existing location management) -->
+        <div id="content-locations" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📍 Location Hierarchy Management</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-success" onclick="openAddStateModal()">+ State</button>
+                        <button class="btn btn-success" onclick="openAddRegionModal()">+ Region</button>
+                        <button class="btn btn-success" onclick="openAddCooperationModal()">+ Cooperation</button>
+                        <button class="btn btn-success" onclick="openAddLocationModal()">+ Location</button>
+                    </div>
+                </div>
+
+                <!-- Hierarchy View -->
+                <div id="location-hierarchy" style="padding: 20px;">
+                    <p class="text-center" style="color: #999;">Loading location hierarchy...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Photos -->
+        <div id="content-photos" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Plot Photos by Region</h3>
+                </div>
+                
+                <div class="search-bar">
+                    <select id="photo-region-filter">
+                        <option value="">All Regions</option>
+                        <option value="IADA Barat Laut">IADA Barat Laut</option>
+                        <option value="MADA">MADA</option>
+                    </select>
+                    <select id="photo-location-filter">
+                        <option value="">All Locations</option>
+                    </select>
+                </div>
+
+                <div id="photos-by-region">
+                    <p class="text-center" style="padding: 20px; color: #999;">Loading photos...</p>
+                </div>
+            </div>
+
+            <!-- Photo Map View -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🗺️ Photo Location Map</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="map-region-filter">
+                            <option value="">All Regions</option>
+                            <option value="IADA Barat Laut">IADA Barat Laut</option>
+                            <option value="MADA">MADA</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="toggleMapView()">
+                            <span id="map-toggle-text">Show Map</span>
+                        </button>
+                    </div>
+                </div>
+            
+            <!-- Map Legend -->
+<div id="photo-map-container" style="display: none;">
+    
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
+        <div style="padding: 10px; background: #eff6ff; border-radius: 6px; text-align: center;">
+            <div style="font-size: 0.875rem; color: #1e40af;">With GPS</div>
+            <div style="font-size: 1.25rem; font-weight: bold; color: #1e3a8a;" id="map-gps-count">0</div>
+        </div>
+        <div style="padding: 10px; background: #fef2f2; border-radius: 6px; text-align: center;">
+            <div style="font-size: 0.875rem; color: #991b1b;">No GPS</div>
+            <div style="font-size: 1.25rem; font-weight: bold; color: #7f1d1d;" id="map-no-gps-count">0</div>
+        </div>
+        <div style="padding: 10px; background: #f0fdf4; border-radius: 6px; text-align: center;">
+            <div style="font-size: 0.875rem; color: #166534;">Plots Mapped</div>
+            <div style="font-size: 1.25rem; font-weight: bold; color: #14532d;" id="map-plots-count">0</div>
+        </div>
+    </div>
+
+    <div id="photo-map" style="height: 500px; width: 100%; border-radius: 8px; overflow: hidden;"></div>
+    
+    <div style="margin-top: 15px; padding: 15px; background: #f9fafb; border-radius: 8px;">
+        <h4 style="margin-bottom: 10px; color: #374151;">Map Legend:</h4>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="width: 20px; height: 20px; background: #3b82f6; border-radius: 50%;"></div>
+                <span>IADA Barat Laut</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="width: 20px; height: 20px; background: #10b981; border-radius: 50%;"></div>
+                <span>MADA</span>
+            </div>
+        </div>
+    </div>
+    
+       <!-- Photo Statistics -->
+        <div style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Photos with GPS</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #1e40af;" id="map-gps-count">0</div>
+            </div>
+            <div style="padding: 15px; background: #fee2e2; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">Photos without GPS</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #dc2626;" id="map-no-gps-count">0</div>
+            </div>
+            <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
+                <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Total Plots Mapped</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="map-plots-count">0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plant Health Analysis Dashboard -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">🔬 AI Plant Health Analyses</h3>
+        <div style="display: flex; gap: 10px;">
+            <select id="health-region-filter">
+                <option value="">All Regions</option>
+                <option value="IADA Barat Laut">IADA Barat Laut</option>
+                <option value="MADA">MADA</option>
+            </select>
+            <select id="health-status-filter">
+                <option value="">All Health Status</option>
+                <option value="Healthy">Healthy</option>
+                <option value="Minor Issues">Minor Issues</option>
+                <option value="Moderate Disease">Moderate Disease</option>
+                <option value="Severe Disease">Severe Disease</option>
+                <option value="Critical">Critical</option>
+            </select>
+            <select id="health-urgency-filter">
+                <option value="">All Urgency Levels</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Health Analysis Statistics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Total Analyses</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="health-total-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Healthy Plants</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #065f46;" id="health-healthy-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #9a3412; margin-bottom: 5px;">Minor/Moderate Issues</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #9a3412;" id="health-moderate-count">0</div>
+        </div>
+        <div style="padding: 15px; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 8px;">
+            <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">Severe/Critical</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #dc2626;" id="health-severe-count">0</div>
+        </div>
+    </div>
+
+    <!-- Analysis List -->
+    <div id="health-analyses-list">
+        <p class="text-center" style="padding: 20px; color: #999;">Loading analyses...</p>
+    </div>
+</div>
+
+<!-- Photo Detail Modal -->
+<div id="photo-detail-modal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Photo Details</h3>
+            <button class="close-btn" onclick="closePhotoDetailModal()">&times;</button>
+        </div>
+        <div id="photo-detail-content">
+            <!-- Photo details will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<!-- Health Analysis Detail Modal -->
+<div id="health-analysis-modal" class="modal">
+    <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header">
+            <h3 class="modal-title">🔬 Plant Health Analysis</h3>
+            <button class="close-btn" onclick="closeHealthAnalysisModal()">&times;</button>
+        </div>
+        <div id="health-analysis-content">
+            <!-- Analysis details will be loaded here -->
+        </div>
+    </div>
+</div>
+</div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Bulk Operations -->
+        <div id="content-bulk" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">⚡ Bulk Operations</h3>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                    
+                    <!-- Bulk Import Farmers -->
+                    <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
+                        <h4 style="color: #374151; margin-bottom: 10px;">📥 Import Farmers from Excel</h4>
+                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
+                            Upload an Excel file with farmer data
+                        </p>
+                        <input type="file" id="bulk-farmer-file" accept=".xlsx,.xls,.csv" style="display: none;">
+                        <button class="btn btn-primary" onclick="document.getElementById('bulk-farmer-file').click()">
+                            Choose File
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadFarmerTemplate()" style="margin-left: 10px;">
+                            Download Template
+                        </button>
+                        <div id="farmer-import-status" style="margin-top: 10px; display: none;"></div>
                     </div>
 
-                    <!-- Log Detail Modal -->
-                    <div id="log-detail-modal" class="modal">
-                        <div class="modal-content" style="max-width: 700px;">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Activity Details</h3>
-                                <button class="close-btn" onclick="closeLogDetailModal()">&times;</button>
-                            </div>
-                            <div id="log-detail-content">
-                                <!-- Activity Logs Card -->
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">📋 Activity Logs</h3>
-                                        <div style="display: flex; gap: 10px;">
-                                            <button class="btn btn-secondary" onclick="exportLogs()">📥 Export
-                                                CSV</button>
-                                            <button class="btn btn-secondary" onclick="refreshLogs()">🔄
-                                                Refresh</button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Filters -->
-                                    <div class="search-bar">
-                                        <select id="log-activity-type-filter">
-                                            <option value="">All Activities</option>
-                                            <option value="login">Login</option>
-                                            <option value="logout">Logout</option>
-                                            <option value="create_user">Create User</option>
-                                            <option value="update_user">Update User</option>
-                                            <option value="delete_user">Delete User</option>
-                                            <option value="create_plot">Create Plot</option>
-                                            <option value="update_plot">Update Plot</option>
-                                            <option value="delete_plot">Delete Plot</option>
-                                            <option value="update_yield">Update Yield</option>
-                                            <option value="upload_photo">Upload Photo</option>
-                                            <option value="delete_photo">Delete Photo</option>
-                                            <option value="create_location">Create Location</option>
-                                            <option value="update_location">Update Location</option>
-                                            <option value="delete_location">Delete Location</option>
-                                        </select>
-
-                                        <select id="log-user-filter">
-                                            <option value="">All Users</option>
-                                            <!-- Populated dynamically -->
-                                        </select>
-
-                                        <input type="date" id="log-date-from" class="form-control"
-                                            placeholder="From Date">
-                                        <input type="date" id="log-date-to" class="form-control" placeholder="To Date">
-
-                                        <button class="btn btn-primary" onclick="applyLogFilters()">Apply
-                                            Filters</button>
-                                        <button class="btn btn-secondary" onclick="clearLogFilters()">Clear</button>
-                                    </div>
-
-                                    <!-- Statistics -->
-                                    <div
-                                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                                        <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
-                                            <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">Total
-                                                Activities
-                                            </div>
-                                            <div style="font-size: 2rem; font-weight: 700; color: #1e40af;"
-                                                id="log-stat-total">0
-                                            </div>
-                                        </div>
-                                        <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
-                                            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Today
-                                            </div>
-                                            <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                id="log-stat-today">0
-                                            </div>
-                                        </div>
-                                        <div style="padding: 15px; background: #fef3c7; border-radius: 8px;">
-                                            <div style="font-size: 0.875rem; color: #92400e; margin-bottom: 5px;">This
-                                                Week</div>
-                                            <div style="font-size: 2rem; font-weight: 700; color: #92400e;"
-                                                id="log-stat-week">0
-                                            </div>
-                                        </div>
-                                        <div style="padding: 15px; background: #e9d5ff; border-radius: 8px;">
-                                            <div style="font-size: 0.875rem; color: #7e22ce; margin-bottom: 5px;">Active
-                                                Users</div>
-                                            <div style="font-size: 2rem; font-weight: 700; color: #7e22ce;"
-                                                id="log-stat-users">0
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Logs Table -->
-                                    <div class="table-container">
-                                        <table>
-                                            <thead>
-                                                <tr>
-                                                    <th>Timestamp</th>
-                                                    <th>User</th>
-                                                    <th>Role</th>
-                                                    <th>Activity</th>
-                                                    <th>Description</th>
-                                                    <th>Region/Location</th>
-                                                    <th>IP Address</th>
-                                                    <th>Details</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="audit-logs-table">
-                                                <tr>
-                                                    <td colspan="8" class="text-center">Loading...</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    <!-- Pagination -->
-                                    <div
-                                        style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-                                        <div>
-                                            Showing <span id="log-showing-from">0</span> to <span
-                                                id="log-showing-to">0</span>
-                                            of <span id="log-total-count">0</span> logs
-                                        </div>
-                                        <div style="display: flex; gap: 10px;">
-                                            <button class="btn btn-secondary" id="log-prev-btn"
-                                                onclick="previousLogPage()">←
-                                                Previous</button>
-                                            <button class="btn btn-secondary" id="log-next-btn"
-                                                onclick="nextLogPage()">Next
-                                                →</button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Log Detail Modal -->
-                                <div id="log-detail-modal" class="modal">
-                                    <div class="modal-content" style="max-width: 700px;">
-                                        <div class="modal-header">
-                                            <h3 class="modal-title">Activity Details</h3>
-                                            <button class="close-btn" onclick="closeLogDetailModal()">&times;</button>
-                                        </div>
-                                        <div id="log-detail-content">
-                                            <!-- Details will be loaded here -->
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Data Quality -->
-                            <div id="content-quality" class="tab-content">
-                                <div id="quality-dashboard-root">
-                                    <!-- React Quality Dashboard will be mounted here -->
-                                    <div style="text-align: center; padding: 40px; color: #6b7280;">
-                                        <div class="spinner" style="margin: 0 auto 16px;"></div>
-                                        <p>Loading Data Quality Dashboard...</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Users -->
-                            <div id="content-users" class="tab-content">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">User Management</h3>
-                                        <button class="btn btn-success" onclick="openAddUserModal()">+ Add User</button>
-                                    </div>
-
-                                    <div class="search-bar">
-                                        <input type="text" class="search-input" id="user-search"
-                                            placeholder="Search users...">
-                                        <select id="role-filter">
-                                            <option value="">All Roles</option>
-                                            <option value="admin">Admin</option>
-                                            <option value="region_manager">Region Manager</option>
-                                            <option value="farmer">Farmer</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="table-container">
-                                        <table>
-                                            <thead>
-                                                <tr>
-                                                    <th>Name</th>
-                                                    <th>Phone</th>
-                                                    <th>Role</th>
-                                                    <th>Region</th>
-                                                    <th>Location</th>
-                                                    <th>Created</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="users-table-body">
-                                                <tr>
-                                                    <td colspan="7" class="text-center">Loading...</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Plots -->
-                            <div id="content-plots" class="tab-content">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">All Plots Overview</h3>
-                                        <button class="btn btn-success" onclick="openAddPlotModal()">+ Add Plot</button>
-                                    </div>
-
-                                    <div class="search-bar">
-                                        <input type="text" class="search-input" id="plot-search"
-                                            placeholder="Search plots...">
-                                        <select id="year-filter">
-                                            <option value="2025">2025</option>
-                                            <option value="2024">2024</option>
-                                            <option value="2026">2026</option>
-                                        </select>
-                                        <select id="region-filter">
-                                            <option value="">All Regions</option>
-                                            <option value="IADA Barat Laut">IADA Barat Laut</option>
-                                            <option value="MADA">MADA</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="table-container">
-                                        <table>
-                                            <thead>
-                                                <tr>
-                                                    <th>Plot Lot</th>
-                                                    <th>Farmer</th>
-                                                    <th>Region</th>
-                                                    <th>Location</th>
-                                                    <th>Season 1 (kg)</th>
-                                                    <th>Season 2 (kg)</th>
-                                                    <th>Change</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="plots-table-body">
-                                                <tr>
-                                                    <td colspan="8" class="text-center">Loading...</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Analytics (existing analytics dashboard) -->
-                            <div id="content-analytics" class="tab-content">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">📊 Analytics Dashboard</h3>
-                                        <select id="analytics-year"
-                                            style="padding: 8px; border-radius: 6px; border: 2px solid #e5e7eb;">
-                                            <option value="2025">2025</option>
-                                            <option value="2024">2024</option>
-                                            <option value="2026">2026</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- Yield Trends Chart -->
-                                    <div style="margin-bottom: 30px;">
-                                        <h4 style="color: #374151; margin-bottom: 15px;">Yield Trends by Region</h4>
-                                        <canvas id="yieldTrendsChart" style="max-height: 300px;"></canvas>
-                                    </div>
-
-                                    <!-- Region Performance -->
-                                    <div style="margin-bottom: 30px;">
-                                        <h4 style="color: #374151; margin-bottom: 15px;">Average Yield by Region</h4>
-                                        <canvas id="regionPerformanceChart" style="max-height: 300px;"></canvas>
-                                    </div>
-
-                                    <!-- Improvement Rate -->
-                                    <div style="margin-bottom: 30px;">
-                                        <h4 style="color: #374151; margin-bottom: 15px;">Season 1 vs Season 2
-                                            Improvement Rate</h4>
-                                        <canvas id="improvementChart" style="max-height: 300px;"></canvas>
-                                    </div>
-
-                                    <!-- Top Performing Plots -->
-                                    <div>
-                                        <h4 style="color: #374151; margin-bottom: 15px;">🏆 Top 10 Performing Plots</h4>
-                                        <div class="table-container">
-                                            <table>
-                                                <thead>
-                                                    <tr>
-                                                        <th>Rank</th>
-                                                        <th>Plot Lot</th>
-                                                        <th>Farmer</th>
-                                                        <th>Region</th>
-                                                        <th>Location</th>
-                                                        <th>Season 1 (kg)</th>
-                                                        <th>Season 2 (kg)</th>
-                                                        <th>Improvement</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody id="top-plots-table">
-                                                    <tr>
-                                                        <td colspan="8" class="text-center">Loading...</td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Locations (existing location management) -->
-                            <div id="content-locations" class="tab-content">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">📍 Location Hierarchy Management</h3>
-                                        <div style="display: flex; gap: 10px;">
-                                            <button class="btn btn-success" onclick="openAddStateModal()">+
-                                                State</button>
-                                            <button class="btn btn-success" onclick="openAddRegionModal()">+
-                                                Region</button>
-                                            <button class="btn btn-success" onclick="openAddCooperationModal()">+
-                                                Cooperation</button>
-                                            <button class="btn btn-success" onclick="openAddLocationModal()">+
-                                                Location</button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Hierarchy View -->
-                                    <div id="location-hierarchy" style="padding: 20px;">
-                                        <p class="text-center" style="color: #999;">Loading location hierarchy...</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tab Content: Photos -->
-                            <div id="content-photos" class="tab-content">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">Plot Photos by Region</h3>
-                                    </div>
-
-                                    <div class="search-bar">
-                                        <select id="photo-region-filter">
-                                            <option value="">All Regions</option>
-                                            <option value="IADA Barat Laut">IADA Barat Laut</option>
-                                            <option value="MADA">MADA</option>
-                                        </select>
-                                        <select id="photo-location-filter">
-                                            <option value="">All Locations</option>
-                                        </select>
-                                    </div>
-
-                                    <div id="photos-by-region">
-                                        <p class="text-center" style="padding: 20px; color: #999;">Loading photos...</p>
-                                    </div>
-                                </div>
-
-                                <!-- Photo Map View -->
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">🗺️ Photo Location Map</h3>
-                                        <div style="display: flex; gap: 10px;">
-                                            <select id="map-region-filter">
-                                                <option value="">All Regions</option>
-                                                <option value="IADA Barat Laut">IADA Barat Laut</option>
-                                                <option value="MADA">MADA</option>
-                                            </select>
-                                            <button class="btn btn-secondary" onclick="toggleMapView()">
-                                                <span id="map-toggle-text">Show Map</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <!-- Map Legend -->
-                                    <div id="photo-map-container" style="display: none;">
-
-                                        <div
-                                            style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
-                                            <div
-                                                style="padding: 10px; background: #eff6ff; border-radius: 6px; text-align: center;">
-                                                <div style="font-size: 0.875rem; color: #1e40af;">With GPS</div>
-                                                <div style="font-size: 1.25rem; font-weight: bold; color: #1e3a8a;"
-                                                    id="map-gps-count">0
-                                                </div>
-                                            </div>
-                                            <div
-                                                style="padding: 10px; background: #fef2f2; border-radius: 6px; text-align: center;">
-                                                <div style="font-size: 0.875rem; color: #991b1b;">No GPS</div>
-                                                <div style="font-size: 1.25rem; font-weight: bold; color: #7f1d1d;"
-                                                    id="map-no-gps-count">0
-                                                </div>
-                                            </div>
-                                            <div
-                                                style="padding: 10px; background: #f0fdf4; border-radius: 6px; text-align: center;">
-                                                <div style="font-size: 0.875rem; color: #166534;">Plots Mapped</div>
-                                                <div style="font-size: 1.25rem; font-weight: bold; color: #14532d;"
-                                                    id="map-plots-count">0
-                                                </div>
-                                                =======
-
-                                                <!-- Map Legend -->
-                                                <div id="photo-map-container" style="display: none;">
-
-                                                    <div
-                                                        style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
-                                                        <div
-                                                            style="padding: 10px; background: #eff6ff; border-radius: 6px; text-align: center;">
-                                                            <div style="font-size: 0.875rem; color: #1e40af;">With
-                                                                GPS</div>
-                                                            <div style="font-size: 1.25rem; font-weight: bold; color: #1e3a8a;"
-                                                                id="map-gps-count">0</div>
-                                                        </div>
-                                                        <div
-                                                            style="padding: 10px; background: #fef2f2; border-radius: 6px; text-align: center;">
-                                                            <div style="font-size: 0.875rem; color: #991b1b;">No GPS
-                                                            </div>
-                                                            <div style="font-size: 1.25rem; font-weight: bold; color: #7f1d1d;"
-                                                                id="map-no-gps-count">0</div>
-                                                        </div>
-                                                        <div
-                                                            style="padding: 10px; background: #f0fdf4; border-radius: 6px; text-align: center;">
-                                                            <div style="font-size: 0.875rem; color: #166534;">Plots
-                                                                Mapped</div>
-                                                            <div style="font-size: 1.25rem; font-weight: bold; color: #14532d;"
-                                                                id="map-plots-count">0</div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div id="photo-map"
-                                                        style="height: 500px; width: 100%; border-radius: 8px; overflow: hidden;">
-                                                    </div>
-
-                                                    <div
-                                                        style="margin-top: 15px; padding: 15px; background: #f9fafb; border-radius: 8px;">
-                                                        <h4 style="margin-bottom: 10px; color: #374151;">Map Legend:
-                                                        </h4>
-                                                        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                                <div
-                                                                    style="width: 20px; height: 20px; background: #3b82f6; border-radius: 50%;">
-                                                                </div>
-                                                                <span>IADA Barat Laut</span>
-                                                            </div>
-                                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                                <div
-                                                                    style="width: 20px; height: 20px; background: #10b981; border-radius: 50%;">
-                                                                </div>
-                                                                <span>MADA</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Photo Statistics -->
-                                                    <div
-                                                        style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                                                        <div
-                                                            style="padding: 15px; background: #dbeafe; border-radius: 8px;">
-                                                            <div
-                                                                style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">
-                                                                Photos
-                                                                with GPS</div>
-                                                            <div style="font-size: 2rem; font-weight: 700; color: #1e40af;"
-                                                                id="map-gps-count">0</div>
-                                                        </div>
-                                                        <div
-                                                            style="padding: 15px; background: #fee2e2; border-radius: 8px;">
-                                                            <div
-                                                                style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">
-                                                                Photos
-                                                                without GPS</div>
-                                                            <div style="font-size: 2rem; font-weight: 700; color: #dc2626;"
-                                                                id="map-no-gps-count">0</div>
-                                                        </div>
-                                                        <div
-                                                            style="padding: 15px; background: #d1fae5; border-radius: 8px;">
-                                                            <div
-                                                                style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                                Total
-                                                                Plots Mapped</div>
-                                                            <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                                id="map-plots-count">0</div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- Plant Health Analysis Dashboard -->
-                                            <div class="card">
-                                                <div class="card-header">
-                                                    <h3 class="card-title">🔬 AI Plant Health Analyses</h3>
-                                                    <div style="display: flex; gap: 10px;">
-                                                        <select id="health-region-filter">
-                                                            <option value="">All Regions</option>
-                                                            <option value="IADA Barat Laut">IADA Barat Laut</option>
-                                                            <option value="MADA">MADA</option>
-                                                        </select>
-                                                        <select id="health-status-filter">
-                                                            <option value="">All Health Status</option>
-                                                            <option value="Healthy">Healthy</option>
-                                                            <option value="Minor Issues">Minor Issues</option>
-                                                            <option value="Moderate Disease">Moderate Disease
-                                                            </option>
-                                                            <option value="Severe Disease">Severe Disease</option>
-                                                            <option value="Critical">Critical</option>
-                                                        </select>
-                                                        <select id="health-urgency-filter">
-                                                            <option value="">All Urgency Levels</option>
-                                                            <option value="Low">Low</option>
-                                                            <option value="Medium">Medium</option>
-                                                            <option value="High">High</option>
-                                                            <option value="Critical">Critical</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Health Analysis Statistics -->
-                                                <div
-                                                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                                                    <div
-                                                        style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
-                                                        <div
-                                                            style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                            Total Analyses
-                                                        </div>
-                                                        <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                            id="health-total-count">0</div>
-                                                    </div>
-                                                    <div
-                                                        style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
-                                                        <div
-                                                            style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                            Healthy Plants
-                                                        </div>
-                                                        <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                            id="health-healthy-count">0</div>
-                                                    </div>
-                                                    <div
-                                                        style="padding: 15px; background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 8px;">
-                                                        <div
-                                                            style="font-size: 0.875rem; color: #9a3412; margin-bottom: 5px;">
-                                                            Minor/Moderate
-                                                            Issues</div>
-                                                        <div style="font-size: 2rem; font-weight: 700; color: #9a3412;"
-                                                            id="health-moderate-count">0</div>
-                                                    </div>
-                                                    <div
-                                                        style="padding: 15px; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 8px;">
-                                                        <div
-                                                            style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">
-                                                            Severe/Critical</div>
-                                                        <div style="font-size: 2rem; font-weight: 700; color: #dc2626;"
-                                                            id="health-severe-count">0</div>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Analysis List -->
-                                                <div id="health-analyses-list">
-                                                    <p class="text-center" style="padding: 20px; color: #999;">
-                                                        Loading analyses...</p>
-                                                </div>
-                                            </div>
-
-                                            <!-- Photo Detail Modal -->
-                                            <div id="photo-detail-modal" class="modal">
-                                                <div class="modal-content" style="max-width: 700px;">
-                                                    <div class="modal-header">
-                                                        <h3 class="modal-title">Photo Details</h3>
-                                                        <button class="close-btn"
-                                                            onclick="closePhotoDetailModal()">&times;</button>
-                                                    </div>
-                                                    <div id="photo-detail-content">
-                                                        <!-- Photo details will be loaded here -->
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <!-- Photo Popup Modal -->
-                                            <div id="photo-popup-modal" class="modal">
-                                                <div class="modal-content"
-                                                    style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent; box-shadow: none;">
-                                                    <div style="position: relative;">
-                                                        <button class="close-btn" onclick="closePhotoPopup()"
-                                                            style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 10;">&times;</button>
-                                                        <img id="photo-popup-img" src="" alt="Photo"
-                                                            style="max-width: 90vw; max-height: 80vh; border-radius: 8px; display: block; margin: 0 auto;">
-                                                        <div id="photo-popup-info"
-                                                            style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
-                                                            <!-- Photo info will be inserted here -->
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <!-- Health Analysis Detail Modal -->
-                                            <div id="health-analysis-modal" class="modal">
-                                                <div class="modal-content" style="max-width: 900px;">
-                                                    <div class="modal-header">
-                                                        <h3 class="modal-title">🔬 Plant Health Analysis</h3>
-                                                        <button class="close-btn"
-                                                            onclick="closeHealthAnalysisModal()">&times;</button>
-                                                    </div>
-                                                    <div id="health-analysis-content">
-                                                        <!-- Analysis details will be loaded here -->
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Tab Content: Bulk Operations -->
-                                <div id="content-bulk" class="tab-content">
-                                    <div class="card">
-                                        <div class="card-header">
-                                            <h3 class="card-title">⚡ Bulk Operations</h3>
-                                        </div>
-
-                                        <div
-                                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-
-                                            <!-- Bulk Import Farmers -->
-                                            <div
-                                                style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                                <h4 style="color: #374151; margin-bottom: 10px;">📥 Import Farmers from
-                                                    Excel</h4>
-                                                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                                    Upload an Excel file with farmer data
-                                                </p>
-                                                <input type="file" id="bulk-farmer-file" accept=".xlsx,.xls,.csv"
-                                                    style="display: none;">
-                                                <button class="btn btn-primary"
-                                                    onclick="document.getElementById('bulk-farmer-file').click()">
-                                                    Choose File
-                                                </button>
-                                                <button class="btn btn-secondary" onclick="downloadFarmerTemplate()"
-                                                    style="margin-left: 10px;">
-                                                    Download Template
-                                                </button>
-                                                <div id="farmer-import-status" style="margin-top: 10px; display: none;">
-                                                </div>
-                                            </div>
-
-                                            <!-- Bulk Import Yields -->
-                                            <div
-                                                style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                                <h4 style="color: #374151; margin-bottom: 10px;">📊 Import Yield Data
-                                                </h4>
-                                                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                                    Upload CSV with yield data
-                                                </p>
-                                                <input type="file" id="bulk-yield-file" accept=".csv"
-                                                    style="display: none;">
-                                                <button class="btn btn-primary"
-                                                    onclick="document.getElementById('bulk-yield-file').click()">
-                                                    Choose File
-                                                </button>
-                                                <button class="btn btn-secondary" onclick="downloadYieldTemplate()"
-                                                    style="margin-left: 10px;">
-                                                    Download Template
-                                                </button>
-                                                <div id="yield-import-status" style="margin-top: 10px; display: none;">
-                                                </div>
-                                            </div>
-
-                                            <!-- Bulk Photo Upload -->
-                                            <div
-                                                style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                                <h4 style="color: #374151; margin-bottom: 10px;">📸 Bulk Photo Upload
-                                                </h4>
-                                                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                                    Upload multiple photos at once
-                                                </p>
-                                                <select id="bulk-photo-plot"
-                                                    style="width: 100%; padding: 8px; border-radius: 6px; border: 2px solid #e5e7eb; margin-bottom: 10px;">
-                                                    <option value="">Select Plot</option>
-                                                </select>
-                                                <input type="file" id="bulk-photo-files" accept="image/*" multiple
-                                                    style="display: none;">
-                                                <button class="btn btn-primary"
-                                                    onclick="document.getElementById('bulk-photo-files').click()">
-                                                    Choose Photos
-                                                </button>
-                                                <div id="photo-upload-status" style="margin-top: 10px; display: none;">
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Import Progress -->
-                                        <div id="import-progress-container"
-                                            style="display: none; margin-top: 20px; padding: 20px; background: #f0fdf4; border-radius: 8px; border: 2px solid #10b981;">
-                                            <h4 style="color: #065f46; margin-bottom: 10px;">Import Progress</h4>
-                                            <div style="margin-bottom: 10px;">
-                                                <div
-                                                    style="background: #e5e7eb; height: 20px; border-radius: 10px; overflow: hidden;">
-                                                    <div id="import-progress-bar"
-                                                        style="background: #10b981; height: 100%; width: 0%; transition: width 0.3s;">
-                                                    </div>
-                                                    >>>>>>> 00cde299ee195a580b16497111aeb70641e894d6
-                                                </div>
-                                            </div>
-
-                                            <div id="photo-map"
-                                                style="height: 500px; width: 100%; border-radius: 8px; overflow: hidden;">
-                                            </div>
-
-                                            <div
-                                                style="margin-top: 15px; padding: 15px; background: #f9fafb; border-radius: 8px;">
-                                                <h4 style="margin-bottom: 10px; color: #374151;">Map Legend:</h4>
-                                                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                                        <div
-                                                            style="width: 20px; height: 20px; background: #3b82f6; border-radius: 50%;">
-                                                        </div>
-                                                        <span>IADA Barat Laut</span>
-                                                    </div>
-                                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                                        <div
-                                                            style="width: 20px; height: 20px; background: #10b981; border-radius: 50%;">
-                                                        </div>
-                                                        <span>MADA</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- Photo Statistics -->
-                                            <div
-                                                style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                                                <div style="padding: 15px; background: #dbeafe; border-radius: 8px;">
-                                                    <div
-                                                        style="font-size: 0.875rem; color: #1e40af; margin-bottom: 5px;">
-                                                        Photos with GPS</div>
-                                                    <div style="font-size: 2rem; font-weight: 700; color: #1e40af;"
-                                                        id="map-gps-count">0</div>
-                                                </div>
-                                                <div style="padding: 15px; background: #fee2e2; border-radius: 8px;">
-                                                    <div
-                                                        style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">
-                                                        Photos without GPS
-                                                    </div>
-                                                    <div style="font-size: 2rem; font-weight: 700; color: #dc2626;"
-                                                        id="map-no-gps-count">0
-                                                    </div>
-                                                </div>
-                                                <div style="padding: 15px; background: #d1fae5; border-radius: 8px;">
-                                                    <div
-                                                        style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                        Total Plots Mapped
-                                                    </div>
-                                                    <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                        id="map-plots-count">0</div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Plant Health Analysis Dashboard -->
-                                    <div class="card">
-                                        <div class="card-header">
-                                            <h3 class="card-title">🔬 AI Plant Health Analyses</h3>
-                                            <div style="display: flex; gap: 10px;">
-                                                <select id="health-region-filter">
-                                                    <option value="">All Regions</option>
-                                                    <option value="IADA Barat Laut">IADA Barat Laut</option>
-                                                    <option value="MADA">MADA</option>
-                                                </select>
-                                                <select id="health-status-filter">
-                                                    <option value="">All Health Status</option>
-                                                    <option value="Healthy">Healthy</option>
-                                                    <option value="Minor Issues">Minor Issues</option>
-                                                    <option value="Moderate Disease">Moderate Disease</option>
-                                                    <option value="Severe Disease">Severe Disease</option>
-                                                    <option value="Critical">Critical</option>
-                                                </select>
-                                                <select id="health-urgency-filter">
-                                                    <option value="">All Urgency Levels</option>
-                                                    <option value="Low">Low</option>
-                                                    <option value="Medium">Medium</option>
-                                                    <option value="High">High</option>
-                                                    <option value="Critical">Critical</option>
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <!-- Health Analysis Statistics -->
-                                        <div
-                                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                                            <div
-                                                style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
-                                                <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                    Total Analyses</div>
-                                                <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                    id="health-total-count">0</div>
-                                            </div>
-                                            <div
-                                                style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
-                                                <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">
-                                                    Healthy Plants</div>
-                                                <div style="font-size: 2rem; font-weight: 700; color: #065f46;"
-                                                    id="health-healthy-count">0
-                                                </div>
-                                            </div>
-                                            <div
-                                                style="padding: 15px; background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 8px;">
-                                                <div style="font-size: 0.875rem; color: #9a3412; margin-bottom: 5px;">
-                                                    Minor/Moderate Issues
-                                                </div>
-                                                <div style="font-size: 2rem; font-weight: 700; color: #9a3412;"
-                                                    id="health-moderate-count">0
-                                                </div>
-                                            </div>
-                                            <div
-                                                style="padding: 15px; background: linear-gradient(135deg, #fee2e2, #fecaca); border-radius: 8px;">
-                                                <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 5px;">
-                                                    Severe/Critical</div>
-                                                <div style="font-size: 2rem; font-weight: 700; color: #dc2626;"
-                                                    id="health-severe-count">0</div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Analysis List -->
-                                        <div id="health-analyses-list">
-                                            <p class="text-center" style="padding: 20px; color: #999;">Loading
-                                                analyses...</p>
-                                        </div>
-                                    </div>
-
-                                    <!-- Photo Detail Modal -->
-                                    <div id="photo-detail-modal" class="modal">
-                                        <div class="modal-content" style="max-width: 700px;">
-                                            <div class="modal-header">
-                                                <h3 class="modal-title">Photo Details</h3>
-                                                <button class="close-btn"
-                                                    onclick="closePhotoDetailModal()">&times;</button>
-                                            </div>
-                                            <div id="photo-detail-content">
-                                                <!-- Photo details will be loaded here -->
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Health Analysis Detail Modal -->
-                                    <div id="health-analysis-modal" class="modal">
-                                        <div class="modal-content" style="max-width: 900px;">
-                                            <div class="modal-header">
-                                                <h3 class="modal-title">🔬 Plant Health Analysis</h3>
-                                                <button class="close-btn"
-                                                    onclick="closeHealthAnalysisModal()">&times;</button>
-                                            </div>
-                                            <div id="health-analysis-content">
-                                                <!-- Analysis details will be loaded here -->
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Tab Content: Bulk Operations -->
-                        <div id="content-bulk" class="tab-content">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h3 class="card-title">⚡ Bulk Operations</h3>
-                                </div>
-
-                                <div
-                                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-
-                                    <!-- Bulk Import Farmers -->
-                                    <div
-                                        style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                        <h4 style="color: #374151; margin-bottom: 10px;">📥 Import Farmers from Excel
-                                        </h4>
-                                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                            Upload an Excel file with farmer data
-                                        </p>
-                                        <input type="file" id="bulk-farmer-file" accept=".xlsx,.xls,.csv"
-                                            style="display: none;">
-                                        <button class="btn btn-primary"
-                                            onclick="document.getElementById('bulk-farmer-file').click()">
-                                            Choose File
-                                        </button>
-                                        <button class="btn btn-secondary" onclick="downloadFarmerTemplate()"
-                                            style="margin-left: 10px;">
-                                            Download Template
-                                        </button>
-                                        <div id="farmer-import-status" style="margin-top: 10px; display: none;"></div>
-                                    </div>
-
-                                    <!-- Bulk Import Yields -->
-                                    <div
-                                        style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                        <h4 style="color: #374151; margin-bottom: 10px;">📊 Import Yield Data</h4>
-                                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                            Upload CSV with yield data
-                                        </p>
-                                        <input type="file" id="bulk-yield-file" accept=".csv" style="display: none;">
-                                        <button class="btn btn-primary"
-                                            onclick="document.getElementById('bulk-yield-file').click()">
-                                            Choose File
-                                        </button>
-                                        <button class="btn btn-secondary" onclick="downloadYieldTemplate()"
-                                            style="margin-left: 10px;">
-                                            Download Template
-                                        </button>
-                                        <div id="yield-import-status" style="margin-top: 10px; display: none;"></div>
-                                    </div>
-
-                                    <!-- Bulk Photo Upload -->
-                                    <div
-                                        style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
-                                        <h4 style="color: #374151; margin-bottom: 10px;">📸 Bulk Photo Upload</h4>
-                                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
-                                            Upload multiple photos at once
-                                        </p>
-                                        <select id="bulk-photo-plot"
-                                            style="width: 100%; padding: 8px; border-radius: 6px; border: 2px solid #e5e7eb; margin-bottom: 10px;">
-                                            <option value="">Select Plot</option>
-                                        </select>
-                                        <input type="file" id="bulk-photo-files" accept="image/*" multiple
-                                            style="display: none;">
-                                        <button class="btn btn-primary"
-                                            onclick="document.getElementById('bulk-photo-files').click()">
-                                            Choose Photos
-                                        </button>
-                                        <div id="photo-upload-status" style="margin-top: 10px; display: none;"></div>
-                                    </div>
-                                </div>
-
-                                <!-- Import Progress -->
-                                <div id="import-progress-container"
-                                    style="display: none; margin-top: 20px; padding: 20px; background: #f0fdf4; border-radius: 8px; border: 2px solid #10b981;">
-                                    <h4 style="color: #065f46; margin-bottom: 10px;">Import Progress</h4>
-                                    <div style="margin-bottom: 10px;">
-                                        <div
-                                            style="background: #e5e7eb; height: 20px; border-radius: 10px; overflow: hidden;">
-                                            <div id="import-progress-bar"
-                                                style="background: #10b981; height: 100%; width: 0%; transition: width 0.3s;">
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div id="import-progress-text" style="color: #065f46; font-size: 0.875rem;">
-                                        Preparing...
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Bulk Import Yields -->
+                    <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
+                        <h4 style="color: #374151; margin-bottom: 10px;">📊 Import Yield Data</h4>
+                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
+                            Upload CSV with yield data
+                        </p>
+                        <input type="file" id="bulk-yield-file" accept=".csv" style="display: none;">
+                        <button class="btn btn-primary" onclick="document.getElementById('bulk-yield-file').click()">
+                            Choose File
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadYieldTemplate()" style="margin-left: 10px;">
+                            Download Template
+                        </button>
+                        <div id="yield-import-status" style="margin-top: 10px; display: none;"></div>
                     </div>
 
-                    <!-- All existing modals remain the same -->
-                    <!-- Add User Modal -->
-                    <div id="add-user-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Add New User</h3>
-                                <button class="close-btn" onclick="closeAddUserModal()">&times;</button>
-                            </div>
-                            <div id="user-error" class="error-message" style="display:none;"></div>
+                    <!-- Bulk Photo Upload -->
+                    <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border: 2px dashed #d1d5db;">
+                        <h4 style="color: #374151; margin-bottom: 10px;">📸 Bulk Photo Upload</h4>
+                        <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 15px;">
+                            Upload multiple photos at once
+                        </p>
+                        <select id="bulk-photo-plot" style="width: 100%; padding: 8px; border-radius: 6px; border: 2px solid #e5e7eb; margin-bottom: 10px;">
+                            <option value="">Select Plot</option>
+                        </select>
+                        <input type="file" id="bulk-photo-files" accept="image/*" multiple style="display: none;">
+                        <button class="btn btn-primary" onclick="document.getElementById('bulk-photo-files').click()">
+                            Choose Photos
+                        </button>
+                        <div id="photo-upload-status" style="margin-top: 10px; display: none;"></div>
+                    </div>
+                </div>
 
-                            <div class="form-group">
-                                <label>Name</label>
-                                <input type="text" id="new-user-name" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Phone Number</label>
-                                <input type="tel" id="new-user-phone" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Password</label>
-                                <input type="password" id="new-user-password" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Role</label>
-                                <select id="new-user-role" class="form-control" onchange="toggleRegionFields()">
-                                    <option value="farmer">Farmer</option>
-                                    <option value="region_manager">Region Manager</option>
-                                    <option value="admin">Admin</option>
-                                </select>
-                            </div>
-
-                            <div id="region-fields">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="new-user-state" class="form-control" onchange="updateUserRegions()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="new-user-region" class="form-control"
-                                        onchange="updateUserCooperations()">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation</label>
-                                    <select id="new-user-cooperation" class="form-control"
-                                        onchange="updateUserLocations()">
-                                        <option value="">Select Cooperation</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Location</label>
-                                    <select id="new-user-location" class="form-control">
-                                        <option value="">Select Location</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <button class="btn btn-success btn-block" onclick="addUser()">Create User</button>
+                <!-- Import Progress -->
+                <div id="import-progress-container" style="display: none; margin-top: 20px; padding: 20px; background: #f0fdf4; border-radius: 8px; border: 2px solid #10b981;">
+                    <h4 style="color: #065f46; margin-bottom: 10px;">Import Progress</h4>
+                    <div style="margin-bottom: 10px;">
+                        <div style="background: #e5e7eb; height: 20px; border-radius: 10px; overflow: hidden;">
+                            <div id="import-progress-bar" style="background: #10b981; height: 100%; width: 0%; transition: width 0.3s;"></div>
                         </div>
                     </div>
-                    <!-- Add Plot Modal -->
-                    <div id="add-plot-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Add New Plot</h3>
-                                <button class="close-btn" onclick="closeAddPlotModal()">&times;</button>
-                            </div>
-                            <div id="plot-error" class="error-message" style="display:none;"></div>
-
-                            <div class="form-group">
-                                <label>Plot Lot Number</label>
-                                <input type="text" id="new-plot-lot" class="form-control">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Farmer</label>
-                                <select id="new-plot-farmer" class="form-control">
-                                    <option value="">Select Farmer</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>State</label>
-                                <select id="new-plot-state" class="form-control" onchange="updatePlotRegions()">
-                                    <option value="">Select State</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Region</label>
-                                <select id="new-plot-region" class="form-control" onchange="updatePlotLocations()">
-                                    <option value="">Select Region</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Location</label>
-                                <select id="new-plot-location" class="form-control">
-                                    <option value="">Select Location</option>
-                                </select>
-                            </div>
-
-                            <button class="btn btn-success btn-block" onclick="addPlot()">Create Plot</button>
-                        </div>
+                    <div id="import-progress-text" style="color: #065f46; font-size: 0.875rem;">
+                        Preparing...
                     </div>
-                    <!-- Edit User Modal -->
-                    <div id="edit-user-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Edit User</h3>
-                                <button class="close-btn" onclick="closeEditUserModal()">&times;</button>
-                            </div>
-                            <div id="edit-user-error" class="error-message" style="display:none;"></div>
-                            <input type="hidden" id="edit-user-id">
+                </div>
+            </div>
+        </div>
+    </div>
 
-                            <div class="form-group">
-                                <label>Name</label>
-                                <input type="text" id="edit-user-name" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Phone Number</label>
-                                <input type="tel" id="edit-user-phone" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>New Password (leave blank to keep current)</label>
-                                <input type="password" id="edit-user-password" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Role</label>
-                                <select id="edit-user-role" class="form-control"
-                                    onchange="toggleEditUserRegionFields()">
-                                    <option value="farmer">Farmer</option>
-                                    <option value="region_manager">Region Manager</option>
-                                    <option value="admin">Admin</option>
-                                </select>
-                            </div>
+    <!-- All existing modals remain the same -->
+    <!-- Add User Modal -->
+<div id="add-user-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New User</h3>
+            <button class="close-btn" onclick="closeAddUserModal()">&times;</button>
+        </div>
+        <div id="user-error" class="error-message" style="display:none;"></div>
+        
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="new-user-name" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" id="new-user-phone" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="new-user-password" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Role</label>
+            <select id="new-user-role" class="form-control" onchange="toggleRegionFields()">
+                <option value="farmer">Farmer</option>
+                <option value="region_manager">Region Manager</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        
+        <div id="region-fields">
+            <div class="form-group">
+                <label>State</label>
+                <select id="new-user-state" class="form-control" onchange="updateUserRegions()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="new-user-region" class="form-control" onchange="updateUserCooperations()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="new-user-cooperation" class="form-control" onchange="updateUserLocations()">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location</label>
+                <select id="new-user-location" class="form-control">
+                    <option value="">Select Location</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="btn btn-success btn-block" onclick="addUser()">Create User</button>
+    </div>
+</div>
+    <!-- Add Plot Modal -->
+<div id="add-plot-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Plot</h3>
+            <button class="close-btn" onclick="closeAddPlotModal()">&times;</button>
+        </div>
+        <div id="plot-error" class="error-message" style="display:none;"></div>
+        
+        <div class="form-group">
+            <label>Plot Lot Number</label>
+            <input type="text" id="new-plot-lot" class="form-control">
+        </div>
+        
+        <div class="form-group">
+            <label>Farmer</label>
+            <select id="new-plot-farmer" class="form-control">
+                <option value="">Select Farmer</option>
+            </select>
+        </div>
 
-                            <div id="edit-user-region-fields">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="edit-user-state" class="form-control"
-                                        onchange="updateEditUserRegions()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="edit-user-region" class="form-control"
-                                        onchange="updateEditUserCooperations()">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation</label>
-                                    <select id="edit-user-cooperation" class="form-control"
-                                        onchange="updateEditUserLocations()">
-                                        <option value="">Select Cooperation</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Location</label>
-                                    <select id="edit-user-location" class="form-control">
-                                        <option value="">Select Location</option>
-                                    </select>
-                                </div>
-                            </div>
+        <div class="form-group">
+            <label>State</label>
+            <select id="new-plot-state" class="form-control" onchange="updatePlotRegions()">
+                <option value="">Select State</option>
+            </select>
+        </div>
 
-                            <button class="btn btn-success btn-block" onclick="updateUser()">Update User</button>
-                            <button class="btn btn-danger btn-block" onclick="deleteUser()"
-                                style="margin-top: 10px;">Delete
-                                User</button>
-                        </div>
-                    </div>
-                    <!-- Add Plot Modal -->
-                    <div id="add-state-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Add New State</h3>
-                                <span class="close-modal" onclick="closeAddStateModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <div class="form-group">
-                                    <label>State Code</label>
-                                    <input type="text" id="new-state-code" class="form-control" placeholder="e.g., KDH">
-                                </div>
-                                <div class="form-group">
-                                    <label>State Name</label>
-                                    <input type="text" id="new-state-name" class="form-control"
-                                        placeholder="e.g., Kedah">
-                                </div>
-                                <button class="btn btn-success btn-block" onclick="addState()">Add State</button>
-                            </div>
-                        </div>
-                    </div>
+        <div class="form-group">
+            <label>Region</label>
+            <select id="new-plot-region" class="form-control" onchange="updatePlotLocations()">
+                <option value="">Select Region</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Location</label>
+            <select id="new-plot-location" class="form-control">
+                <option value="">Select Location</option>
+            </select>
+        </div>
+        
+        <button class="btn btn-success btn-block" onclick="addPlot()">Create Plot</button>
+    </div>
+</div>
+    <!-- Edit User Modal -->
+<div id="edit-user-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Edit User</h3>
+            <button class="close-btn" onclick="closeEditUserModal()">&times;</button>
+        </div>
+        <div id="edit-user-error" class="error-message" style="display:none;"></div>
+        <input type="hidden" id="edit-user-id">
+        
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="edit-user-name" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" id="edit-user-phone" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>New Password (leave blank to keep current)</label>
+            <input type="password" id="edit-user-password" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Role</label>
+            <select id="edit-user-role" class="form-control" onchange="toggleEditUserRegionFields()">
+                <option value="farmer">Farmer</option>
+                <option value="region_manager">Region Manager</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        
+        <div id="edit-user-region-fields">
+            <div class="form-group">
+                <label>State</label>
+                <select id="edit-user-state" class="form-control" onchange="updateEditUserRegions()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="edit-user-region" class="form-control" onchange="updateEditUserCooperations()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="edit-user-cooperation" class="form-control" onchange="updateEditUserLocations()">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location</label>
+                <select id="edit-user-location" class="form-control">
+                    <option value="">Select Location</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="btn btn-success btn-block" onclick="updateUser()">Update User</button>
+        <button class="btn btn-danger btn-block" onclick="deleteUser()" style="margin-top: 10px;">Delete User</button>
+    </div>
+</div>
+    <!-- Add Plot Modal -->
+<div id="add-state-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New State</h3>
+            <span class="close-modal" onclick="closeAddStateModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>State Code</label>
+                <input type="text" id="new-state-code" class="form-control" placeholder="e.g., KDH">
+            </div>
+            <div class="form-group">
+                <label>State Name</label>
+                <input type="text" id="new-state-name" class="form-control" placeholder="e.g., Kedah">
+            </div>
+            <button class="btn btn-success btn-block" onclick="addState()">Add State</button>
+        </div>
+    </div>
+</div>
 
-                    <div id="edit-state-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Edit State</h3>
-                                <span class="close-modal" onclick="closeEditStateModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" id="edit-state-id">
-                                <div class="form-group">
-                                    <label>State Code</label>
-                                    <input type="text" id="edit-state-code" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>State Name</label>
-                                    <input type="text" id="edit-state-name" class="form-control">
-                                </div>
-                                <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
-                                    <button class="btn btn-danger" onclick="deleteState()">Delete</button>
-                                    <button class="btn btn-success" style="flex: 1;" onclick="updateState()">Save
-                                        Changes</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<div id="edit-state-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit State</h3>
+            <span class="close-modal" onclick="closeEditStateModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-state-id">
+            <div class="form-group">
+                <label>State Code</label>
+                <input type="text" id="edit-state-code" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>State Name</label>
+                <input type="text" id="edit-state-name" class="form-control">
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-danger" onclick="deleteState()">Delete</button>
+                <button class="btn btn-success" style="flex: 1;" onclick="updateState()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                    <div id="add-region-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Add New Region</h3>
-                                <span class="close-modal" onclick="closeAddRegionModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="new-region-state" class="form-control">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region Code</label>
-                                    <input type="text" id="new-region-code" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Region Name</label>
-                                    <input type="text" id="new-region-name" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Authority</label>
-                                    <select id="new-region-authority" class="form-control">
-                                        <option value="MADA">MADA</option>
-                                        <option value="IADA">IADA</option>
-                                        <option value="DOA">DOA</option>
-                                    </select>
-                                </div>
-                                <button class="btn btn-success btn-block" onclick="addRegion()">Add Region</button>
-                            </div>
-                        </div>
-                    </div>
+<div id="add-region-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New Region</h3>
+            <span class="close-modal" onclick="closeAddRegionModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>State</label>
+                <select id="new-region-state" class="form-control">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region Code</label>
+                <input type="text" id="new-region-code" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Region Name</label>
+                <input type="text" id="new-region-name" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Authority</label>
+                <select id="new-region-authority" class="form-control">
+                    <option value="MADA">MADA</option>
+                    <option value="IADA">IADA</option>
+                    <option value="DOA">DOA</option>
+                </select>
+            </div>
+            <button class="btn btn-success btn-block" onclick="addRegion()">Add Region</button>
+        </div>
+    </div>
+</div>
 
-                    <div id="edit-region-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Edit Region</h3>
-                                <span class="close-modal" onclick="closeEditRegionModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" id="edit-region-id">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="edit-region-state" class="form-control">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region Code</label>
-                                    <input type="text" id="edit-region-code" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Region Name</label>
-                                    <input type="text" id="edit-region-name" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Authority</label>
-                                    <select id="edit-region-authority" class="form-control">
-                                        <option value="MADA">MADA</option>
-                                        <option value="IADA">IADA</option>
-                                        <option value="DOA">DOA</option>
-                                    </select>
-                                </div>
-                                <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
-                                    <button class="btn btn-danger" onclick="deleteRegion()">Delete</button>
-                                    <button class="btn btn-success" style="flex: 1;" onclick="updateRegion()">Save
-                                        Changes</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<div id="edit-region-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Region</h3>
+            <span class="close-modal" onclick="closeEditRegionModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-region-id">
+            <div class="form-group">
+                <label>State</label>
+                <select id="edit-region-state" class="form-control">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region Code</label>
+                <input type="text" id="edit-region-code" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Region Name</label>
+                <input type="text" id="edit-region-name" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Authority</label>
+                <select id="edit-region-authority" class="form-control">
+                    <option value="MADA">MADA</option>
+                    <option value="IADA">IADA</option>
+                    <option value="DOA">DOA</option>
+                </select>
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-danger" onclick="deleteRegion()">Delete</button>
+                <button class="btn btn-success" style="flex: 1;" onclick="updateRegion()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                    <div id="add-cooperation-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Add New Cooperation</h3>
-                                <span class="close-modal" onclick="closeAddCooperationModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="new-coop-state" class="form-control" onchange="filterRegionsForCoop()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="new-coop-region" class="form-control">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation Code</label>
-                                    <input type="text" id="new-coop-code" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation Name</label>
-                                    <input type="text" id="new-coop-name" class="form-control">
-                                </div>
-                                <button class="btn btn-success btn-block" onclick="addCooperation()">Add
-                                    Cooperation</button>
-                            </div>
-                        </div>
-                    </div>
+<div id="add-cooperation-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New Cooperation</h3>
+            <span class="close-modal" onclick="closeAddCooperationModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>State</label>
+                <select id="new-coop-state" class="form-control" onchange="filterRegionsForCoop()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="new-coop-region" class="form-control">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation Code</label>
+                <input type="text" id="new-coop-code" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Cooperation Name</label>
+                <input type="text" id="new-coop-name" class="form-control">
+            </div>
+            <button class="btn btn-success btn-block" onclick="addCooperation()">Add Cooperation</button>
+        </div>
+    </div>
+</div>
 
-                    <div id="edit-cooperation-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Edit Cooperation</h3>
-                                <span class="close-modal" onclick="closeEditCooperationModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" id="edit-coop-id">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="edit-coop-state" class="form-control"
-                                        onchange="filterRegionsForEditCoop()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="edit-coop-region" class="form-control">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation Code</label>
-                                    <input type="text" id="edit-coop-code" class="form-control">
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation Name</label>
-                                    <input type="text" id="edit-coop-name" class="form-control">
-                                </div>
-                                <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
-                                    <button class="btn btn-danger" onclick="deleteCooperation()">Delete</button>
-                                    <button class="btn btn-success" style="flex: 1;" onclick="updateCooperation()">Save
-                                        Changes</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<div id="edit-cooperation-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Cooperation</h3>
+            <span class="close-modal" onclick="closeEditCooperationModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-coop-id">
+            <div class="form-group">
+                <label>State</label>
+                <select id="edit-coop-state" class="form-control" onchange="filterRegionsForEditCoop()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="edit-coop-region" class="form-control">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation Code</label>
+                <input type="text" id="edit-coop-code" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Cooperation Name</label>
+                <input type="text" id="edit-coop-name" class="form-control">
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-danger" onclick="deleteCooperation()">Delete</button>
+                <button class="btn btn-success" style="flex: 1;" onclick="updateCooperation()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                    <div id="add-location-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Add New Location</h3>
-                                <span class="close-modal" onclick="closeAddLocationModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="new-loc-state" class="form-control" onchange="filterRegionsForLoc()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="new-loc-region" class="form-control"
-                                        onchange="filterCooperationsForLoc()">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation</label>
-                                    <select id="new-loc-cooperation" class="form-control">
-                                        <option value="">Select Cooperation</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Location Name</label>
-                                    <input type="text" id="new-loc-name" class="form-control">
-                                </div>
-                                <button class="btn btn-success btn-block" onclick="addLocation()">Add Location</button>
-                            </div>
-                        </div>
-                    </div>
+<div id="add-location-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New Location</h3>
+            <span class="close-modal" onclick="closeAddLocationModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>State</label>
+                <select id="new-loc-state" class="form-control" onchange="filterRegionsForLoc()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="new-loc-region" class="form-control" onchange="filterCooperationsForLoc()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="new-loc-cooperation" class="form-control">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location Name</label>
+                <input type="text" id="new-loc-name" class="form-control">
+            </div>
+            <button class="btn btn-success btn-block" onclick="addLocation()">Add Location</button>
+        </div>
+    </div>
+</div>
 
-                    <div id="edit-location-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3>Edit Location</h3>
-                                <span class="close-modal" onclick="closeEditLocationModal()">&times;</span>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" id="edit-loc-id">
-                                <div class="form-group">
-                                    <label>State</label>
-                                    <select id="edit-loc-state" class="form-control"
-                                        onchange="filterRegionsForEditLoc()">
-                                        <option value="">Select State</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Region</label>
-                                    <select id="edit-loc-region" class="form-control"
-                                        onchange="filterCooperationsForEditLoc()">
-                                        <option value="">Select Region</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Cooperation</label>
-                                    <select id="edit-loc-cooperation" class="form-control">
-                                        <option value="">Select Cooperation</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Location Name</label>
-                                    <input type="text" id="edit-loc-name" class="form-control">
-                                </div>
-                                <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
-                                    <button class="btn btn-danger" onclick="deleteLocationItem()">Delete</button>
-                                    <button class="btn btn-success" style="flex: 1;" onclick="updateLocationItem()">Save
-                                        Changes</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="edit-yield-modal" class="modal">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Update Yield</h3>
-                                <button class="close-btn" onclick="closeEditYieldModal()">&times;</button>
-                            </div>
-                            <div class="form-group">
-                                <label>Plot: <strong id="edit-plot-lot"></strong></label>
-                            </div>
-                            <div class="form-group">
-                                <label>Year</label>
-                                <input type="number" id="edit-year" class="form-control" readonly>
-                            </div>
-                            <div class="form-group">
-                                <label>Season</label>
-                                <input type="text" id="edit-season" class="form-control" readonly>
-                            </div>
-                            <div class="form-group">
-                                <label>Yield (kg)</label>
-                                <input type="number" step="0.01" id="edit-yield-kg" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Notes (Optional)</label>
-                                <textarea id="edit-notes" class="form-control" rows="3"></textarea>
-                            </div>
-                            <button class="btn btn-success btn-block" onclick="saveYield()">Save Yield</button>
-                        </div>
-                    </div>
+<div id="edit-location-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Location</h3>
+            <span class="close-modal" onclick="closeEditLocationModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-loc-id">
+            <div class="form-group">
+                <label>State</label>
+                <select id="edit-loc-state" class="form-control" onchange="filterRegionsForEditLoc()">
+                    <option value="">Select State</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="edit-loc-region" class="form-control" onchange="filterCooperationsForEditLoc()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="edit-loc-cooperation" class="form-control">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location Name</label>
+                <input type="text" id="edit-loc-name" class="form-control">
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-danger" onclick="deleteLocationItem()">Delete</button>
+                <button class="btn btn-success" style="flex: 1;" onclick="updateLocationItem()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="edit-yield-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Update Yield</h3>
+            <button class="close-btn" onclick="closeEditYieldModal()">&times;</button>
+        </div>
+        <div class="form-group">
+            <label>Plot: <strong id="edit-plot-lot"></strong></label>
+        </div>
+        <div class="form-group">
+            <label>Year</label>
+            <input type="number" id="edit-year" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+            <label>Season</label>
+            <input type="text" id="edit-season" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+            <label>Yield (kg)</label>
+            <input type="number" step="0.01" id="edit-yield-kg" class="form-control">
+        </div>
+        <div class="form-group">
+            <label>Notes (Optional)</label>
+            <textarea id="edit-notes" class="form-control" rows="3"></textarea>
+        </div>
+        <button class="btn btn-success btn-block" onclick="saveYield()">Save Yield</button>
+    </div>
+</div>
 
-                    <div id="photo-detail-modal" class="modal">
-                        <div class="modal-content" style="max-width: 800px; width: 90%;">
-                            <div class="modal-header">
-                                <h3 class="modal-title">Plot Photos</h3>
-                                <button class="close-btn" onclick="closePhotoDetailModal()">&times;</button>
-                            </div>
+<div id="photo-detail-modal" class="modal">
+    <div class="modal-content" style="max-width: 800px; width: 90%;">
+        <div class="modal-header">
+            <h3 class="modal-title">Plot Photos</h3>
+            <button class="close-btn" onclick="closePhotoDetailModal()">&times;</button>
+        </div>
+        
+        <div id="photo-detail-content" style="max-height: 70vh; overflow-y: auto;">
+            </div>
+        
+        <div class="modal-actions" style="margin-top: 20px; text-align: right;">
+            <button class="btn btn-secondary" onclick="closePhotoDetailModal()">Close</button>
+        </div>
+    </div>
+</div>
 
-                            <div id="photo-detail-content" style="max-height: 70vh; overflow-y: auto;">
-                            </div>
+<div id="photo-popup-modal" class="modal">
+    <div class="modal-content" style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent; box-shadow: none;">
+        <div style="position: relative;">
+            <button class="close-btn" onclick="closePhotoPopup()" style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 10;">&times;</button>
+            <img id="photo-popup-img" src="" alt="Photo" style="max-width: 90vw; max-height: 80vh; border-radius: 8px; display: block; margin: 0 auto;">
+            <div id="photo-popup-info" style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
+                <!-- Photo info will be inserted here -->
+            </div>
+        </div>
+    </div>
+</div>
 
-                            <div class="modal-actions" style="margin-top: 20px; text-align: right;">
-                                <button class="btn btn-secondary" onclick="closePhotoDetailModal()">Close</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="photo-popup-modal" class="modal">
-                        <div class="modal-content"
-                            style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent; box-shadow: none;">
-                            <div style="position: relative;">
-                                <button class="close-btn" onclick="closePhotoPopup()"
-                                    style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 10;">&times;</button>
-                                <img id="photo-popup-img" src="" alt="Photo"
-                                    style="max-width: 90vw; max-height: 80vh; border-radius: 8px; display: block; margin: 0 auto;">
-                                <div id="photo-popup-info"
-                                    style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
-                                    <!-- Photo info will be inserted here -->
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<script src="js/ui-utilities.js"></script>
+<script src="js/admin.js"></script>
+<script>
 
-                    <script src="js/ui-utilities.js"></script>
-                    <script src="js/admin.js"></script>
-                    <script>
-
-                        // Example: Enhanced form submission with loading
-                        async function submitFormWithLoading(formData) {
-                            const submitBtn = document.querySelector('#submit-btn');
-
-                            try {
-                                UI.loading.button(submitBtn, true);
-
-                                const result = await apiCallWithUI('/api/endpoint.php', {
-                                    method: 'POST',
-                                    body: JSON.stringify(formData)
-                                });
-
-                                UI.message.success('Success', 'Operation completed successfully');
-
-                            } catch (error) {
-                                // Error already handled by apiCallWithUI
-                                console.error(error);
-                            } finally {
-                                UI.loading.button(submitBtn, false);
-                            }
-                        }
-
-                        // Example: Form validation
-                        function validateUserForm() {
-                            const formData = {
-                                name: document.getElementById('user-name').value,
-                                phone: document.getElementById('user-phone').value,
-                                password: document.getElementById('user-password').value
-                            };
-
-                            const errors = Validator.validateForm(formData, {
-                                name: [v => Validator.required(v, 'Name')],
-                                phone: [
-                                    v => Validator.required(v, 'Phone'),
-                                    v => Validator.phone(v)
-                                ],
-                                password: [
-                                    v => Validator.required(v, 'Password'),
-                                    v => Validator.password(v)
-                                ]
-                            });
-
-                            if (Validator.showErrors(errors)) {
-                                return false;
-                            }
-
-                            return true;
-                        }
-                    </script>
-                    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-                    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-                    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-                    <!-- PWA Init -->
-                    <script src="/pwa-init.js"></script>
+        // Example: Enhanced form submission with loading
+        async function submitFormWithLoading(formData) {
+            const submitBtn = document.querySelector('#submit-btn');
+            
+            try {
+                UI.loading.button(submitBtn, true);
+                
+                const result = await apiCallWithUI('/api/endpoint.php', {
+                    method: 'POST',
+                    body: JSON.stringify(formData)
+                });
+                
+                UI.message.success('Success', 'Operation completed successfully');
+                
+            } catch (error) {
+                // Error already handled by apiCallWithUI
+                console.error(error);
+            } finally {
+                UI.loading.button(submitBtn, false);
+            }
+        }
+        
+        // Example: Form validation
+        function validateUserForm() {
+            const formData = {
+                name: document.getElementById('user-name').value,
+                phone: document.getElementById('user-phone').value,
+                password: document.getElementById('user-password').value
+            };
+            
+            const errors = Validator.validateForm(formData, {
+                name: [v => Validator.required(v, 'Name')],
+                phone: [
+                    v => Validator.required(v, 'Phone'),
+                    v => Validator.phone(v)
+                ],
+                password: [
+                    v => Validator.required(v, 'Password'),
+                    v => Validator.password(v)
+                ]
+            });
+            
+            if (Validator.showErrors(errors)) {
+                return false;
+            }
+            
+            return true;
+        }
+    </script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- PWA Init -->
+<script src="/pwa-init.js"></script>
 </body>
-
 </html>

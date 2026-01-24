@@ -109,7 +109,7 @@ try {
                 'user_name' => $log['user_name'] ?? 'Unknown',
                 'user_role' => $log['user_role'] ?? 'unknown',
                 'activity_type' => $log['activity_type'] ?? 'UNKNOWN',
-                'description' => $log['description'] ?? '',
+                'description' => $log['activity_description'] ?? $log['description'] ?? '',
                 'ip_address' => $log['ip_address'] ?? 'N/A',
                 'new_values' => $extraData,
                 'entity_type' => 'DB',
