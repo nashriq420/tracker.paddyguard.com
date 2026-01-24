@@ -4,7 +4,7 @@ import { TrendingUp, TrendingDown, Download, Filter, Calendar, MapPin, Users, Aw
 // Recharts components
 const { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = window.Recharts || {};
 
-const API_BASE = 'http://localhost/api';
+const API_BASE = 'http://tracker.paddyguard.com.test/api';
 
 const AdvancedAnalytics = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -119,7 +119,7 @@ const AdvancedAnalytics = () => {
     // Simple toast notification
     const toast = document.createElement('div');
     toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${type === 'success' ? 'bg-green-500' :
-        type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+      type === 'error' ? 'bg-red-500' : 'bg-blue-500'
       } text-white font-medium transition-opacity duration-300`;
     toast.textContent = message;
     document.body.appendChild(toast);
@@ -643,8 +643,8 @@ const AdvancedAnalytics = () => {
               <button
                 onClick={() => setAutoRefresh(!autoRefresh)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition font-medium ${autoRefresh
-                    ? 'bg-white text-green-600 hover:bg-green-50'
-                    : 'bg-green-800 text-white hover:bg-green-900'
+                  ? 'bg-white text-green-600 hover:bg-green-50'
+                  : 'bg-green-800 text-white hover:bg-green-900'
                   }`}
               >
                 {autoRefresh ? '⏸' : '▶'} Auto-refresh
@@ -743,8 +743,8 @@ const AdvancedAnalytics = () => {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition font-medium ${activeTab === tab.id
-                      ? 'border-green-500 text-green-600'
-                      : 'border-transparent text-gray-600 hover:text-gray-900'
+                    ? 'border-green-500 text-green-600'
+                    : 'border-transparent text-gray-600 hover:text-gray-900'
                     }`}
                 >
                   <Icon size={18} />
@@ -1056,9 +1056,9 @@ const AdvancedAnalytics = () => {
                   >
                     {/* Rank Badge */}
                     <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${performer.rank === 1 ? 'bg-yellow-100 text-yellow-700' :
-                        performer.rank === 2 ? 'bg-gray-100 text-gray-700' :
-                          performer.rank === 3 ? 'bg-orange-100 text-orange-700' :
-                            'bg-blue-100 text-blue-700'
+                      performer.rank === 2 ? 'bg-gray-100 text-gray-700' :
+                        performer.rank === 3 ? 'bg-orange-100 text-orange-700' :
+                          'bg-blue-100 text-blue-700'
                       }`}>
                       {performer.rank === 1 ? '🥇' : performer.rank === 2 ? '🥈' : performer.rank === 3 ? '🥉' : performer.rank}
                     </div>

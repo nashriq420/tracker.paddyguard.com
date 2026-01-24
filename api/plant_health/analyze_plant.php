@@ -1,13 +1,19 @@
 <?php
-ini_set('display_errors', 0);
+ini_set('display_errors', 1);
 ini_set('memory_limit', '256M');
-error_reporting(0);
+error_reporting(E_ALL);
 
-if (ob_get_level())
-    ob_end_clean();
+// Log everything for debugging
+error_log("=== PLANT HEALTH ANALYSIS REQUEST ===");
+error_log("REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD']);
+error_log("POST data: " . print_r($_POST, true));
+error_log("FILES data: " . print_r($_FILES, true));
+error_log("HEADERS: " . print_r(getallheaders(), true));
+
+if (ob_get_level()) ob_end_clean();
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -23,22 +29,20 @@ define('GEMINI_API_KEY', 'AIzaSyCtyzVaZwxG22zZka9oU3JkYH2ONTVavO0');
 require_once '../auth/connection.php';
 
 // Function to analyze plant with Gemini AI
-function analyzeWithGemini($imagePath)
-{
+function analyzeWithGemini($imagePath) {
     $apiKey = GEMINI_API_KEY;
-
+    
     if ($apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
         throw new Exception("Gemini API key not configured");
     }
-
+    
     // Read and encode image
     $imageData = file_get_contents($imagePath);
     $base64Image = base64_encode($imageData);
-
-    // Gemini API endpoint - Using stable 1.5 Flash model
-    $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=" . $apiKey;
-
-    // Prepare the prompt for rice/paddy plant health analysis
+    
+    // Gemini API endpoint
+    $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . $apiKey;
+    
     $prompt = "You are an expert agricultural AI specializing in rice/paddy plant health diagnostics. 
 
 Analyze this image of a rice plant and provide:
@@ -51,7 +55,7 @@ Analyze this image of a rice plant and provide:
 6. **Preventive Measures**: How to prevent this in the future
 
 Be specific, practical, and use simple language that farmers can understand.";
-
+    
     $payload = [
         'contents' => [
             [
@@ -73,52 +77,45 @@ Be specific, practical, and use simple language that farmers can understand.";
             'maxOutputTokens' => 2048
         ]
     ];
-
-    // Make API call with timeout and error handling
+    
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Content-Type: application/json'
-    ]);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30); // 30 second timeout
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-
+    
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
     curl_close($ch);
-
+    
     if ($curlError) {
         throw new Exception("Network error: " . $curlError);
     }
-
+    
     if ($httpCode !== 200) {
         throw new Exception("Gemini API error (HTTP $httpCode): " . substr($response, 0, 200));
     }
-
+    
     $result = json_decode($response, true);
-
+    
     if (!isset($result['candidates'][0]['content']['parts'][0]['text'])) {
         throw new Exception("Invalid response from Gemini AI");
     }
-
+    
     $analysisText = $result['candidates'][0]['content']['parts'][0]['text'];
-
-    // Parse the response to extract key information
     return parseGeminiResponse($analysisText);
 }
 
-function parseGeminiResponse($text)
-{
+function parseGeminiResponse($text) {
     $analysis = [
         'full_text' => $text,
         'health_status' => 'Unknown',
         'urgency_level' => 'Medium'
     ];
-
-    // Try to extract health status
+    
     if (preg_match('/Health Status[:\s]*([^\n]+)/i', $text, $matches)) {
         $status = trim($matches[1]);
         if (stripos($status, 'healthy') !== false) {
@@ -135,8 +132,7 @@ function parseGeminiResponse($text)
             $analysis['urgency_level'] = 'Medium';
         }
     }
-
-    // Try to extract urgency level
+    
     if (preg_match('/Urgency Level[:\s]*([^\n]+)/i', $text, $matches)) {
         $urgency = trim($matches[1]);
         if (stripos($urgency, 'critical') !== false) {
@@ -149,16 +145,21 @@ function parseGeminiResponse($text)
             $analysis['urgency_level'] = 'Low';
         }
     }
-
+    
     return $analysis;
 }
 
 // ============ MAIN EXECUTION ============
 
 try {
-    // ✅ STEP 1: Verify authentication token FIRST
+    // ✅ STEP 1: Check PHP upload settings
+    error_log("PHP upload_max_filesize: " . ini_get('upload_max_filesize'));
+    error_log("PHP post_max_size: " . ini_get('post_max_size'));
+    error_log("PHP max_file_uploads: " . ini_get('max_file_uploads'));
+    
+    // ✅ STEP 2: Verify authentication token
     $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-
+    
     if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
         throw new Exception("No token provided");
     }
@@ -169,29 +170,62 @@ try {
     if (!$decoded || !isset($decoded['user_id'])) {
         throw new Exception("Invalid token");
     }
-
-    // ✅ Get user_id from token
+    
     $user_id = $decoded['user_id'];
+    error_log("Authenticated User ID: " . $user_id);
 
-    // Debug log
-    error_log("Plant Health Analysis - User ID: " . $user_id);
-
-    // ✅ STEP 2: Validate input
-    if (!isset($_FILES['photo'])) {
-        throw new Exception("No photo uploaded");
+    // ✅ STEP 3: Check if $_FILES is empty
+    if (empty($_FILES)) {
+        throw new Exception("No files received by server. Check PHP upload settings or file size limit.");
     }
-
+    
+    // ✅ STEP 4: Validate input with detailed error messages
+    if (!isset($_FILES['photo'])) {
+        $available = array_keys($_FILES);
+        throw new Exception("No 'photo' field found. Available fields: " . implode(', ', $available));
+    }
+    
     if (!isset($_POST['plot_id'])) {
-        throw new Exception("No plot_id provided");
+        $available = array_keys($_POST);
+        throw new Exception("No 'plot_id' field found. Available POST fields: " . implode(', ', $available));
     }
 
     $plot_id = intval($_POST['plot_id']);
     $file = $_FILES['photo'];
+    
+    error_log("Plot ID: " . $plot_id);
+    error_log("File details: " . print_r($file, true));
+    
+    // ✅ Check file upload errors
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        $errorMessages = [
+            UPLOAD_ERR_INI_SIZE => 'File exceeds upload_max_filesize (' . ini_get('upload_max_filesize') . ')',
+            UPLOAD_ERR_FORM_SIZE => 'File exceeds MAX_FILE_SIZE in form',
+            UPLOAD_ERR_PARTIAL => 'File was only partially uploaded',
+            UPLOAD_ERR_NO_FILE => 'No file was uploaded',
+            UPLOAD_ERR_NO_TMP_DIR => 'Missing temporary folder',
+            UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk',
+            UPLOAD_ERR_EXTENSION => 'Upload stopped by extension'
+        ];
+        throw new Exception($errorMessages[$file['error']] ?? "Upload error code: " . $file['error']);
+    }
 
-    // Debug log
-    error_log("Plant Health Analysis - Plot ID: " . $plot_id);
+    $allowed = ['jpg', 'jpeg', 'png'];
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    
+    if (!in_array($ext, $allowed)) {
+        throw new Exception("Invalid file type '$ext'. Only JPG and PNG allowed.");
+    }
 
-    // ✅ Rate limiting - prevent quota exhaustion
+    if ($file['size'] > 5 * 1024 * 1024) {
+        throw new Exception("File too large (" . round($file['size']/1024/1024, 2) . "MB). Maximum 5MB.");
+    }
+    
+    if ($file['size'] === 0) {
+        throw new Exception("File is empty (0 bytes)");
+    }
+
+    // ✅ Rate limiting
     $rateLimitStmt = $conn->prepare("
         SELECT COUNT(*) as count 
         FROM plant_health_analyses 
@@ -200,27 +234,12 @@ try {
     ");
     $rateLimitStmt->execute([$user_id]);
     $rateCheck = $rateLimitStmt->fetch(PDO::FETCH_ASSOC);
-
+    
     if ($rateCheck && $rateCheck['count'] >= 3) {
         throw new Exception("Please wait a moment before analyzing another plant. Limit: 3 analyses per minute.");
     }
 
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        throw new Exception("File upload error code: " . $file['error']);
-    }
-
-    $allowed = ['jpg', 'jpeg', 'png'];
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-
-    if (!in_array($ext, $allowed)) {
-        throw new Exception("Invalid file type. Only JPG and PNG allowed.");
-    }
-
-    if ($file['size'] > 5 * 1024 * 1024) {
-        throw new Exception("File too large. Maximum 5MB.");
-    }
-
-    // ✅ STEP 3: Save file
+    // ✅ Save file
     $upload_dir = __DIR__ . '/../../uploads/health/';
     if (!file_exists($upload_dir)) {
         if (!mkdir($upload_dir, 0755, true)) {
@@ -232,33 +251,27 @@ try {
     $filepath = $upload_dir . $new_filename;
 
     if (!move_uploaded_file($file['tmp_name'], $filepath)) {
-        throw new Exception("Failed to save file to server");
+        throw new Exception("Failed to save file. Check directory permissions.");
     }
 
     $db_filepath = 'uploads/health/' . $new_filename;
+    error_log("File saved: " . $db_filepath);
 
-    error_log("Plant Health Analysis - File saved: " . $db_filepath);
-
-    // ✅ STEP 4: Call Gemini AI for analysis
+    // ✅ Call Gemini AI
     try {
         $aiResult = analyzeWithGemini($filepath);
-
         $status = $aiResult['health_status'];
         $analysis_text = $aiResult['full_text'];
         $urgency = $aiResult['urgency_level'];
-
-        error_log("Plant Health Analysis - AI Success: " . $status);
-
+        error_log("AI Analysis Success: " . $status);
     } catch (Exception $aiError) {
-        // If AI fails, save as pending review
         error_log("Gemini AI Error: " . $aiError->getMessage());
-
         $status = "Pending Review";
         $analysis_text = "AI analysis temporarily unavailable: " . $aiError->getMessage() . "\n\nImage has been saved for manual review.";
         $urgency = "Medium";
     }
 
-    // ✅ STEP 5: Create table if not exists
+    // ✅ Create table if not exists
     $conn->exec("CREATE TABLE IF NOT EXISTS plant_health_analyses (
         id INT AUTO_INCREMENT PRIMARY KEY,
         plot_id INT NOT NULL,
@@ -272,29 +285,28 @@ try {
         INDEX idx_farmer (farmer_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    // ✅ STEP 6: Insert into database
+    // ✅ Insert into database
     $stmt = $conn->prepare("INSERT INTO plant_health_analyses 
         (plot_id, farmer_id, image_path, health_status, analysis_result, urgency_level) 
         VALUES (?, ?, ?, ?, ?, ?)");
-
+    
     $insertResult = $stmt->execute([
-        $plot_id,
-        $user_id,
-        $db_filepath,
-        $status,
-        $analysis_text,
+        $plot_id, 
+        $user_id, 
+        $db_filepath, 
+        $status, 
+        $analysis_text, 
         $urgency
     ]);
-
+    
     if (!$insertResult) {
         throw new Exception("Failed to save analysis to database");
     }
-
+    
     $analysis_id = $conn->lastInsertId();
+    error_log("Saved to DB with ID: " . $analysis_id);
 
-    error_log("Plant Health Analysis - Saved to DB with ID: " . $analysis_id);
-
-    // ✅ STEP 7: Log activity
+    // ✅ Log activity
     try {
         $conn->exec("CREATE TABLE IF NOT EXISTS activity_logs (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -306,11 +318,11 @@ try {
             INDEX idx_user (user_id),
             INDEX idx_plot (plot_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
+        
         $logStmt = $conn->prepare("INSERT INTO activity_logs 
             (user_id, plot_id, activity_type, description) 
             VALUES (?, ?, ?, ?)");
-
+        
         $logStmt->execute([
             $user_id,
             $plot_id,
@@ -319,10 +331,9 @@ try {
         ]);
     } catch (Exception $e) {
         error_log("Activity log failed: " . $e->getMessage());
-        // Don't fail the request if logging fails
     }
 
-    // ✅ STEP 8: Return success response
+    // ✅ Return success
     echo json_encode([
         "success" => true,
         "analysis_id" => $analysis_id,
@@ -334,13 +345,19 @@ try {
     ]);
 
 } catch (Exception $e) {
-    error_log("Plant Health Analysis ERROR: " . $e->getMessage());
+    error_log("ERROR: " . $e->getMessage());
     error_log("Stack trace: " . $e->getTraceAsString());
-
+    
     http_response_code(400);
     echo json_encode([
-        "success" => false,
-        "error" => $e->getMessage()
+        "success" => false, 
+        "error" => $e->getMessage(),
+        "debug" => [
+            "files_received" => !empty($_FILES),
+            "post_received" => !empty($_POST),
+            "photo_field_exists" => isset($_FILES['photo']),
+            "plot_id_exists" => isset($_POST['plot_id'])
+        ]
     ]);
 }
 ?>

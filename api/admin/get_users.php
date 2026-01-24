@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -19,9 +19,15 @@ try {
 
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
+if (!$authHeader && function_exists('getallheaders')) {
+    $headers = getallheaders();
+    $authHeader = $headers['Authorization'] ?? null;
+}
+
 if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
     http_response_code(401);
-    die(json_encode(["error" => "No token provided"]));
+    $debug = function_exists('getallheaders') ? json_encode(getallheaders()) : 'getallheaders not available';
+    die(json_encode(["error" => "No token provided", "debug_headers" => $debug, "server_auth" => $_SERVER['HTTP_AUTHORIZATION'] ?? 'null']));
 }
 
 $token = $matches[1];

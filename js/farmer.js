@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost/api';
+const API_BASE = 'http://tracker.paddyguard.com.test/api';
 let currentUser = null;
 let myPlots = [];
 let myPhotos = [];
@@ -9,15 +9,15 @@ let isOnline = navigator.onLine;
 function checkAuth() {
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    
+
     if (!token || user.role !== 'farmer') {
         window.location.href = 'index.html';
         return;
     }
-    
+
     currentUser = user;
     document.getElementById('user-name').textContent = user.name;
-    
+
     // Load user's full location details
     loadUserLocation();
 }
@@ -26,7 +26,7 @@ function checkAuth() {
 async function loadUserLocation() {
     try {
         const data = await apiCall('/admin/get_current_user.php');
-        
+
         if (data.success && data.user && data.user.full_location) {
             document.getElementById('user-location').textContent = data.user.full_location;
         } else {
@@ -49,10 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setupOfflineSync();
     showPendingUploads();
     setupHealthAnalysis();
-    
+
     // Year filter listener
     document.getElementById('year-filter').addEventListener('change', renderPlots);
-    
+
     // Listen for online/offline events
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -85,16 +85,16 @@ async function apiCall(endpoint, options = {}) {
         ...options.headers,
         'Authorization': `Bearer ${token}`
     };
-    
+
     // Don't set Content-Type for FormData (multipart)
     if (!(options.body instanceof FormData)) {
         options.headers['Content-Type'] = 'application/json';
     }
-    
+
     try {
         const response = await fetch(`${API_BASE}${endpoint}`, options);
         const data = await response.json();
-        
+
         // Cache successful responses
         if (data.success && endpoint.includes('get_')) {
             localStorage.setItem(`cache_${endpoint}`, JSON.stringify({
@@ -102,11 +102,11 @@ async function apiCall(endpoint, options = {}) {
                 timestamp: Date.now()
             }));
         }
-        
+
         return data;
     } catch (error) {
         console.error('API call failed:', error);
-        
+
         // Try to get from cache if offline
         if (!navigator.onLine) {
             const cached = localStorage.getItem(`cache_${endpoint}`);
@@ -117,7 +117,7 @@ async function apiCall(endpoint, options = {}) {
                 return data;
             }
         }
-        
+
         throw error;
     }
 }
@@ -130,20 +130,20 @@ async function loadUserProfile() {
                 'Authorization': `Bearer ${localStorage.getItem('token')}`
             }
         });
-        
+
         const data = await response.json();
-        
+
         if (data.success && data.user) {
             // Update the global currentUser object
             currentUser = { ...currentUser, ...data.user };
-            
+
             // Update the display
             document.getElementById('user-name').textContent = currentUser.name;
-            
+
             // Construct location string
             const region = currentUser.region || currentUser.region_name || '';
             const location = currentUser.location || currentUser.location_name || '';
-            
+
             const locationEl = document.getElementById('user-location');
             if (region && location) {
                 locationEl.textContent = `${region} - ${location}`;
@@ -152,7 +152,7 @@ async function loadUserProfile() {
             } else {
                 locationEl.textContent = 'Location info not available';
             }
-            
+
             // Update localStorage to keep it fresh
             localStorage.setItem('user', JSON.stringify(currentUser));
         }
@@ -165,7 +165,7 @@ async function loadUserProfile() {
 async function loadPlots() {
     try {
         const data = await apiCall('/plots/get_plots.php');
-        
+
         if (data.success) {
             myPlots = data.plots;
             updateStats();
@@ -183,7 +183,7 @@ async function loadPlots() {
 async function loadPhotos() {
     try {
         const data = await apiCall('/photos/get_photos.php');
-        
+
         if (data.success) {
             myPhotos = data.photos;
             updateStats();
@@ -198,7 +198,7 @@ async function loadPhotos() {
 async function loadActivityLogs() {
     try {
         const data = await apiCall('/logs/get_farmer_logs.php');
-        
+
         if (data.success) {
             activityLogs = data.logs;
             renderActivityLogs();
@@ -211,21 +211,21 @@ async function loadActivityLogs() {
 // Update Statistics
 function updateStats() {
     const year = document.getElementById('year-filter').value;
-    
+
     document.getElementById('stat-plots').textContent = myPlots.length;
-    
+
     let season1Complete = 0;
     let season2Complete = 0;
-    
+
     myPlots.forEach(plot => {
         if (plot[`season1_${year}`]) season1Complete++;
         if (plot[`season2_${year}`]) season2Complete++;
     });
-    
+
     document.getElementById('stat-season1').textContent = season1Complete;
     document.getElementById('stat-season2').textContent = season2Complete;
     document.getElementById('stat-photos').textContent = myPhotos.length;
-    
+
     // Show pending uploads count
     const pendingCount = getPendingUploadsCount();
     if (pendingCount > 0) {
@@ -237,26 +237,26 @@ function updateStats() {
 function renderPlots() {
     const tbody = document.getElementById('plots-table-body');
     const year = document.getElementById('year-filter').value;
-    
+
     if (myPlots.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-center">No plots assigned yet</td></tr>';
         return;
     }
-    
+
     tbody.innerHTML = myPlots.map(plot => {
         const s1 = plot[`season1_${year}`];
         const s2 = plot[`season2_${year}`];
         let change = '-';
-        
+
         if (s1 && s2) {
             const diff = s2 - s1;
             const percent = ((diff / s1) * 100).toFixed(1);
             const badge = diff > 0 ? 'success' : 'warning';
             change = `<span class="badge badge-${badge}">${percent > 0 ? '+' : ''}${percent}%</span>`;
         }
-        
+
         const plotPhotos = myPhotos.filter(p => p.plot_id === plot.id).length;
-        
+
         return `
             <tr>
                 <td><strong>${plot.plot_lot}</strong></td>
@@ -282,43 +282,43 @@ let currentEditPlotId = null;
 let currentEditYear = null;
 let currentEditSeason = null;
 
-window.editYield = function(plotId, year, season, currentKg) {
+window.editYield = function (plotId, year, season, currentKg) {
     const plot = myPlots.find(p => p.id === plotId);
-    
+
     if (!plot) {
         alert('Plot not found');
         return;
     }
-    
+
     currentEditPlotId = plotId;
     currentEditYear = year;
     currentEditSeason = season;
-    
+
     document.getElementById('edit-plot-lot').textContent = plot.plot_lot;
     document.getElementById('edit-year').value = year;
     document.getElementById('edit-season').value = `Season ${season}`;
     document.getElementById('edit-yield-kg').value = currentKg || '';
     document.getElementById('edit-notes').value = '';
-    
+
     document.getElementById('edit-yield-modal').classList.add('active');
 }
 
-window.closeEditYieldModal = function() {
+window.closeEditYieldModal = function () {
     document.getElementById('edit-yield-modal').classList.remove('active');
     currentEditPlotId = null;
     currentEditYear = null;
     currentEditSeason = null;
 }
 
-window.saveYield = async function() {
+window.saveYield = async function () {
     const yield_kg = document.getElementById('edit-yield-kg').value;
     const notes = document.getElementById('edit-notes').value;
-    
+
     if (!yield_kg) {
         alert('Please enter yield value');
         return;
     }
-    
+
     try {
         const data = await apiCall('/plots/update_yield.php', {
             method: 'POST',
@@ -330,7 +330,7 @@ window.saveYield = async function() {
                 notes
             })
         });
-        
+
         if (data.success) {
             closeEditYieldModal();
             loadPlots();
@@ -344,18 +344,18 @@ window.saveYield = async function() {
     }
 }
 // View Plot Photos
-window.viewPlotPhotos = function(plotId) {
+window.viewPlotPhotos = function (plotId) {
     const plot = myPlots.find(p => p.id === plotId);
     const plotPhotos = myPhotos.filter(p => p.plot_id === plotId);
-    
+
     if (!plot) {
         alert('Plot not found');
         return;
     }
-    
+
     const modal = document.getElementById('plot-photos-modal');
     const content = document.getElementById('plot-photos-content');
-    
+
     if (plotPhotos.length === 0) {
         content.innerHTML = `
             <div style="text-align: center; padding: 40px; color: #999;">
@@ -369,53 +369,53 @@ window.viewPlotPhotos = function(plotId) {
             <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot}</h3>
             <div class="photo-grid">
                 ${plotPhotos.map(photo => {
-                    const date = new Date(photo.uploaded_at).toLocaleDateString();
-                    const time = new Date(photo.uploaded_at).toLocaleTimeString();
-                    const lat = parseFloat(photo.latitude);
-                    const lng = parseFloat(photo.longitude);
-                    const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-                    
-                    return `
+            const date = new Date(photo.uploaded_at).toLocaleDateString();
+            const time = new Date(photo.uploaded_at).toLocaleTimeString();
+            const lat = parseFloat(photo.latitude);
+            const lng = parseFloat(photo.longitude);
+            const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+
+            return `
                         <div class="photo-item">
                             <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
-                                ${hasGPS ? 
-                                    `<span style="color: #3b82f6; font-size: 0.85rem;">ðŸ" ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` : 
-                                    '<span style="color: #9ca3af; font-size: 0.85rem;">ðŸ" No GPS data</span>'}
+                                ${hasGPS ?
+                    `<span style="color: #3b82f6; font-size: 0.85rem;">ðŸ" ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
+                    '<span style="color: #9ca3af; font-size: 0.85rem;">ðŸ" No GPS data</span>'}
                             </div>
                         </div>
                     `;
-                }).join('')}
+        }).join('')}
             </div>
         `;
     }
-    
+
     modal.classList.add('active');
 }
 
-window.closePlotPhotosModal = function() {
+window.closePlotPhotosModal = function () {
     document.getElementById('plot-photos-modal').classList.remove('active');
 }
 
 // View Plot Details with Photos
-window.viewPlotDetails = function(plotId) {
+window.viewPlotDetails = function (plotId) {
     console.log('Looking for plot ID:', plotId);
     console.log('Available plots:', myPlots);
-    
+
     const plot = myPlots.find(p => parseInt(p.id) === parseInt(plotId));
     const plotPhotos = myPhotos.filter(p => parseInt(p.plot_id) === parseInt(plotId));
     const year = document.getElementById('year-filter').value;
-    
+
     if (!plot) {
         console.error('Plot not found. ID:', plotId, 'Available IDs:', myPlots.map(p => p.id));
         alert('Plot not found. Please refresh the page and try again.');
         return;
     }
-    
+
     const s1 = plot[`season1_${year}`];
     const s2 = plot[`season2_${year}`];
-    
+
     let changeHtml = '-';
     if (s1 && s2) {
         const diff = s2 - s1;
@@ -424,10 +424,10 @@ window.viewPlotDetails = function(plotId) {
         const arrow = diff > 0 ? '↗' : '↘';
         changeHtml = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
     }
-    
+
     const modal = document.getElementById('plot-photos-modal');
     const content = document.getElementById('plot-photos-content');
-    
+
     content.innerHTML = `
         <div style="margin-bottom: 30px;">
             <h3 style="color: #10b981; margin-bottom: 20px;">${plot.plot_lot}</h3>
@@ -457,51 +457,51 @@ window.viewPlotDetails = function(plotId) {
         </div>
         
         <h4 style="color: #374151; margin-bottom: 15px;">📸 Plot Photos (${plotPhotos.length})</h4>
-        ${plotPhotos.length === 0 ? 
+        ${plotPhotos.length === 0 ?
             '<p style="text-align: center; padding: 40px; color: #999;">No photos uploaded yet</p>' :
             `<div class="photo-grid">
                 ${plotPhotos.map(photo => {
-                    const date = new Date(photo.uploaded_at).toLocaleDateString();
-                    const time = new Date(photo.uploaded_at).toLocaleTimeString();
-                    const lat = parseFloat(photo.latitude);
-                    const lng = parseFloat(photo.longitude);
-                    const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-                    
-                    return `
+                const date = new Date(photo.uploaded_at).toLocaleDateString();
+                const time = new Date(photo.uploaded_at).toLocaleTimeString();
+                const lat = parseFloat(photo.latitude);
+                const lng = parseFloat(photo.longitude);
+                const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+
+                return `
                         <div class="photo-item">
                             <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')" style="cursor: pointer;">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
-                                ${hasGPS ? 
-                                    `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` : 
-                                    '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
+                                ${hasGPS ?
+                        `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
+                        '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
                             </div>
                         </div>
                     `;
-                }).join('')}
+            }).join('')}
             </div>`
         }
     `;
-    
+
     modal.classList.add('active');
 }
 
 // Render Activity Logs
 function renderActivityLogs() {
     const container = document.getElementById('activity-log-list');
-    
+
     if (!container) return;
-    
+
     if (activityLogs.length === 0) {
         container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">No activity recorded yet</p>';
         return;
     }
-    
+
     container.innerHTML = activityLogs.slice(0, 10).map(log => {
         const date = new Date(log.created_at).toLocaleDateString();
         const time = new Date(log.created_at).toLocaleTimeString();
         const icon = getActivityIcon(log.activity_type);
-        
+
         return `
             <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
@@ -530,27 +530,27 @@ function getActivityIcon(type) {
     return icons[type] || '📋';
 }
 // View Plot Activity
-window.viewPlotActivity = function(plotId) {
+window.viewPlotActivity = function (plotId) {
     const plot = myPlots.find(p => p.id === plotId);
     const plotLogs = activityLogs.filter(log => log.plot_id === plotId);
-    
+
     if (!plot) {
         alert('Plot not found');
         return;
     }
-    
+
     const modal = document.getElementById('plot-activity-modal');
     const content = document.getElementById('plot-activity-content');
-    
+
     content.innerHTML = `
         <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot} - Activity Log</h3>
-        ${plotLogs.length === 0 ? 
+        ${plotLogs.length === 0 ?
             '<p style="text-align: center; color: #999; padding: 40px;">No activity recorded yet</p>' :
             plotLogs.map(log => {
                 const date = new Date(log.created_at).toLocaleDateString();
                 const time = new Date(log.created_at).toLocaleTimeString();
                 const icon = getActivityIcon(log.activity_type);
-                
+
                 return `
                     <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
@@ -566,11 +566,11 @@ window.viewPlotActivity = function(plotId) {
             }).join('')
         }
     `;
-    
+
     modal.classList.add('active');
 }
 
-window.closePlotActivityModal = function() {
+window.closePlotActivityModal = function () {
     document.getElementById('plot-activity-modal').classList.remove('active');
 }
 
@@ -587,7 +587,7 @@ function getActivityIcon(type) {
 function populatePlotSelect() {
     const select = document.getElementById('photo-plot-select');
     select.innerHTML = '<option value="">Select a plot to upload photo</option>';
-    
+
     myPlots.forEach(plot => {
         select.innerHTML += `<option value="${plot.id}">${plot.plot_lot} - ${plot.location}</option>`;
     });
@@ -597,9 +597,9 @@ function populatePlotSelect() {
 function populateHealthPlotSelect() {
     const select = document.getElementById('health-plot-select');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">Select a plot to analyze</option>';
-    
+
     myPlots.forEach(plot => {
         select.innerHTML += `<option value="${plot.id}">${plot.plot_lot} - ${plot.location}</option>`;
     });
@@ -611,7 +611,7 @@ function setupPhotoUpload() {
     const cameraInput = document.getElementById('camera-input');
     const btnGallery = document.getElementById('btn-gallery');
     const btnCamera = document.getElementById('btn-camera');
-    
+
     // Gallery Button Click
     if (btnGallery) {
         btnGallery.addEventListener('click', (e) => {
@@ -627,7 +627,7 @@ function setupPhotoUpload() {
             cameraInput.click();
         });
     }
-    
+
     // Handle File Selections (Reusable function)
     const handleFile = (e) => {
         if (e.target.files.length > 0) {
@@ -639,17 +639,17 @@ function setupPhotoUpload() {
     if (cameraInput) {
         cameraInput.addEventListener('change', handleFile);
     }
-    
+
     // Drag and drop support (remains on the main container)
     uploadArea.addEventListener('dragover', (e) => {
         e.preventDefault();
         uploadArea.classList.add('dragover');
     });
-    
+
     uploadArea.addEventListener('dragleave', () => {
         uploadArea.classList.remove('dragover');
     });
-    
+
     uploadArea.addEventListener('drop', (e) => {
         e.preventDefault();
         uploadArea.classList.remove('dragover');
@@ -665,21 +665,21 @@ function setupHealthAnalysis() {
     const btnCamera = document.getElementById('btn-health-camera');
     const galleryInput = document.getElementById('health-input');
     const cameraInput = document.getElementById('health-camera-input');
-    
+
     if (btnGallery) {
         btnGallery.addEventListener('click', (e) => {
             e.stopPropagation();
             galleryInput.click();
         });
     }
-    
+
     if (btnCamera) {
         btnCamera.addEventListener('click', (e) => {
             e.stopPropagation();
             cameraInput.click();
         });
     }
-    
+
     if (galleryInput) {
         galleryInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
@@ -687,7 +687,7 @@ function setupHealthAnalysis() {
             }
         });
     }
-    
+
     if (cameraInput) {
         cameraInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
@@ -700,24 +700,24 @@ function setupHealthAnalysis() {
 // Upload Health Analysis Photo
 async function uploadHealthPhoto(file) {
     const plotId = document.getElementById('health-plot-select').value;
-    
+
     if (!plotId) {
         alert('Please select a plot first!');
         return;
     }
-    
+
     if (!file.type.startsWith('image/')) {
         alert('Please select an image file');
         return;
     }
-    
+
     document.getElementById('health-progress').style.display = 'block';
     document.getElementById('health-result').style.display = 'none';
-    
+
     const formData = new FormData();
     formData.append('image', file);
     formData.append('plot_id', plotId);
-    
+
     try {
         const token = localStorage.getItem('token');
         const response = await fetch(`${API_BASE}/health/analyze.php`, {
@@ -727,11 +727,11 @@ async function uploadHealthPhoto(file) {
             },
             body: formData
         });
-        
+
         const data = await response.json();
-        
+
         document.getElementById('health-progress').style.display = 'none';
-        
+
         if (data.success) {
             displayHealthResult(data);
             document.getElementById('health-input').value = '';
@@ -748,16 +748,16 @@ async function uploadHealthPhoto(file) {
 // Display Health Analysis Result
 function displayHealthResult(data) {
     const resultDiv = document.getElementById('health-result');
-    
+
     const urgencyColor = {
         'low': '#10b981',
         'medium': '#f59e0b',
         'high': '#ef4444',
         'critical': '#dc2626'
     };
-    
+
     const color = urgencyColor[data.urgency_level?.toLowerCase()] || '#6b7280';
-    
+
     resultDiv.innerHTML = `
         <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border-left: 4px solid ${color};">
             <h4 style="color: ${color}; margin-bottom: 15px;">Analysis Complete</h4>
@@ -788,33 +788,33 @@ function displayHealthResult(data) {
             ` : ''}
         </div>
     `;
-    
+
     resultDiv.style.display = 'block';
 }
 
 // Upload Photo with offline support
 async function uploadPhoto(file) {
     const plotId = document.getElementById('photo-plot-select').value;
-    
+
     if (!plotId) {
         alert('Please select a plot first!');
         return;
     }
-    
+
     // Validate file type
     if (!file.type.startsWith('image/')) {
         alert('Please select an image file');
         return;
     }
-    
+
     // Show progress
     document.getElementById('upload-progress').style.display = 'block';
     document.getElementById('upload-success').style.display = 'none';
-    
+
     const formData = new FormData();
     formData.append('photo', file);
     formData.append('plot_id', plotId);
-    
+
     // Check if online
     if (!navigator.onLine) {
         // Save for later upload
@@ -823,7 +823,7 @@ async function uploadPhoto(file) {
         showOfflineUploadMessage();
         return;
     }
-    
+
     try {
         const token = localStorage.getItem('token');
         const response = await fetch(`${API_BASE}/photos/upload.php`, {
@@ -833,30 +833,30 @@ async function uploadPhoto(file) {
             },
             body: formData
         });
-        
+
         const data = await response.json();
-        
+
         document.getElementById('upload-progress').style.display = 'none';
-        
+
         if (data.success) {
             // Show success message
             const successDiv = document.getElementById('upload-success');
             const gpsCoords = document.getElementById('gps-coords');
-            
+
             if (data.latitude && data.longitude) {
                 gpsCoords.textContent = `${data.latitude.toFixed(6)}, ${data.longitude.toFixed(6)}`;
             } else {
                 gpsCoords.textContent = 'Location not available in photo';
             }
-            
+
             successDiv.style.display = 'block';
-            
+
             // Reload photos
             loadPhotos();
-            
+
             // Reset file input
             document.getElementById('photo-input').value = '';
-            
+
             setTimeout(() => {
                 successDiv.style.display = 'none';
             }, 5000);
@@ -865,7 +865,7 @@ async function uploadPhoto(file) {
         }
     } catch (error) {
         document.getElementById('upload-progress').style.display = 'none';
-        
+
         // If error is due to network, save for later
         if (!navigator.onLine) {
             savePhotoForLater(file, plotId);
@@ -879,10 +879,10 @@ async function uploadPhoto(file) {
 // Save photo for later upload when back online
 function savePhotoForLater(file, plotId) {
     const reader = new FileReader();
-    
+
     reader.onload = (e) => {
         const pendingUploads = JSON.parse(localStorage.getItem('pending_photo_uploads') || '[]');
-        
+
         pendingUploads.push({
             plotId,
             fileName: file.name,
@@ -890,12 +890,12 @@ function savePhotoForLater(file, plotId) {
             fileData: e.target.result,
             timestamp: Date.now()
         });
-        
+
         localStorage.setItem('pending_photo_uploads', JSON.stringify(pendingUploads));
         showPendingUploads();
         updateStats();
     };
-    
+
     reader.readAsDataURL(file);
 }
 
@@ -908,24 +908,24 @@ function getPendingUploadsCount() {
 // Show pending uploads indicator
 function showPendingUploads() {
     const count = getPendingUploadsCount();
-    
+
     if (count > 0) {
         let indicator = document.getElementById('pending-indicator');
-        
+
         if (!indicator) {
             indicator = document.createElement('div');
             indicator.id = 'pending-indicator';
             indicator.className = 'pending-indicator';
             document.body.appendChild(indicator);
         }
-        
+
         indicator.innerHTML = `
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span>📤 ${count} photo${count > 1 ? 's' : ''} pending upload</span>
                 ${navigator.onLine ? '<span class="spinner"></span>' : ''}
             </div>
         `;
-        
+
         // Add styles if not already added
         if (!document.getElementById('pending-indicator-styles')) {
             const style = document.createElement('style');
@@ -967,26 +967,26 @@ function setupOfflineSync() {
 // Sync pending uploads
 async function syncPendingUploads() {
     const pendingUploads = JSON.parse(localStorage.getItem('pending_photo_uploads') || '[]');
-    
+
     if (pendingUploads.length === 0) {
         return;
     }
-    
+
     console.log('Syncing', pendingUploads.length, 'pending uploads...');
-    
+
     const uploaded = [];
-    
+
     for (const upload of pendingUploads) {
         try {
             // Convert base64 to blob
             const response = await fetch(upload.fileData);
             const blob = await response.blob();
             const file = new File([blob], upload.fileName, { type: upload.fileType });
-            
+
             const formData = new FormData();
             formData.append('photo', file);
             formData.append('plot_id', upload.plotId);
-            
+
             const token = localStorage.getItem('token');
             const uploadResponse = await fetch(`${API_BASE}/photos/upload.php`, {
                 method: 'POST',
@@ -995,9 +995,9 @@ async function syncPendingUploads() {
                 },
                 body: formData
             });
-            
+
             const data = await uploadResponse.json();
-            
+
             if (data.success) {
                 uploaded.push(upload);
                 console.log('Synced photo:', upload.fileName);
@@ -1006,12 +1006,12 @@ async function syncPendingUploads() {
             console.error('Failed to sync photo:', error);
         }
     }
-    
+
     // Remove uploaded items
     if (uploaded.length > 0) {
         const remaining = pendingUploads.filter(u => !uploaded.includes(u));
         localStorage.setItem('pending_photo_uploads', JSON.stringify(remaining));
-        
+
         showSyncSuccessMessage(uploaded.length);
         showPendingUploads();
         loadPhotos();
@@ -1039,11 +1039,11 @@ function showOfflineIndicator() {
     indicator.className = 'offline-message';
     indicator.textContent = '📡 You are offline. Data will sync when connection is restored.';
     document.body.appendChild(indicator);
-    
+
     setTimeout(() => {
         indicator.remove();
     }, 5000);
-    
+
     const style = document.createElement('style');
     style.textContent = `
         .offline-message {
@@ -1071,10 +1071,10 @@ function showOfflineUploadMessage() {
     message.textContent = '✓ Photo saved! Will upload when you\'re back online.';
     message.style.display = 'block';
     message.style.margin = '10px 0';
-    
+
     const uploadArea = document.getElementById('upload-area');
     uploadArea.parentNode.insertBefore(message, uploadArea.nextSibling);
-    
+
     setTimeout(() => {
         message.remove();
     }, 5000);
@@ -1090,9 +1090,9 @@ function showSyncSuccessMessage(count) {
     message.style.left = '50%';
     message.style.transform = 'translateX(-50%)';
     message.style.zIndex = '1001';
-    
+
     document.body.appendChild(message);
-    
+
     setTimeout(() => {
         message.remove();
     }, 3000);
@@ -1108,9 +1108,9 @@ function showError(message) {
     errorDiv.style.left = '50%';
     errorDiv.style.transform = 'translateX(-50%)';
     errorDiv.style.zIndex = '1001';
-    
+
     document.body.appendChild(errorDiv);
-    
+
     setTimeout(() => {
         errorDiv.remove();
     }, 5000);
@@ -1122,20 +1122,20 @@ function renderPhotos() {
         document.getElementById('photo-gallery-card').style.display = 'none';
         return;
     }
-    
+
     document.getElementById('photo-gallery-card').style.display = 'block';
-    
+
     const gallery = document.getElementById('photo-gallery');
     gallery.innerHTML = myPhotos.map(photo => {
         const plot = myPlots.find(p => p.id === photo.plot_id);
         const date = new Date(photo.uploaded_at).toLocaleDateString();
         const time = new Date(photo.uploaded_at).toLocaleTimeString();
-        
+
         // Convert coordinates safely
         const lat = parseFloat(photo.latitude);
         const lng = parseFloat(photo.longitude);
         const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-        
+
         return `
             <div class="photo-item">
                 <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')">
@@ -1144,9 +1144,9 @@ function renderPhotos() {
                         ${currentUser.name} </div>
                     <strong>Plot: ${plot ? plot.plot_lot : 'Unknown'}</strong><br>
                     <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
-                    ${hasGPS ? 
-                        `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` : 
-                        '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
+                    ${hasGPS ?
+                `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
+                '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
                 </div>
             </div>
         `;

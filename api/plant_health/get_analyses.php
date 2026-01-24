@@ -3,7 +3,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -43,12 +43,12 @@ try {
     $tableCheck = $conn->query("SHOW TABLES LIKE 'plant_health_analyses'");
     if ($tableCheck->rowCount() === 0) {
         die(json_encode([
-            "success" => false,
+            "success" => false, 
             "error" => "Table plant_health_analyses does not exist. Please run the schema SQL first.",
             "analyses" => []
         ]));
     }
-
+    
     $query = "SELECT 
               pha.id,
               pha.plot_id,
@@ -69,7 +69,7 @@ try {
               LEFT JOIN locations l ON p.location_id = l.id
               LEFT JOIN cooperations c ON l.cooperation_id = c.id
               LEFT JOIN regions r ON c.region_id = r.id";
-
+    
     // Filter based on role
     if ($role === 'farmer') {
         $query .= " WHERE pha.farmer_id = ?";
@@ -80,7 +80,7 @@ try {
         $userStmt = $conn->prepare($userQuery);
         $userStmt->execute([$user_id]);
         $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
-
+        
         $query .= " WHERE (r.authority = ? OR p.region = ?)";
         $stmt = $conn->prepare($query . " ORDER BY pha.analyzed_at DESC");
         $stmt->execute([$userData['region'], $userData['region']]);
@@ -89,17 +89,17 @@ try {
         $stmt = $conn->prepare($query . " ORDER BY pha.analyzed_at DESC");
         $stmt->execute();
     }
-
+    
     $analyses = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+    
     echo json_encode([
-        "success" => true,
+        "success" => true, 
         "analyses" => $analyses,
         "count" => count($analyses),
         "role" => $role
     ]);
-
-} catch (PDOException $e) {
+    
+} catch(PDOException $e) {
     http_response_code(500);
     echo json_encode([
         "success" => false,

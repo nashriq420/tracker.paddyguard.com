@@ -1,6 +1,7 @@
 <?php
+ini_set('display_errors', 0);
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -46,6 +47,11 @@ try {
         $stmt = $conn->prepare("SELECT region FROM users WHERE id = ?");
         $stmt->execute([$user_id]);
         $userData = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$userData) {
+            die(json_encode(["error" => "User region not found"]));
+        }
+
         $whereClause = " AND (r.authority = ? OR p.region = ?)";
         $params[] = $userData['region'];
         $params[] = $userData['region'];
@@ -177,10 +183,6 @@ try {
     }
 
     // Get validation rules
-    $rulesQuery = "SELECT setting_key, setting_value FROM validation_settings WHERE is_active = 1";
-    $stmt = $conn->query($rulesQuery);
-    $rulesData = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
     $validation_rules = [
         'minYield' => 2000,
         'maxYield' => 12000,
@@ -189,10 +191,18 @@ try {
         'outlierThreshold' => 2.5
     ];
 
-    foreach ($rulesData as $rule) {
-        $key = str_replace('_', '', ucwords($rule['setting_key'], '_'));
-        $key = lcfirst(str_replace('_', '', $key));
-        $validation_rules[$key] = floatval($rule['setting_value']);
+    try {
+        $rulesQuery = "SELECT setting_key, setting_value FROM validation_settings WHERE is_active = 1";
+        $stmt = $conn->query($rulesQuery);
+        $rulesData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rulesData as $rule) {
+            $key = str_replace('_', '', ucwords($rule['setting_key'], '_'));
+            $key = lcfirst(str_replace('_', '', $key));
+            $validation_rules[$key] = floatval($rule['setting_value']);
+        }
+    } catch (PDOException $e) {
+        // Table might not exist, ignore and use defaults
     }
 
     // Return all data

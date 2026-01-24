@@ -1,7 +1,7 @@
 <?php
 // api/logs/log_activity.php
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -96,7 +96,7 @@ function logActivity($conn, $user_id, $user_name, $user_role, $activity_type, $d
 }
 
 // If called directly via POST (for manual logging)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (basename($_SERVER['PHP_SELF']) == 'log_activity.php' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
 
     if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {

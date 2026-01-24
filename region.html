@@ -30,7 +30,7 @@
     <!-- Navbar -->
     <nav class="navbar">
         <div class="navbar-brand">
-            <h2>🌾 Paddy Guard</h2>
+            <h2>ðŸŒ¾ Paddy Guard</h2>
             <span class="badge badge-region">REGION MANAGER</span>
         </div>
         <div class="navbar-user">
@@ -135,6 +135,16 @@
                 </table>
             </div>
         </div>
+        <!-- Photo Gallery -->
+<div class="card" id="photo-gallery-card" style="display: none;">
+    <div class="card-header">
+        <h3 class="card-title">Region Plot Photos</h3>
+    </div>
+    
+    <div class="photo-grid" id="photo-gallery">
+        <!-- Photos will be loaded here -->
+    </div>
+</div>
     </div>
 
    <!-- Add Farmer Modal - UPDATED -->
@@ -261,8 +271,28 @@
         </div>
     </div>
 </div>
+<script src="js/ui-utilities.js"></script>
 <script src="js/region.js"></script>
 <!-- PWA Init -->
 <script src="/pwa-init.js"></script>
+
+<!-- Image View Modal -->
+<div id="image-view-modal" class="modal">
+    <div class="modal-content" style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent;">
+        <button class="close-btn" onclick="closeImageModal()" style="position: absolute; top: 10px; right: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: white; border-radius: 50%; width: 40px; height: 40px;">&times;</button>
+        <img id="modal-full-image" src="" style="max-width: 100%; max-height: 90vh; object-fit: contain; border-radius: 8px;">
+    </div>
+</div>
+
+<!-- Photo Gallery Card -->
+<div class="card" id="photo-gallery-card" style="display: none;">
+    <div class="card-header">
+        <h3 class="card-title">📸 Region Photos</h3>
+    </div>
+    
+    <div class="photo-grid" id="photo-gallery">
+        <!-- Photos will be loaded here -->
+    </div>
+</div>
 </body>
 </html>

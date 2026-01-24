@@ -4,7 +4,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 0);
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost');
+header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
@@ -38,9 +38,9 @@ try {
         $query = "SELECT * FROM activity_logs WHERE 1=1";
         $params = [];
 
-        // Apply Activity Type Filter (FIXED: was checking 'action', should be 'activity_type')
+        // Apply Activity Type Filter
         if (!empty($activityType)) {
-            $query .= " AND action_type = ?";
+            $query .= " AND activity_type = ?";
             $params[] = $activityType;
         }
 
@@ -67,7 +67,7 @@ try {
         $countParams = [];
 
         if (!empty($activityType)) {
-            $countQuery .= " AND action_type = ?";
+            $countQuery .= " AND activity_type = ?";
             $countParams[] = $activityType;
         }
         if (!empty($userId)) {
@@ -108,7 +108,7 @@ try {
                 'created_at' => $log['created_at'],
                 'user_name' => $log['user_name'] ?? 'Unknown',
                 'user_role' => $log['user_role'] ?? 'unknown',
-                'action_type' => $log['action_type'] ?? 'UNKNOWN',
+                'activity_type' => $log['activity_type'] ?? 'UNKNOWN',
                 'description' => $log['description'] ?? '',
                 'ip_address' => $log['ip_address'] ?? 'N/A',
                 'new_values' => $extraData,

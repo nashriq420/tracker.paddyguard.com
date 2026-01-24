@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost/api';
+const API_BASE = 'http://tracker.paddyguard.com.test/api';
 
 document.getElementById('login-btn').addEventListener('click', login);
 
