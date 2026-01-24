@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = '/api'; // Relative path is safer
 let currentUser = null;
 let allFarmers = [];
 let allPlots = [];
@@ -22,13 +22,10 @@ function checkAuth() {
     }
 
     currentUser = user;
-    console.log('Logged in user:', currentUser);
-
     document.getElementById('user-name').textContent = user.name;
 
-    const regionText = user.region || 'Unknown Region';
-    const locationText = user.location || '';
-    document.getElementById('user-region').textContent = `${regionText}${locationText ? ' - ' + locationText : ''}`;
+    // Load user's full location details
+    loadUserLocation();
 }
 
 // Initialize
@@ -38,10 +35,16 @@ document.addEventListener('DOMContentLoaded', () => {
     loadFarmers();
     loadPlots();
     loadPhotos();
+    loadActivityLogs();
 
-    document.getElementById('farmer-search').addEventListener('input', filterFarmers);
-    document.getElementById('plot-search').addEventListener('input', filterPlots);
-    document.getElementById('year-filter').addEventListener('change', filterPlots);
+    // Listeners
+    const farmerSearch = document.getElementById('farmer-search');
+    if (farmerSearch) farmerSearch.addEventListener('input', filterFarmers);
+
+    const plotSearch = document.getElementById('plot-search');
+    if (plotSearch) plotSearch.addEventListener('input', filterPlots);
+
+    document.getElementById('year-filter').addEventListener('change', () => { filterPlots(); updateStats(); });
     document.getElementById('location-filter').addEventListener('change', filterPlots);
 });
 
@@ -65,8 +68,13 @@ async function apiCall(endpoint, options = {}) {
         'Content-Type': 'application/json'
     };
 
-    const response = await fetch(`${API_BASE}${endpoint}`, options);
-    return await response.json();
+    try {
+        const response = await fetch(`${API_BASE}${endpoint}`, options);
+        return await response.json();
+    } catch (error) {
+        console.error('API Call failed:', error);
+        throw error;
+    }
 }
 
 // Load Farmers
@@ -74,8 +82,6 @@ async function loadFarmers() {
     console.log('Loading farmers...');
     try {
         const data = await apiCall('/admin/get_users.php');
-        console.log('Users API response:', data);
-
         if (data.success) {
             allFarmers = data.users.filter(u => u.role === 'farmer');
             console.log('Loaded farmers:', allFarmers.length);
@@ -93,16 +99,12 @@ async function loadPlots() {
     console.log('Loading plots...');
     try {
         const data = await apiCall('/plots/get_plots.php');
-        console.log('Plots API response:', data);
-
         if (data.success) {
             allPlots = data.plots || [];
             console.log('Loaded plots:', allPlots.length);
             updateStats();
             renderPlots();
-            renderFarmers(); // Update farmers table with plot counts
-        } else {
-            console.error('Error loading plots:', data.error);
+            renderFarmers(); // Re-render farmers to update plot counts
         }
     } catch (error) {
         console.error('Error loading plots:', error);
@@ -113,7 +115,6 @@ async function loadPlots() {
 async function loadPhotos() {
     try {
         const data = await apiCall('/photos/get_photos.php');
-
         if (data.success) {
             allPhotos = data.photos;
             renderPhotos();
@@ -123,39 +124,27 @@ async function loadPhotos() {
     }
 }
 
-// Render Photos
-function renderPhotos() {
-    const galleryCard = document.getElementById('photo-gallery-card');
-    const gallery = document.getElementById('photo-gallery');
+// Load User Location
+async function loadUserLocation() {
+    try {
+        const data = await apiCall('/admin/get_current_user.php');
 
-    if (!galleryCard || !gallery) return;
+        if (data.success && data.user) {
+            // Update current user with full location data
+            currentUser.authority = data.user.authority;
+            currentUser.region_name = data.user.region_name;
+            currentUser.full_location = data.user.full_location;
 
-    if (allPhotos.length === 0) {
-        galleryCard.style.display = 'none';
-        return;
+            const regionText = data.user.authority || data.user.region || 'Unknown Region';
+            const locationText = data.user.location_name || '';
+            document.getElementById('user-region').textContent = `${regionText}${locationText ? ' - ' + locationText : ''}`;
+        } else {
+            document.getElementById('user-region').textContent = 'Location not assigned';
+        }
+    } catch (error) {
+        console.error('Error loading location:', error);
+        document.getElementById('user-region').textContent = 'Location not assigned';
     }
-
-    galleryCard.style.display = 'block';
-
-    gallery.innerHTML = allPhotos.map(photo => {
-        const plot = allPlots.find(p => p.id === photo.plot_id);
-        const date = new Date(photo.uploaded_at).toLocaleDateString();
-        const time = new Date(photo.uploaded_at).toLocaleTimeString();
-
-        return `
-            <div class="photo-item">
-                <img src="${photo.filepath}" alt="Plot photo" onclick="window.open('${photo.filepath}', '_blank')">
-                <div class="photo-info">
-                    <strong>${plot ? plot.plot_lot : 'Unknown'}</strong><br>
-                    ${plot ? plot.farmer_name : 'Unknown Farmer'}<br>
-                    ${date} ${time}<br>
-                    ${photo.latitude && photo.longitude ?
-                `📍 ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}` :
-                '📍 No GPS data'}
-                </div>
-            </div>
-        `;
-    }).join('');
 }
 
 // Update Statistics
@@ -174,7 +163,7 @@ function updateStats() {
 
         if (s1) season1Complete++;
 
-        if (s1 && s2) {
+        if (s1 && s2 && s1 > 0) {
             const percent = ((s2 - s1) / s1) * 100;
             improvements.push(percent);
         }
@@ -194,10 +183,9 @@ function updateStats() {
 function renderFarmers() {
     const tbody = document.getElementById('farmers-table-body');
     const searchInput = document.getElementById('farmer-search');
+    if (!tbody) return;
 
-    if (!tbody || !searchInput) return;
-
-    const search = searchInput.value.toLowerCase();
+    const search = searchInput ? searchInput.value.toLowerCase() : '';
 
     let filtered = allFarmers.filter(farmer => {
         return farmer.name.toLowerCase().includes(search) ||
@@ -210,7 +198,8 @@ function renderFarmers() {
     }
 
     tbody.innerHTML = filtered.map((farmer, index) => {
-        const plotCount = allPlots.filter(p => parseInt(p.farmer_id) === parseInt(farmer.id)).length;
+        // Count plots using loose equality to match string/number IDs
+        const plotCount = allPlots.filter(p => p.farmer_id == farmer.id).length;
         const locationDisplay = farmer.full_location || farmer.location || '-';
 
         return `
@@ -228,7 +217,6 @@ function renderFarmers() {
     }).join('');
 }
 
-// View farmer by index
 function viewFarmerByIndex(index) {
     const searchInput = document.getElementById('farmer-search');
     const search = searchInput ? searchInput.value.toLowerCase() : '';
@@ -248,27 +236,21 @@ function viewFarmerByIndex(index) {
     viewFarmerWithData(farmer);
 }
 
-// View farmer with data
 function viewFarmerWithData(farmer) {
-    const farmerPlots = allPlots.filter(p => parseInt(p.farmer_id) === parseInt(farmer.id));
+    const year = document.getElementById('year-filter').value;
+    const farmerPlots = allPlots.filter(p => p.farmer_id == farmer.id);
 
+    // Stats calculation
     let totalYield = 0;
     let season1Complete = 0;
     let season2Complete = 0;
-    const yearFilter = document.getElementById('year-filter');
-    const year = yearFilter ? yearFilter.value : new Date().getFullYear();
 
     farmerPlots.forEach(plot => {
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
-        if (s1) {
-            season1Complete++;
-            totalYield += parseFloat(s1);
-        }
-        if (s2) {
-            season2Complete++;
-            totalYield += parseFloat(s2);
-        }
+        const s1 = parseFloat(plot[`season1_${year}`]) || 0;
+        const s2 = parseFloat(plot[`season2_${year}`]) || 0;
+        if (s1 > 0) season1Complete++;
+        if (s2 > 0) season2Complete++;
+        totalYield += s1 + s2;
     });
 
     const plotsByLocation = {};
@@ -305,72 +287,70 @@ function viewFarmerWithData(farmer) {
                             ${plotCount} plot${plotCount > 1 ? 's' : ''}
                         </span>
                     </div>
-                    
-                    <table style="width: 100%; margin-top: 10px; background: white; border-radius: 4px;">
-                        <thead style="background: #f3f4f6;">
-                            <tr>
-                                <th style="padding: 8px; text-align: left;">Plot Lot</th>
-                                <th style="padding: 8px; text-align: center;">Season 1 (kg)</th>
-                                <th style="padding: 8px; text-align: center;">Season 2 (kg)</th>
-                                <th style="padding: 8px; text-align: center;">Change</th>
-                                <th style="padding: 8px; text-align: center;">Photos</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                    <div class="table-wrapper">
+                        <table style="font-size: 0.9rem;">
+                            <thead>
+                                <tr>
+                                    <th style="padding: 8px;">Plot Lot</th>
+                                    <th style="padding: 8px; text-align: center;">Season 1 (kg)</th>
+                                    <th style="padding: 8px; text-align: center;">Season 2 (kg)</th>
+                                    <th style="padding: 8px; text-align: center;">Change</th>
+                                    <th style="padding: 8px; text-align: center;">Photos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
             `;
 
             locationData.plots.forEach(plot => {
                 const s1 = plot[`season1_${year}`];
                 const s2 = plot[`season2_${year}`];
 
-    let changeCell = '-';
-    if (s1 && s2) {
-        const diff = s2 - s1;
-        const percent = ((diff / s1) * 100).toFixed(1);
-        const color = diff > 0 ? '#10b981' : '#f59e0b';
-        const arrow = diff > 0 ? '↗' : '↘';
-        changeCell = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
-    }
+                let changeCell = '-';
+                if (s1 && s2) {
+                    const diff = s2 - s1;
+                    const percent = ((diff / s1) * 100).toFixed(1);
+                    const color = diff > 0 ? '#10b981' : '#f59e0b';
+                    const arrow = diff > 0 ? '↗' : '↘';
+                    changeCell = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
+                }
 
                 // Get photos for this plot
- // Get photos for this plot
-    const plotPhotos = allPhotos.filter(p => p.plot_id == plot.id);
-    let photosHtml = '';
-    if (plotPhotos.length > 0) {
-        photosHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: center;">
-            ${plotPhotos.map(p => {
-                // Ensure proper URL - handle both absolute and relative paths
-                const photoUrl = p.filepath.startsWith('http') ? p.filepath : 
-                                p.filepath.startsWith('/') ? p.filepath : '/' + p.filepath;
-                
-                return `<img src="${photoUrl}" 
-                     onclick="openImageModal('${photoUrl}')"
-                     onerror="this.style.display='none'; console.error('Failed to load:', '${photoUrl}')"
-                     style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid #ddd;"
-                     title="Uploaded: ${new Date(p.uploaded_at).toLocaleDateString()}">`;
-            }).join('')}
-        </div>`;
-    } else {
-        photosHtml = '<span style="color: #999; font-size: 0.8rem;">No photos</span>';
-    }
+                const plotPhotos = allPhotos.filter(p => p.plot_id == plot.id);
+                let photosHtml = '';
+                if (plotPhotos.length > 0) {
+                    photosHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: center;">
+                        ${plotPhotos.map(p => {
+                        const photoUrl = p.filepath.startsWith('http') ? p.filepath :
+                            p.filepath.startsWith('/') ? p.filepath : '/' + p.filepath;
+                        return `<img src="${photoUrl}" 
+                                 onclick="openImageModal('${photoUrl}')"
+                                 onerror="this.style.display='none'"
+                                 style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid #ddd;"
+                                 title="Uploaded: ${new Date(p.uploaded_at).toLocaleDateString()}">`;
+                    }).join('')}
+                    </div>`;
+                } else {
+                    photosHtml = '<span style="color: #999; font-size: 0.8rem;">No photos</span>';
+                }
 
-    plotsHTML += `
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 8px;"><strong>${plot.plot_lot}</strong></td>
-            <td style="padding: 8px; text-align: center;">${s1 || '-'}</td>
-            <td style="padding: 8px; text-align: center;">${s2 || '-'}</td>
-            <td style="padding: 8px; text-align: center;">${changeCell}</td>
-            <td style="padding: 8px; text-align: center;">${photosHtml}</td>
-        </tr>
-    `;
-});
+                plotsHTML += `
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 8px;"><strong>${plot.plot_lot}</strong></td>
+                        <td style="padding: 8px; text-align: center;">${s1 || '-'}</td>
+                        <td style="padding: 8px; text-align: center;">${s2 || '-'}</td>
+                        <td style="padding: 8px; text-align: center;">${changeCell}</td>
+                        <td style="padding: 8px; text-align: center;">${photosHtml}</td>
+                    </tr>
+                `;
+            });
 
-            plotsHTML += `</tbody></table></div>`;
+            plotsHTML += `</tbody></table></div></div>`;
         });
     } else {
         plotsHTML = '<p style="margin-top: 20px; color: #999;">No plots assigned yet</p>';
     }
 
+    // Populate Modal
     const detailsDiv = document.getElementById('farmer-details');
     const locationDisplay = farmer.full_location || farmer.location || '-';
     const regionDisplay = farmer.authority || farmer.region || '-';
@@ -401,7 +381,7 @@ function viewFarmerWithData(farmer) {
                     <p style="margin: 0; font-weight: 600; color: #374151;">${new Date(farmer.created_at).toLocaleDateString()}</p>
                 </div>
                 <div>
-                    <p style="margin: 5px 0; color: #6b7280; font-size: 0.875rem;">Locations</p>
+                    <p style="margin: 5px 0; color: #6b7280; font-size: 0.875rem;">Total Locations</p>
                     <p style="margin: 0; font-weight: 600; color: #374151;">${locations.length}</p>
                 </div>
             </div>
@@ -414,14 +394,6 @@ function viewFarmerWithData(farmer) {
                 <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
                     <p style="margin: 0; font-size: 0.875rem; color: #065f46;">Total Yield (${year})</p>
                     <p style="margin: 5px 0 0 0; font-size: 2rem; font-weight: 700; color: #065f46;">${totalYield.toFixed(0)} kg</p>
-                </div>
-                <div style="padding: 15px; background: linear-gradient(135deg, #e9d5ff, #d8b4fe); border-radius: 8px;">
-                    <p style="margin: 0; font-size: 0.875rem; color: #7e22ce;">Season 1 Complete</p>
-                    <p style="margin: 5px 0 0 0; font-size: 2rem; font-weight: 700; color: #7e22ce;">${season1Complete}</p>
-                </div>
-                <div style="padding: 15px; background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 8px;">
-                    <p style="margin: 0; font-size: 0.875rem; color: #9a3412;">Season 2 Complete</p>
-                    <p style="margin: 5px 0 0 0; font-size: 2rem; font-weight: 700; color: #9a3412;">${season2Complete}</p>
                 </div>
             </div>
             
@@ -436,21 +408,19 @@ function viewFarmerWithData(farmer) {
 function renderPlots() {
     const tbody = document.getElementById('plots-table-body');
     const searchInput = document.getElementById('plot-search');
-    const yearFilter = document.getElementById('year-filter');
-    const locationFilter = document.getElementById('location-filter');
+    const year = document.getElementById('year-filter').value;
+    const locationFilter = document.getElementById('location-filter').value;
 
-    if (!tbody || !searchInput || !yearFilter || !locationFilter) return;
+    if (!tbody) return;
 
-    const search = searchInput.value.toLowerCase();
-    const year = yearFilter.value;
-    const locationFilterValue = locationFilter.value;
+    const search = searchInput ? searchInput.value.toLowerCase() : '';
 
     let filtered = allPlots.filter(plot => {
         const matchSearch = (plot.plot_lot && plot.plot_lot.toLowerCase().includes(search)) ||
             (plot.farmer_name && plot.farmer_name.toLowerCase().includes(search));
-        const matchLocation = !locationFilterValue ||
-            plot.location === locationFilterValue ||
-            plot.location_name === locationFilterValue;
+        const matchLocation = !locationFilter ||
+            plot.location === locationFilter ||
+            plot.location_name === locationFilter;
         return matchSearch && matchLocation;
     });
 
@@ -494,6 +464,43 @@ function renderPlots() {
                     <button class="btn btn-sm btn-danger" onclick="deletePlot(${plot.id}, '${safePlotLot}')">Delete</button>
                 </td>
             </tr>
+        `;
+    }).join('');
+}
+
+function renderPhotos() {
+    const galleryCard = document.getElementById('photo-gallery-card');
+    const gallery = document.getElementById('photo-gallery');
+
+    if (!galleryCard || !gallery) return;
+
+    if (allPhotos.length === 0) {
+        galleryCard.style.display = 'none';
+        return;
+    }
+
+    galleryCard.style.display = 'block';
+
+    gallery.innerHTML = allPhotos.map(photo => {
+        const plot = allPlots.find(p => p.id === photo.plot_id);
+        const date = new Date(photo.uploaded_at).toLocaleDateString();
+        const time = new Date(photo.uploaded_at).toLocaleTimeString();
+
+        const photoUrl = photo.filepath.startsWith('http') ? photo.filepath :
+            photo.filepath.startsWith('/') ? photo.filepath : '/' + photo.filepath;
+
+        return `
+            <div class="photo-item">
+                <img src="${photoUrl}" alt="Plot photo" onclick="openImageModal('${photoUrl}')">
+                <div class="photo-info">
+                    <strong>${plot ? plot.plot_lot : 'Unknown'}</strong><br>
+                    ${plot ? plot.farmer_name : 'Unknown Farmer'}<br>
+                    ${date} ${time}<br>
+                    ${photo.latitude && photo.longitude ?
+                `📍 ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}` :
+                '📍 No GPS data'}
+                </div>
+            </div>
         `;
     }).join('');
 }
@@ -552,6 +559,12 @@ async function addFarmer() {
             closeAddFarmerModal();
             loadFarmers();
             alert('Farmer created successfully!');
+
+            // Log activity
+            logActivity('CREATE_FARMER', `Created new farmer: ${name}`, {
+                entity_type: 'user',
+                entity_name: name
+            });
         } else {
             alert(data.error || 'Error creating farmer');
         }
@@ -560,21 +573,14 @@ async function addFarmer() {
     }
 }
 
-// Add Plot Modal
+// Add Plot Logic
 function openAddPlotModal() {
     document.getElementById('add-plot-modal').classList.add('active');
 }
 
 function closeAddPlotModal() {
     document.getElementById('add-plot-modal').classList.remove('active');
-}
-
-function populateFarmerDropdown() {
-    const select = document.getElementById('new-plot-farmer');
-    select.innerHTML = '<option value="">Select Farmer</option>';
-    allFarmers.forEach(farmer => {
-        select.innerHTML += `<option value="${farmer.id}">${farmer.name} (${farmer.phone})</option>`;
-    });
+    document.getElementById('new-plot-lot').value = '';
 }
 
 async function addPlot() {
@@ -601,6 +607,13 @@ async function addPlot() {
             closeAddPlotModal();
             loadPlots();
             alert('Plot created successfully!');
+
+            // Log activity
+            const farmerName = document.getElementById('new-plot-farmer').options[document.getElementById('new-plot-farmer').selectedIndex].text;
+            logActivity('CREATE_PLOT', `Created plot ${plot_lot} for ${farmerName}`, {
+                entity_type: 'plot',
+                entity_name: plot_lot
+            });
         } else {
             alert(data.error || 'Error creating plot');
         }
@@ -634,8 +647,9 @@ function closeEditYieldModal() {
 }
 
 async function saveYield() {
+    if (!currentEditPlotId) return;
+
     const plot_id = currentEditPlotId;
-    const year = document.getElementById('edit-year').value;
     const season = document.getElementById('edit-season').value.includes('1') ? '1' : '2';
     const yield_kg = document.getElementById('edit-yield-kg').value;
     const notes = document.getElementById('edit-notes').value;
@@ -648,13 +662,26 @@ async function saveYield() {
     try {
         const data = await apiCall('/plots/update_yield.php', {
             method: 'POST',
-            body: JSON.stringify({ plot_id, year, season, yield_kg, notes })
+            body: JSON.stringify({
+                plot_id,
+                season,
+                yield: yield_kg,
+                notes
+            })
         });
 
         if (data.success) {
             closeEditYieldModal();
             loadPlots();
             alert('Yield updated successfully!');
+
+            // Log activity
+            const plotLot = document.getElementById('edit-plot-lot').textContent;
+            logActivity('UPDATE_YIELD', `Updated yield for plot ${plotLot}: Season ${season}, ${yield_kg}kg`, {
+                entity_type: 'plot',
+                entity_id: plot_id,
+                new_value: { yield: yield_kg, season: season }
+            });
         } else {
             alert(data.error || 'Error updating yield');
         }
@@ -665,16 +692,20 @@ async function saveYield() {
 
 async function deletePlot(plotId, plotLot) {
     if (!confirm(`Are you sure you want to delete plot ${plotLot}?`)) return;
-
     try {
         const data = await apiCall('/plots/delete_plot.php', {
             method: 'POST',
             body: JSON.stringify({ plot_id: plotId })
         });
-
         if (data.success) {
             loadPlots();
             alert('Plot deleted successfully!');
+
+            // Log activity
+            logActivity('DELETE_PLOT', `Deleted plot ${plotLot}`, {
+                entity_type: 'plot',
+                entity_id: plotId
+            });
         } else {
             alert(data.error || 'Error deleting plot');
         }
@@ -683,7 +714,7 @@ async function deletePlot(plotId, plotLot) {
     }
 }
 
-// Location Hierarchy
+// Location Hierarchy Management
 async function loadLocationHierarchy() {
     try {
         const response = await fetch(`${API_BASE}/locations/get_hierarchy.php`);
@@ -700,28 +731,19 @@ async function loadLocationHierarchy() {
             populateRegionManagerDropdowns();
         }
     } catch (error) {
-        console.error('Error loading locations:', error);
+        console.error('Failed to load location hierarchy', error);
     }
 }
 
-// Populate dropdowns for region manager
 function populateRegionManagerDropdowns() {
-    console.log('Current user:', currentUser);
-    console.log('Available regions:', locationHierarchy.regions);
-
-    // Try to match by region_name first, then by authority
     let userRegions = locationHierarchy.regions.filter(r => r.region_name === currentUser.region);
 
-    // If no match by region_name, try by authority
     if (userRegions.length === 0) {
         userRegions = locationHierarchy.regions.filter(r => r.authority === currentUser.region);
     }
 
-    console.log('Filtered regions for:', currentUser.region, userRegions);
-
     if (userRegions.length === 0) {
         console.error('No regions found for:', currentUser.region);
-        alert('No regions found for your area. Please contact admin.');
         return;
     }
 
@@ -739,12 +761,39 @@ function populateRegionManagerDropdowns() {
     if (plotRegionSelect) {
         plotRegionSelect.innerHTML = '<option value="">Select Region</option>';
         userRegions.forEach(region => {
-            plotRegionSelect.innerHTML += `<option value="${region.id}">${region.region_name}</option>`;
+            plotRegionSelect.innerHTML += `<option value="${region.id}">${region.region_name} (${region.authority})</option>`;
+        });
+    }
+
+    // Populate Farmer list in plot modal
+    populateFarmerDropdown();
+
+    // Populate locations in filter
+    const locationFilter = document.getElementById('location-filter');
+    if (locationFilter) {
+        // Get all locations under these regions
+        const regionIds = userRegions.map(r => r.id);
+        const cooperations = locationHierarchy.cooperations.filter(c => regionIds.includes(c.region_id));
+        const coopIds = cooperations.map(c => c.id);
+        const locations = locationHierarchy.locations.filter(l => coopIds.includes(l.cooperation_id));
+
+        locationFilter.innerHTML = '<option value="">All Locations</option>';
+        locations.forEach(loc => {
+            locationFilter.innerHTML += `<option value="${loc.id}">${loc.location_name}</option>`;
         });
     }
 }
 
-// Update farmer cooperations based on selected region
+function populateFarmerDropdown() {
+    const select = document.getElementById('new-plot-farmer');
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Select Farmer</option>';
+    allFarmers.forEach(farmer => {
+        select.innerHTML += `<option value="${farmer.id}">${farmer.name} (${farmer.phone})</option>`;
+    });
+}
+
 function updateFarmerCooperations() {
     const regionId = document.getElementById('new-farmer-region').value;
     const coopSelect = document.getElementById('new-farmer-cooperation');
@@ -761,7 +810,6 @@ function updateFarmerCooperations() {
     }
 }
 
-// Update farmer locations based on selected cooperation
 function updateFarmerLocations() {
     const coopId = document.getElementById('new-farmer-cooperation').value;
     const locationSelect = document.getElementById('new-farmer-location');
@@ -776,7 +824,6 @@ function updateFarmerLocations() {
     }
 }
 
-// Update plot cooperations
 function updatePlotCooperations() {
     const regionId = document.getElementById('new-plot-region').value;
     const coopSelect = document.getElementById('new-plot-cooperation');
@@ -793,28 +840,6 @@ function updatePlotCooperations() {
     }
 }
 
-// Image Modal Functions
-function openImageModal(src) {
-    const modal = document.getElementById('image-view-modal');
-    const img = document.getElementById('modal-full-image');
-    if (modal && img) {
-        img.src = src;
-        modal.classList.add('active');
-    }
-}
-
-function closeImageModal() {
-    const modal = document.getElementById('image-view-modal');
-    if (modal) {
-        modal.classList.remove('active');
-        setTimeout(() => {
-            const img = document.getElementById('modal-full-image');
-            if (img) img.src = '';
-        }, 300);
-    }
-}
-
-// Update plot locations
 function updatePlotLocations() {
     const coopId = document.getElementById('new-plot-cooperation').value;
     const locationSelect = document.getElementById('new-plot-location');
@@ -827,4 +852,76 @@ function updatePlotLocations() {
             locationSelect.innerHTML += `<option value="${loc.id}">${loc.location_name}</option>`;
         });
     }
+}
+
+// Activity Logging
+async function logActivity(activityType, description, options = {}) {
+    try {
+        await apiCall('/logs/log_activity.php', {
+            method: 'POST',
+            body: JSON.stringify({
+                activity_type: activityType,
+                description: description,
+                ...options
+            })
+        });
+    } catch (error) {
+        console.error('Failed to log activity:', error);
+    }
+}
+
+async function loadActivityLogs() {
+    const tbody = document.getElementById('activity-logs-body');
+    if (!tbody) return;
+
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center">Loading...</td></tr>';
+
+    try {
+        const data = await apiCall('/logs/get_logs.php?limit=50');
+
+        if (data.success && data.logs.length > 0) {
+            tbody.innerHTML = data.logs.map(log => {
+                const date = new Date(log.created_at).toLocaleString();
+                const typeColor = getLogTypeColor(log.activity_type);
+
+                return `
+                    <tr>
+                        <td style="font-size: 0.85rem; color: #666;">${date}</td>
+                        <td>
+                            <strong>${log.user_name}</strong><br>
+                            <span style="font-size: 0.75rem; color: #888;">${log.user_role}</span>
+                        </td>
+                        <td><span class="badge" style="background: ${typeColor}">${log.activity_type}</span></td>
+                        <td>${log.description}</td>
+                    </tr>
+                `;
+            }).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">No recent activity</td></tr>';
+        }
+    } catch (error) {
+        console.error('Error loading logs:', error);
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-red">Error loading logs</td></tr>';
+    }
+}
+
+function getLogTypeColor(type) {
+    if (type.includes('CREATE') || type.includes('ADD')) return '#10b981'; // Green
+    if (type.includes('UPDATE') || type.includes('EDIT')) return '#3b82f6'; // Blue
+    if (type.includes('DELETE') || type.includes('REMOVE')) return '#ef4444'; // Red
+    return '#6b7280'; // Gray
+}
+
+// Image Modal Functions
+function openImageModal(src) {
+    const modal = document.getElementById('image-view-modal');
+    const fullImage = document.getElementById('modal-full-image');
+    if (modal && fullImage) {
+        fullImage.src = src;
+        modal.classList.add('active');
+    }
+}
+
+function closeImageModal() {
+    document.getElementById('image-view-modal').classList.remove('active');
 }

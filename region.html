@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Region Manager Dashboard - Paddy Guard</title>
     <link rel="stylesheet" href="css/style.css">
-   
+
     <!-- PWA Meta Tags -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="mobile-web-app-capable" content="yes">
@@ -14,18 +15,19 @@
     <meta name="apple-mobile-web-app-title" content="Paddy Guard">
     <meta name="theme-color" content="#10b981">
     <meta name="description" content="Growth Enhancer & Disease Prevention Tracker for Rice Farmers">
-    
+
     <!-- Apple Touch Icons -->
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
     <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png">
     <link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144x144.png">
-    
+
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
-    
+
     <!-- Manifest -->
     <link rel="manifest" href="/manifest.json">
 </head>
+
 <body class="dashboard">
     <!-- Navbar -->
     <nav class="navbar">
@@ -136,98 +138,99 @@
             </div>
         </div>
         <!-- Photo Gallery -->
-<div class="card" id="photo-gallery-card" style="display: none;">
-    <div class="card-header">
-        <h3 class="card-title">Region Plot Photos</h3>
-    </div>
-    
-    <div class="photo-grid" id="photo-gallery">
-        <!-- Photos will be loaded here -->
-    </div>
-</div>
+        <!-- Photo Gallery -->
+        <div class="card" id="photo-gallery-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">Region Plot Photos</h3>
+            </div>
+
+            <div class="photo-grid" id="photo-gallery">
+                <!-- Photos will be loaded here -->
+            </div>
+        </div>
     </div>
 
-   <!-- Add Farmer Modal - UPDATED -->
-<div id="add-farmer-modal" class="modal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h3 class="modal-title">Add New Farmer</h3>
-            <button class="close-btn" onclick="closeAddFarmerModal()">&times;</button>
+    <!-- Add Farmer Modal - UPDATED -->
+    <div id="add-farmer-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add New Farmer</h3>
+                <button class="close-btn" onclick="closeAddFarmerModal()">&times;</button>
+            </div>
+            <div id="farmer-error" class="error-message" style="display:none;"></div>
+            <div class="form-group">
+                <label>Farmer Name</label>
+                <input type="text" id="new-farmer-name" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="new-farmer-phone" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="new-farmer-password" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="new-farmer-region" class="form-control" onchange="updateFarmerCooperations()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="new-farmer-cooperation" class="form-control" onchange="updateFarmerLocations()">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location</label>
+                <select id="new-farmer-location" class="form-control">
+                    <option value="">Select Location</option>
+                </select>
+            </div>
+            <button class="btn btn-success btn-block" onclick="addFarmer()">Create Farmer</button>
         </div>
-        <div id="farmer-error" class="error-message" style="display:none;"></div>
-        <div class="form-group">
-            <label>Farmer Name</label>
-            <input type="text" id="new-farmer-name" class="form-control">
-        </div>
-        <div class="form-group">
-            <label>Phone Number</label>
-            <input type="tel" id="new-farmer-phone" class="form-control">
-        </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" id="new-farmer-password" class="form-control">
-        </div>
-        <div class="form-group">
-            <label>Region</label>
-            <select id="new-farmer-region" class="form-control" onchange="updateFarmerCooperations()">
-                <option value="">Select Region</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Cooperation</label>
-            <select id="new-farmer-cooperation" class="form-control" onchange="updateFarmerLocations()">
-                <option value="">Select Cooperation</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Location</label>
-            <select id="new-farmer-location" class="form-control">
-                <option value="">Select Location</option>
-            </select>
-        </div>
-        <button class="btn btn-success btn-block" onclick="addFarmer()">Create Farmer</button>
     </div>
-</div>
 
-  <!-- Add Plot Modal - UPDATED -->
-<div id="add-plot-modal" class="modal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h3 class="modal-title">Add New Plot</h3>
-            <button class="close-btn" onclick="closeAddPlotModal()">&times;</button>
+    <!-- Add Plot Modal - UPDATED -->
+    <div id="add-plot-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add New Plot</h3>
+                <button class="close-btn" onclick="closeAddPlotModal()">&times;</button>
+            </div>
+            <div id="plot-error" class="error-message" style="display:none;"></div>
+            <div class="form-group">
+                <label>Plot Lot Number</label>
+                <input type="text" id="new-plot-lot" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Farmer</label>
+                <select id="new-plot-farmer" class="form-control">
+                    <option value="">Select Farmer</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Region</label>
+                <select id="new-plot-region" class="form-control" onchange="updatePlotCooperations()">
+                    <option value="">Select Region</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cooperation</label>
+                <select id="new-plot-cooperation" class="form-control" onchange="updatePlotLocations()">
+                    <option value="">Select Cooperation</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location</label>
+                <select id="new-plot-location" class="form-control">
+                    <option value="">Select Location</option>
+                </select>
+            </div>
+            <button class="btn btn-success btn-block" onclick="addPlot()">Create Plot</button>
         </div>
-        <div id="plot-error" class="error-message" style="display:none;"></div>
-        <div class="form-group">
-            <label>Plot Lot Number</label>
-            <input type="text" id="new-plot-lot" class="form-control">
-        </div>
-        <div class="form-group">
-            <label>Farmer</label>
-            <select id="new-plot-farmer" class="form-control">
-                <option value="">Select Farmer</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Region</label>
-            <select id="new-plot-region" class="form-control" onchange="updatePlotCooperations()">
-                <option value="">Select Region</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Cooperation</label>
-            <select id="new-plot-cooperation" class="form-control" onchange="updatePlotLocations()">
-                <option value="">Select Cooperation</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Location</label>
-            <select id="new-plot-location" class="form-control">
-                <option value="">Select Location</option>
-            </select>
-        </div>
-        <button class="btn btn-success btn-block" onclick="addPlot()">Create Plot</button>
     </div>
-</div>
 
     <!-- Edit Yield Modal -->
     <div id="edit-yield-modal" class="modal">
@@ -260,39 +263,42 @@
     </div>
 
     <!-- View Farmer Modal -->
-<div id="view-farmer-modal" class="modal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h3 class="modal-title">Farmer Details</h3>
-            <button class="close-btn" onclick="closeViewFarmerModal()">&times;</button>
+    <div id="view-farmer-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Farmer Details</h3>
+                <button class="close-btn" onclick="closeViewFarmerModal()">&times;</button>
+            </div>
+            <div id="farmer-details">
+                <!-- Details will be loaded here -->
+            </div>
         </div>
-        <div id="farmer-details">
-            <!-- Details will be loaded here -->
+    </div>
+    <script src="js/ui-utilities.js"></script>
+    <script src="js/region.js"></script>
+    <!-- PWA Init -->
+    <script src="/pwa-init.js"></script>
+
+    <!-- Image View Modal -->
+    <div id="image-view-modal" class="modal">
+        <div class="modal-content" style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent;">
+            <button class="close-btn" onclick="closeImageModal()"
+                style="position: absolute; top: 10px; right: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: white; border-radius: 50%; width: 40px; height: 40px;">&times;</button>
+            <img id="modal-full-image" src=""
+                style="max-width: 100%; max-height: 90vh; object-fit: contain; border-radius: 8px;">
         </div>
     </div>
-</div>
-<script src="js/ui-utilities.js"></script>
-<script src="js/region.js"></script>
-<!-- PWA Init -->
-<script src="/pwa-init.js"></script>
 
-<!-- Image View Modal -->
-<div id="image-view-modal" class="modal">
-    <div class="modal-content" style="max-width: 90vw; max-height: 90vh; padding: 0; background: transparent;">
-        <button class="close-btn" onclick="closeImageModal()" style="position: absolute; top: 10px; right: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: white; border-radius: 50%; width: 40px; height: 40px;">&times;</button>
-        <img id="modal-full-image" src="" style="max-width: 100%; max-height: 90vh; object-fit: contain; border-radius: 8px;">
-    </div>
-</div>
+    <!-- Photo Gallery Card -->
+    <div class="card" id="photo-gallery-card" style="display: none;">
+        <div class="card-header">
+            <h3 class="card-title">📸 Region Photos</h3>
+        </div>
 
-<!-- Photo Gallery Card -->
-<div class="card" id="photo-gallery-card" style="display: none;">
-    <div class="card-header">
-        <h3 class="card-title">📸 Region Photos</h3>
+        <div class="photo-grid" id="photo-gallery">
+            <!-- Photos will be loaded here -->
+        </div>
     </div>
-    
-    <div class="photo-grid" id="photo-gallery">
-        <!-- Photos will be loaded here -->
-    </div>
-</div>
 </body>
+
 </html>
