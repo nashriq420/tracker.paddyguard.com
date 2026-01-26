@@ -31,68 +31,51 @@ try {
  */
 function logActivity($conn, $user_id, $user_name, $user_role, $activity_type, $description, $options = [])
 {
-    try {
-        // Get IP address
-        $ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    // Get IP address
+    $ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 
-        // Get user agent
-        $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
+    // Get user agent
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
 
-        // Get user's location/region if available
-        $location_id = $options['location_id'] ?? null;
-        $region_name = $options['region_name'] ?? null;
+    // Prepare additional data
+    $additional_data = [
+        'entity_type' => $options['entity_type'] ?? null,
+        'entity_id' => $options['entity_id'] ?? null,
+        'entity_name' => $options['entity_name'] ?? null,
+        'old_value' => $options['old_value'] ?? null,
+        'new_value' => $options['new_value'] ?? null,
+        'location_id' => $options['location_id'] ?? null,
+        'region_name' => $options['region_name'] ?? null
+    ];
 
-        // If not provided, try to get from user record
-        if (!$location_id || !$region_name) {
-            $userStmt = $conn->prepare("
-                SELECT u.location_id, 
-                       COALESCE(r.authority, u.region) as region_name
-                FROM users u
-                LEFT JOIN locations l ON u.location_id = l.id
-                LEFT JOIN cooperations c ON l.cooperation_id = c.id
-                LEFT JOIN regions r ON c.region_id = r.id
-                WHERE u.id = ?
-            ");
-            $userStmt->execute([$user_id]);
-            $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
+    // Filter out nulls to keep JSON clean (optional, but good practice)
+    $additional_data = array_filter($additional_data, function ($v) {
+        return !is_null($v);
+    });
 
-            if ($userData) {
-                $location_id = $location_id ?? $userData['location_id'];
-                $region_name = $region_name ?? $userData['region_name'];
-            }
-        }
-
-        $stmt = $conn->prepare("
+    $stmt = $conn->prepare("
             INSERT INTO activity_logs (
-                user_id, user_name, user_role, activity_type, 
-                activity_description, entity_type, entity_id, entity_name,
-                old_value, new_value, ip_address, user_agent,
-                location_id, region_name
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                user_id, user_name, user_role, activity_type, action_type,
+                activity_description, additional_data, ip_address, user_agent,
+                request_method, endpoint
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
-        $stmt->execute([
-            $user_id,
-            $user_name,
-            $user_role,
-            $activity_type,
-            $description,
-            $options['entity_type'] ?? null,
-            $options['entity_id'] ?? null,
-            $options['entity_name'] ?? null,
-            isset($options['old_value']) ? json_encode($options['old_value']) : null,
-            isset($options['new_value']) ? json_encode($options['new_value']) : null,
-            $ip_address,
-            $user_agent,
-            $location_id,
-            $region_name
-        ]);
+    $stmt->execute([
+        $user_id,
+        $user_name,
+        $user_role,
+        $activity_type,
+        $activity_type, // Mapping activity_type to action_type as well since it's required
+        $description,
+        json_encode($additional_data),
+        $ip_address,
+        $user_agent,
+        $_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN',
+        $_SERVER['REQUEST_URI'] ?? 'unknown'
+    ]);
 
-        return true;
-    } catch (PDOException $e) {
-        error_log("Activity logging error: " . $e->getMessage());
-        return false;
-    }
+    return true;
 }
 
 // If called directly via POST (for manual logging)
@@ -120,34 +103,30 @@ if (basename($_SERVER['PHP_SELF']) == 'log_activity.php' && $_SERVER['REQUEST_ME
 
     // Get user details
     $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
-    $userStmt->execute([$decoded['user_id']]);
-    $user = $userStmt->fetch(PDO::FETCH_ASSOC);
+    try {
+        $result = logActivity(
+            $conn,
+            $decoded['user_id'],
+            $user['name'] ?? 'Unknown',
+            $user['role'] ?? 'Unknown',
+            $input->activity_type,
+            $input->description,
+            $options
+        );
 
-    $options = [
-        'entity_type' => $input->entity_type ?? null,
-        'entity_id' => $input->entity_id ?? null,
-        'entity_name' => $input->entity_name ?? null,
-        'old_value' => $input->old_value ?? null,
-        'new_value' => $input->new_value ?? null,
-        'location_id' => $input->location_id ?? null,
-        'region_name' => $input->region_name ?? null
-    ];
-
-    $result = logActivity(
-        $conn,
-        $decoded['user_id'],
-        $user['name'],
-        $user['role'],
-        $input->activity_type,
-        $input->description,
-        $options
-    );
-
-    if ($result) {
-        echo json_encode(["success" => true, "message" => "Activity logged"]);
-    } else {
+        if ($result === true) {
+            echo json_encode(["success" => true, "message" => "Activity logged"]);
+        } else {
+            // $result might be false or an error string if I change logActivity to return string on error
+            // For now, let's assume logActivity catches and returns false, so we can't see the error unless we change logActivity too.
+            // I will update logActivity to return the error message on failure if possible or throw exception.
+            // But logActivity is defined above. I need to change IT to return details.
+            http_response_code(500);
+            echo json_encode(["error" => "Failed to log activity - Check error log"]);
+        }
+    } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(["error" => "Failed to log activity"]);
+        echo json_encode(["error" => $e->getMessage()]);
     }
 }
 ?>

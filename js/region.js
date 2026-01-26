@@ -60,21 +60,14 @@ function logout() {
 }
 
 // API Helper
+// API Helper - Wraps apiCallWithUI for background fetching (no global spinner)
 async function apiCall(endpoint, options = {}) {
-    const token = localStorage.getItem('token');
-    options.headers = {
-        ...options.headers,
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-    };
-
-    try {
-        const response = await fetch(`${API_BASE}${endpoint}`, options);
-        return await response.json();
-    } catch (error) {
-        console.error('API Call failed:', error);
-        throw error;
-    }
+    // Default to no loading spinner for data fetching
+    return apiCallWithUI(endpoint, {
+        ...options,
+        showLoading: false,
+        showError: true
+    });
 }
 
 // Load Farmers
@@ -229,7 +222,7 @@ function viewFarmerByIndex(index) {
     const farmer = filtered[index];
 
     if (!farmer) {
-        alert('Farmer not found');
+        UI.message.error('Error', 'Farmer not found');
         return;
     }
 
@@ -543,12 +536,17 @@ async function addFarmer() {
     const locationId = document.getElementById('new-farmer-location').value;
 
     if (!name || !phone || !password || !locationId) {
-        alert('Please fill in all fields');
+        UI.message.warning('Validation Error', 'Please fill in all fields');
         return;
     }
 
+    // Submit with UI
+    const submitBtn = document.querySelector('#add-farmer-modal .btn-success') || document.activeElement;
+
     try {
-        const data = await apiCall('/admin/create_user.php', {
+        UI.loading.button(submitBtn, true);
+
+        const data = await apiCallWithUI('/admin/create_user.php', {
             method: 'POST',
             body: JSON.stringify({
                 name,
@@ -557,23 +555,24 @@ async function addFarmer() {
                 role: 'farmer',
                 location_id: locationId
             })
-        });
+        }, 'Creating Farmer...');
 
         if (data.success) {
             closeAddFarmerModal();
             loadFarmers();
-            alert('Farmer created successfully!');
+            UI.message.success('Success', 'Farmer created successfully!');
 
-            // Log activity
+            // Log activity (fire and forget generally, or rely on backend logs mostly)
             logActivity('CREATE_FARMER', `Created new farmer: ${name}`, {
                 entity_type: 'user',
                 entity_name: name
             });
-        } else {
-            alert(data.error || 'Error creating farmer');
         }
     } catch (error) {
-        alert('Error creating farmer');
+        // Error already shown by apiCallWithUI usually, but if not:
+        console.error(error);
+    } finally {
+        UI.loading.button(submitBtn, false);
     }
 }
 
@@ -593,24 +592,28 @@ async function addPlot() {
     const locationId = document.getElementById('new-plot-location').value;
 
     if (!plot_lot || !farmer_id || !locationId) {
-        alert('Please fill in all fields');
+        UI.message.warning('Validation Error', 'Please fill in all fields');
         return;
     }
 
+    const submitBtn = document.querySelector('#add-plot-modal .btn-success') || document.activeElement;
+
     try {
-        const data = await apiCall('/plots/create_plot.php', {
+        UI.loading.button(submitBtn, true);
+
+        const data = await apiCallWithUI('/plots/create_plot.php', {
             method: 'POST',
             body: JSON.stringify({
                 plot_lot,
                 farmer_id,
                 location_id: locationId
             })
-        });
+        }, 'Creating Plot...');
 
         if (data.success) {
             closeAddPlotModal();
             loadPlots();
-            alert('Plot created successfully!');
+            UI.message.success('Success', 'Plot created successfully!');
 
             // Log activity
             const farmerName = document.getElementById('new-plot-farmer').options[document.getElementById('new-plot-farmer').selectedIndex].text;
@@ -618,11 +621,11 @@ async function addPlot() {
                 entity_type: 'plot',
                 entity_name: plot_lot
             });
-        } else {
-            alert(data.error || 'Error creating plot');
         }
     } catch (error) {
-        alert('Error creating plot');
+        console.error(error);
+    } finally {
+        UI.loading.button(submitBtn, false);
     }
 }
 
@@ -654,30 +657,36 @@ async function saveYield() {
     if (!currentEditPlotId) return;
 
     const plot_id = currentEditPlotId;
+    const year = document.getElementById('edit-year').value;
     const season = document.getElementById('edit-season').value.includes('1') ? '1' : '2';
     const yield_kg = document.getElementById('edit-yield-kg').value;
     const notes = document.getElementById('edit-notes').value;
 
     if (!yield_kg) {
-        alert('Please enter yield value');
+        UI.message.warning('Validation Error', 'Please enter yield value');
         return;
     }
 
+    const submitBtn = document.querySelector('#edit-yield-modal .btn-success') || document.activeElement;
+
     try {
-        const data = await apiCall('/plots/update_yield.php', {
+        UI.loading.button(submitBtn, true);
+
+        const data = await apiCallWithUI('/plots/update_yield.php', {
             method: 'POST',
             body: JSON.stringify({
                 plot_id,
+                year,
                 season,
-                yield: yield_kg,
+                yield_kg,
                 notes
             })
-        });
+        }, 'Saving Yield...');
 
         if (data.success) {
             closeEditYieldModal();
             loadPlots();
-            alert('Yield updated successfully!');
+            UI.message.success('Success', 'Yield updated successfully!');
 
             // Log activity
             const plotLot = document.getElementById('edit-plot-lot').textContent;
@@ -686,43 +695,29 @@ async function saveYield() {
                 entity_id: plot_id,
                 new_value: { yield: yield_kg, season: season }
             });
-        } else {
-            alert(data.error || 'Error updating yield');
         }
     } catch (error) {
-        alert('Error updating yield');
+        console.error(error);
+    } finally {
+        UI.loading.button(submitBtn, false);
     }
 }
 
 async function deletePlot(plotId, plotLot) {
-    if (!confirm(`Are you sure you want to delete plot ${plotLot}?`)) return;
-    try {
-        const data = await apiCall('/plots/delete_plot.php', {
-            method: 'POST',
-            body: JSON.stringify({ plot_id: plotId })
+    deleteWithConfirmation('plot', plotLot, plotId, () => {
+        loadPlots();
+        // Log activity (optional, if deleteWithConfirmation handles success message)
+        logActivity('DELETE_PLOT', `Deleted plot ${plotLot}`, {
+            entity_type: 'plot',
+            entity_id: plotId
         });
-        if (data.success) {
-            loadPlots();
-            alert('Plot deleted successfully!');
-
-            // Log activity
-            logActivity('DELETE_PLOT', `Deleted plot ${plotLot}`, {
-                entity_type: 'plot',
-                entity_id: plotId
-            });
-        } else {
-            alert(data.error || 'Error deleting plot');
-        }
-    } catch (error) {
-        alert('Error deleting plot');
-    }
+    });
 }
 
 // Location Hierarchy Management
 async function loadLocationHierarchy() {
     try {
-        const response = await fetch(`${API_BASE}/locations/get_hierarchy.php`);
-        const data = await response.json();
+        const data = await apiCall('/locations/get_hierarchy.php');
 
         if (data.success) {
             locationHierarchy = {

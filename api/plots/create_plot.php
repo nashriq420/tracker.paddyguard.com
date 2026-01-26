@@ -42,8 +42,8 @@ $user = $userStmt->fetch(PDO::FETCH_ASSOC);
 $input = file_get_contents("php://input");
 $data = json_decode($input);
 
-if (!$data || !isset($data->plot_lot) || !isset($data->farmer_id) || !isset($data->location_id) || !isset($data->region)) {
-    die(json_encode(["error" => "Missing required fields: plot_lot, farmer_id, location_id, region"]));
+if (!$data || !isset($data->plot_lot) || !isset($data->farmer_id) || !isset($data->location_id)) {
+    die(json_encode(["error" => "Missing required fields: plot_lot, farmer_id, location_id"]));
 }
 
 try {
@@ -59,19 +59,22 @@ try {
     $farmerStmt->execute([$data->farmer_id]);
     $farmer = $farmerStmt->fetch(PDO::FETCH_ASSOC);
 
-    // Get Location and Region names
-    $locQuery = $conn->prepare("
-        SELECT l.location_name, r.authority as region_name 
+    // Get location and region details
+    $locStmt = $conn->prepare("
+        SELECT l.location_name, r.region_name, r.authority
         FROM locations l
-        JOIN cooperations c ON l.cooperation_id = c.id
-        JOIN regions r ON c.region_id = r.id
+        LEFT JOIN cooperations c ON l.cooperation_id = c.id
+        LEFT JOIN regions r ON c.region_id = r.id
         WHERE l.id = ?
     ");
-    $locQuery->execute([$data->location_id]);
-    $locResult = $locQuery->fetch(PDO::FETCH_ASSOC);
+    $locStmt->execute([$data->location_id]);
+    $locData = $locStmt->fetch(PDO::FETCH_ASSOC);
 
-    $location_name = $locResult['location_name'] ?? '';
-    $region_name = $locResult['region_name'] ?? '';
+    // Fallback or extraction
+    $locationName = $locData['location_name'] ?? '';
+    // Prefer authority if available (as seen in log_activity), else region_name
+    $regionName = $locData['authority'] ?? $locData['region_name'] ?? '';
+
 
     $stmt = $conn->prepare("INSERT INTO plots (plot_lot, farmer_id, location_id, region, location) 
                            VALUES (?, ?, ?, ?, ?)");
@@ -80,8 +83,8 @@ try {
         $data->plot_lot,
         $data->farmer_id,
         $data->location_id,
-        $region_name,
-        $location_name
+        $regionName,
+        $locationName
     ]);
 
     if ($result) {

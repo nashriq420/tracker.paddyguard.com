@@ -1,7 +1,5 @@
 <?php
-// api/plots/delete_plot.php - WITH LOGGING (updated version)
-// Replace the existing delete_plot.php with this version
-
+// api/plots/delete_plot.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -11,10 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "paddygua_tracker_user";
-$password = "~HYGPSd_OS,2kzQ]";
+// 1. Use shared connection
+require_once '../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
@@ -94,16 +90,7 @@ try {
     $result = $deletePlot->execute([$data->plot_id]);
 
     if ($result) {
-        // Log critical deletion
-        logCriticalEvent(
-            $conn,
-            'plot_deleted',
-            "Plot deleted: {$plotInfo['plot_lot']} (Farmer: {$plotInfo['farmer_name']})",
-            $decoded['user_id'],
-            'medium'
-        );
-
-        // Log activity
+        // Log activity (Removed undefined logCriticalEvent)
         logActivity(
             $conn,
             $decoded['user_id'],
@@ -112,7 +99,8 @@ try {
             'delete_plot',
             "Deleted plot: {$plotInfo['plot_lot']}",
             [
-                'plot_id' => $data->plot_id,
+                'entity_type' => 'plot',
+                'entity_id' => $data->plot_id,
                 'plot_lot' => $plotInfo['plot_lot'],
                 'farmer_name' => $plotInfo['farmer_name'],
                 'yields_deleted' => $plotInfo['yield_count'],
