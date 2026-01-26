@@ -42,7 +42,7 @@ if (!$data || !isset($data->plot_id) || !isset($data->year) || !isset($data->sea
 
 try {
     // Get plot information
-    $plotStmt = $conn->prepare("SELECT plot_lot FROM plots WHERE id = ?");
+    $plotStmt = $conn->prepare("SELECT plot_lot, region, location FROM plots WHERE id = ?");
     $plotStmt->execute([$data->plot_id]);
     $plot = $plotStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -88,7 +88,12 @@ try {
             $user['role'] ?? 'farmer',
             'Yield Updated',
             $description,
-            ['entity_type' => 'plot', 'entity_id' => $data->plot_id]
+            [
+                'entity_type' => 'plot',
+                'entity_id' => $data->plot_id,
+                'region_name' => $plot['region'],
+                'location_name' => $plot['location']
+            ]
         );
 
         echo json_encode([

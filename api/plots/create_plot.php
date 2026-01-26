@@ -103,7 +103,9 @@ try {
                 'plot_lot' => $data->plot_lot,
                 'farmer_id' => $data->farmer_id,
                 'farmer_name' => $farmer['name'],
-                'location_id' => $data->location_id
+                'location_id' => $data->location_id,
+                'region_name' => $regionName,
+                'location_name' => $locationName
             ]
         );
 

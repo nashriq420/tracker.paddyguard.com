@@ -53,6 +53,21 @@ $token = base64_encode(json_encode([
     'region' => $user['authority'] ?? $user['region']
 ]));
 
+// Log successfully login
+logActivity(
+    $conn,
+    $user['id'],
+    $user['name'],
+    $user['role'],
+    'login',
+    "User logged in",
+    [
+        'region_name' => $user['region_text'] ?? $user['region'],
+        'location_name' => $user['location_text'] ?? $user['location'],
+        'location_id' => $user['location_id']
+    ]
+);
+
 // Return success
 echo json_encode([
     "success" => true,

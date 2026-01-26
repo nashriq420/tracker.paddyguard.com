@@ -14,38 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 // Database connection
 require_once '../auth/connection.php';
 
-// Activity logging function
-function logActivity($conn, $user_id, $plot_id, $activity_type, $description = null)
-{
-    try {
-        $conn->exec("
-            CREATE TABLE IF NOT EXISTS activity_logs (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                plot_id INT,
-                activity_type VARCHAR(100) NOT NULL,
-                description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
-                INDEX idx_user_created (user_id, created_at DESC),
-                INDEX idx_plot (plot_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-        ");
-
-        $stmt = $conn->prepare("
-            INSERT INTO activity_logs (user_id, plot_id, activity_type, description)
-            VALUES (?, ?, ?, ?)
-        ");
-
-        $stmt->execute([$user_id, $plot_id, $activity_type, $description]);
-
-        return true;
-    } catch (PDOException $e) {
-        error_log("Failed to log activity: " . $e->getMessage());
-        return false;
-    }
-}
+// Shared logging
+require_once __DIR__ . '/../logs/log_activity.php';
 
 // Verify token
 $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
@@ -137,10 +107,15 @@ $filepath = $upload_dir . $new_filename;
 // Move uploaded file
 if (move_uploaded_file($file['tmp_name'], $filepath)) {
     try {
-        // Get plot information for activity log
-        $plotStmt = $conn->prepare("SELECT plot_lot FROM plots WHERE id = ?");
+        // Get plot info for logging (including region/location)
+        $plotStmt = $conn->prepare("SELECT plot_lot, region, location, farmer_id FROM plots WHERE id = ?");
         $plotStmt->execute([$plot_id]);
         $plot = $plotStmt->fetch(PDO::FETCH_ASSOC);
+
+        // Get user info for logging
+        $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+        $userStmt->execute([$user_id]);
+        $user = $userStmt->fetch(PDO::FETCH_ASSOC);
 
         // Save to database
         $query = "INSERT INTO photos (plot_id, farmer_id, filename, filepath, latitude, longitude) 
@@ -160,8 +135,23 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
 
         // Log activity
         $gpsInfo = ($latitude && $longitude) ? "with GPS coordinates" : "without GPS data";
-        $description = "Uploaded photo for plot " . ($plot['plot_lot'] ?? 'Unknown') . " " . $gpsInfo;
-        logActivity($conn, $user_id, $plot_id, 'Photo Uploaded', $description);
+
+        logActivity(
+            $conn,
+            $user_id,
+            $user['name'] ?? 'Unknown',
+            $user['role'] ?? 'Unknown',
+            'upload_photo',
+            "Uploaded photo for plot " . ($plot['plot_lot'] ?? 'Unknown'),
+            [
+                'entity_type' => 'photo',
+                'entity_id' => $conn->lastInsertId(),
+                'plot_lot' => $plot['plot_lot'] ?? null,
+                'region_name' => $plot['region'] ?? null,
+                'location_name' => $plot['location'] ?? null,
+                'gps_available' => ($latitude && $longitude)
+            ]
+        );
 
         echo json_encode([
             "success" => true,

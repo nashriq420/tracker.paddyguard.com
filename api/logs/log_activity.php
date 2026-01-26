@@ -38,17 +38,20 @@ function logActivity($conn, $user_id, $user_name, $user_role, $activity_type, $d
     $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
 
     // Prepare additional data
-    $additional_data = [
-        'entity_type' => $options['entity_type'] ?? null,
-        'entity_id' => $options['entity_id'] ?? null,
-        'entity_name' => $options['entity_name'] ?? null,
-        'old_value' => $options['old_value'] ?? null,
-        'new_value' => $options['new_value'] ?? null,
-        'location_id' => $options['location_id'] ?? null,
-        'region_name' => $options['region_name'] ?? null
-    ];
+    // We merge specifically typed keys (for consistency) with all other passed options
+    // This ensures we capture 'location_name', 'plot_lot', etc., which were previously excluded
+    $additional_data = array_merge([
+        'entity_type' => null,
+        'entity_id' => null,
+        'entity_name' => null,
+        'old_value' => null,
+        'new_value' => null,
+        'location_id' => null,
+        'region_name' => null,
+        'location_name' => null
+    ], $options);
 
-    // Filter out nulls to keep JSON clean (optional, but good practice)
+    // Filter out nulls to keep JSON clean
     $additional_data = array_filter($additional_data, function ($v) {
         return !is_null($v);
     });

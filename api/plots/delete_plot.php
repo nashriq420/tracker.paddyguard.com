@@ -59,7 +59,7 @@ if (!$data || !isset($data->plot_id)) {
 try {
     // Get plot info before deletion
     $plotStmt = $conn->prepare("
-        SELECT p.plot_lot, u.name as farmer_name, 
+        SELECT p.plot_lot, p.region, p.location, p.location_id, u.name as farmer_name, 
                COUNT(DISTINCT y.id) as yield_count,
                COUNT(DISTINCT ph.id) as photo_count
         FROM plots p
@@ -90,7 +90,7 @@ try {
     $result = $deletePlot->execute([$data->plot_id]);
 
     if ($result) {
-        // Log activity (Removed undefined logCriticalEvent)
+        // Log activity
         logActivity(
             $conn,
             $decoded['user_id'],
@@ -103,6 +103,9 @@ try {
                 'entity_id' => $data->plot_id,
                 'plot_lot' => $plotInfo['plot_lot'],
                 'farmer_name' => $plotInfo['farmer_name'],
+                'region_name' => $plotInfo['region'],
+                'location_name' => $plotInfo['location'],
+                'location_id' => $plotInfo['location_id'],
                 'yields_deleted' => $plotInfo['yield_count'],
                 'photos_deleted' => $plotInfo['photo_count']
             ]
