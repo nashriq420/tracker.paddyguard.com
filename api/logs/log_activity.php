@@ -81,6 +81,27 @@ function logActivity($conn, $user_id, $user_name, $user_role, $activity_type, $d
     return true;
 }
 
+/**
+ * Log critical event
+ */
+function logCriticalEvent($conn, $activity_type, $description, $user_id, $severity = 'high')
+{
+    // Get user details if missing (helper within helper)
+    $stmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+    $stmt->execute([$user_id]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return logActivity(
+        $conn,
+        $user_id,
+        $user['name'] ?? 'Unknown',
+        $user['role'] ?? 'system',
+        $activity_type,
+        $description,
+        ['severity' => $severity]
+    );
+}
+
 // If called directly via POST (for manual logging)
 if (basename($_SERVER['PHP_SELF']) == 'log_activity.php' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
@@ -106,6 +127,14 @@ if (basename($_SERVER['PHP_SELF']) == 'log_activity.php' && $_SERVER['REQUEST_ME
 
     // Get user details
     $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");
+    $userStmt->execute([$decoded['user_id']]);
+    $user = $userStmt->fetch(PDO::FETCH_ASSOC);
+
+    // Prepare options
+    $options = (array) $input;
+    unset($options['activity_type']);
+    unset($options['description']);
+
     try {
         $result = logActivity(
             $conn,

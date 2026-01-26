@@ -64,9 +64,9 @@ function logout() {
 async function apiCall(endpoint, options = {}) {
     // Default to no loading spinner for data fetching
     return apiCallWithUI(endpoint, {
-        ...options,
         showLoading: false,
-        showError: true
+        showError: true,
+        ...options
     });
 }
 
@@ -562,11 +562,7 @@ async function addFarmer() {
             loadFarmers();
             UI.message.success('Success', 'Farmer created successfully!');
 
-            // Log activity (fire and forget generally, or rely on backend logs mostly)
-            logActivity('CREATE_FARMER', `Created new farmer: ${name}`, {
-                entity_type: 'user',
-                entity_name: name
-            });
+
         }
     } catch (error) {
         // Error already shown by apiCallWithUI usually, but if not:
@@ -615,12 +611,7 @@ async function addPlot() {
             loadPlots();
             UI.message.success('Success', 'Plot created successfully!');
 
-            // Log activity
-            const farmerName = document.getElementById('new-plot-farmer').options[document.getElementById('new-plot-farmer').selectedIndex].text;
-            logActivity('CREATE_PLOT', `Created plot ${plot_lot} for ${farmerName}`, {
-                entity_type: 'plot',
-                entity_name: plot_lot
-            });
+
         }
     } catch (error) {
         console.error(error);
@@ -688,13 +679,7 @@ async function saveYield() {
             loadPlots();
             UI.message.success('Success', 'Yield updated successfully!');
 
-            // Log activity
-            const plotLot = document.getElementById('edit-plot-lot').textContent;
-            logActivity('UPDATE_YIELD', `Updated yield for plot ${plotLot}: Season ${season}, ${yield_kg}kg`, {
-                entity_type: 'plot',
-                entity_id: plot_id,
-                new_value: { yield: yield_kg, season: season }
-            });
+
         }
     } catch (error) {
         console.error(error);
@@ -706,11 +691,7 @@ async function saveYield() {
 async function deletePlot(plotId, plotLot) {
     deleteWithConfirmation('plot', plotLot, plotId, () => {
         loadPlots();
-        // Log activity (optional, if deleteWithConfirmation handles success message)
-        logActivity('DELETE_PLOT', `Deleted plot ${plotLot}`, {
-            entity_type: 'plot',
-            entity_id: plotId
-        });
+
     });
 }
 
@@ -858,6 +839,7 @@ async function logActivity(activityType, description, options = {}) {
     try {
         await apiCall('/logs/log_activity.php', {
             method: 'POST',
+            showError: false, // Don't show UI error for background logging
             body: JSON.stringify({
                 activity_type: activityType,
                 description: description,

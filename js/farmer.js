@@ -377,7 +377,7 @@ window.viewPlotPhotos = function (plotId) {
 
             return `
                         <div class="photo-item">
-                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')">
+                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="viewImage('${photo.filepath}')" style="cursor: pointer;">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
                                 ${hasGPS ?
@@ -396,6 +396,22 @@ window.viewPlotPhotos = function (plotId) {
 
 window.closePlotPhotosModal = function () {
     document.getElementById('plot-photos-modal').classList.remove('active');
+}
+
+// Image Preview Modal Functions
+window.viewImage = function (url) {
+    const modal = document.getElementById('image-preview-modal');
+    const img = document.getElementById('preview-image');
+    img.src = url;
+    modal.classList.add('active');
+}
+
+window.closeImageModal = function () {
+    const modal = document.getElementById('image-preview-modal');
+    modal.classList.remove('active');
+    setTimeout(() => {
+        document.getElementById('preview-image').src = '';
+    }, 300);
 }
 
 // View Plot Details with Photos
@@ -469,7 +485,7 @@ window.viewPlotDetails = function (plotId) {
 
                 return `
                         <div class="photo-item">
-                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')" style="cursor: pointer;">
+                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="viewImage('${photo.filepath}')" style="cursor: pointer;">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
                                 ${hasGPS ?
