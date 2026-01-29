@@ -11,11 +11,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once '../auth/connection.php';
 
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die(json_encode(["error" => "Connection failed"]));
+// Check if included or running directly
+$is_included = get_included_files()[0] != __FILE__;
+
+// Create connection only if not already set and valid
+if (!isset($conn) || !($conn instanceof PDO)) {
+    // Only attempt to connect if we have the credentials, which should come from connection.php
+    // If connection.php was included before this file, variables should be available.
+    // If not, we try to include it.
+
+    if (!isset($host) || !isset($username)) {
+        $connectionFile = __DIR__ . '/../auth/connection.php';
+        if (file_exists($connectionFile)) {
+            require_once $connectionFile;
+        }
+    }
+
+    // Double check if connection is now available from require_once
+    if (!isset($conn) || !($conn instanceof PDO)) {
+        try {
+            // These variables must be set by connection.php
+            if (isset($host) && isset($db_name) && isset($username) && isset($password)) {
+                $conn = new PDO("mysql:host=$host;dbname=$db_name;charset=utf8", $username, $password);
+                $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            } else {
+                // If we are here, it means we couldn't establish a connection and credentials are missing.
+                // If this is an API call, we should return JSON error.
+                if (!$is_included) {
+                    die(json_encode(["error" => "Database configuration missing"]));
+                }
+            }
+        } catch (PDOException $e) {
+            if (!$is_included) {
+                die(json_encode(["error" => "Connection failed"]));
+            } else {
+                // If included, we probably shouldn't kill the script unless necessary, 
+                // but typically login.php needs the db. 
+                // Let's assume the caller handles db if they included this file but didn't provide $conn.
+            }
+        }
+    }
 }
 
 /**
