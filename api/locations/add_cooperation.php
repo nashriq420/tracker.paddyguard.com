@@ -8,27 +8,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
-
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die(json_encode(["error" => "Connection failed"]));
+// Connection
+require_once '../auth/connection.php';
+if (!isset($conn)) {
+    die(json_encode(["error" => "Database connection failed"]));
 }
+require_once(__DIR__ . '/../config/database.php');
 
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    die(json_encode(["error" => "No token"]));
-}
+// Verify token using centralized function
+$decoded = verifyToken();
+$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
-$token = $matches[1];
-$decoded = json_decode(base64_decode($token), true);
-if (!$decoded || $decoded['role'] !== 'admin') {
+if (!$decoded || !isset($decoded['user_id']) || $decoded['role'] !== 'admin') {
     http_response_code(403);
     die(json_encode(["error" => "Access denied"]));
 }

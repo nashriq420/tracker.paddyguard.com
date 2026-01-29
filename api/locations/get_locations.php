@@ -8,22 +8,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
-
-try {
-    $conn = new PDO(
-        "mysql:host=$host;dbname=$db_name;charset=utf8mb4",
-        $username,
-        $password,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(["error" => "Database connection failed"]);
-    exit;
+// Connection is already established in connection.php
+require_once '../auth/connection.php';
+if (!isset($conn)) {
+    die(json_encode(["error" => "Database connection failed"]));
 }
 
 try {

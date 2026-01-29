@@ -13,18 +13,9 @@ require_once '../auth/connection.php';
 require_once(__DIR__ . '/../logs/log_activity.php');
 
 // ... (Token validation code remains the same) ...
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    die(json_encode(["error" => "No token provided"]));
-}
-$token = $matches[1];
-$decoded = json_decode(base64_decode($token), true);
-
-if (!$decoded || !isset($decoded['user_id'])) {
-    http_response_code(401);
-    die(json_encode(["error" => "Invalid token"]));
-}
+// Verify token using centralized function
+$decoded = verifyToken();
+$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 $user_id = $decoded['user_id'];
 $role = $decoded['role'];

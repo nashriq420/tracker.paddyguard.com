@@ -14,11 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS')
 require_once '../auth/connection.php';
 
 // 1. Verify Token
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    die(json_encode(["success" => false, "error" => "No token provided"]));
-}
+// 1. Verify Token
+$decoded = verifyToken();
 
 try {
     // 2. Check Database Table
@@ -93,8 +90,35 @@ try {
         $params[] = $offset;
 
         // Execute main query
+        // Execute main query
         $stmt = $conn->prepare($query);
-        $stmt->execute($params);
+
+        // Bind parameters manually to handle LIMIT/OFFSET as integers
+        $paramIndex = 1;
+        foreach ($params as $param) {
+            // If this is one of our limit/offset params (the last two), bind as INT
+            if ($param === $limit || $param === $offset) {
+                $stmt->bindValue($paramIndex, $param, PDO::PARAM_INT);
+            } else {
+                $stmt->bindValue($paramIndex, $param);
+            }
+            $paramIndex++;
+        }
+        // Actually, matching by value is risky if limit=offset or matches other params. 
+        // Better approach: bind the non-limit params first, then limit/offset.
+        // But $params already has them at the end.
+
+        // Let's rewrite the binding logic to be safer.
+        // We know LIMIT and OFFSET are the last two parameters added to $params in the code above.
+        // $params has N elements. N-1 is offset, N-2 is limit.
+
+        for ($i = 0; $i < count($params) - 2; $i++) {
+            $stmt->bindValue($i + 1, $params[$i]);
+        }
+        $stmt->bindValue(count($params) - 1, $limit, PDO::PARAM_INT);
+        $stmt->bindValue(count($params), $offset, PDO::PARAM_INT);
+
+        $stmt->execute();
         $dbLogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Normalize logs for frontend

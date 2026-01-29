@@ -8,35 +8,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
-
-try {
-    $conn = new PDO(
-        "mysql:host=$host;dbname=$db_name;charset=utf8mb4",
-        $username,
-        $password,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(["error" => "Database connection failed"]);
-    exit;
+// Connection is already established in connection.php
+require_once '../auth/connection.php';
+if (!isset($conn)) {
+    die(json_encode(["error" => "Database connection failed"]));
 }
 
-/* ---------- AUTH (Admin Only) ---------- */
+require_once(__DIR__ . '/../config/database.php');
 
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    echo json_encode(["error" => "No token provided"]);
-    exit;
-}
-
-$decoded = json_decode(base64_decode($matches[1]), true);
+// Verify token using centralized function
+$decoded = verifyToken();
+$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 if (
     !$decoded ||

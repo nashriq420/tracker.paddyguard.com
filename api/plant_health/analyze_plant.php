@@ -10,7 +10,8 @@ error_log("POST data: " . print_r($_POST, true));
 error_log("FILES data: " . print_r($_FILES, true));
 error_log("HEADERS: " . print_r(getallheaders(), true));
 
-if (ob_get_level()) ob_end_clean();
+if (ob_get_level())
+    ob_end_clean();
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
@@ -29,20 +30,21 @@ define('GEMINI_API_KEY', 'AIzaSyCtyzVaZwxG22zZka9oU3JkYH2ONTVavO0');
 require_once '../auth/connection.php';
 
 // Function to analyze plant with Gemini AI
-function analyzeWithGemini($imagePath) {
+function analyzeWithGemini($imagePath)
+{
     $apiKey = GEMINI_API_KEY;
-    
+
     if ($apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
         throw new Exception("Gemini API key not configured");
     }
-    
+
     // Read and encode image
     $imageData = file_get_contents($imagePath);
     $base64Image = base64_encode($imageData);
-    
+
     // Gemini API endpoint
     $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . $apiKey;
-    
+
     $prompt = "You are an expert agricultural AI specializing in rice/paddy plant health diagnostics. 
 
 Analyze this image of a rice plant and provide:
@@ -55,7 +57,7 @@ Analyze this image of a rice plant and provide:
 6. **Preventive Measures**: How to prevent this in the future
 
 Be specific, practical, and use simple language that farmers can understand.";
-    
+
     $payload = [
         'contents' => [
             [
@@ -77,7 +79,7 @@ Be specific, practical, and use simple language that farmers can understand.";
             'maxOutputTokens' => 2048
         ]
     ];
-    
+
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_POST, true);
@@ -85,37 +87,38 @@ Be specific, practical, and use simple language that farmers can understand.";
     curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
     curl_setopt($ch, CURLOPT_TIMEOUT, 30);
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-    
+
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
     curl_close($ch);
-    
+
     if ($curlError) {
         throw new Exception("Network error: " . $curlError);
     }
-    
+
     if ($httpCode !== 200) {
         throw new Exception("Gemini API error (HTTP $httpCode): " . substr($response, 0, 200));
     }
-    
+
     $result = json_decode($response, true);
-    
+
     if (!isset($result['candidates'][0]['content']['parts'][0]['text'])) {
         throw new Exception("Invalid response from Gemini AI");
     }
-    
+
     $analysisText = $result['candidates'][0]['content']['parts'][0]['text'];
     return parseGeminiResponse($analysisText);
 }
 
-function parseGeminiResponse($text) {
+function parseGeminiResponse($text)
+{
     $analysis = [
         'full_text' => $text,
         'health_status' => 'Unknown',
         'urgency_level' => 'Medium'
     ];
-    
+
     if (preg_match('/Health Status[:\s]*([^\n]+)/i', $text, $matches)) {
         $status = trim($matches[1]);
         if (stripos($status, 'healthy') !== false) {
@@ -132,7 +135,7 @@ function parseGeminiResponse($text) {
             $analysis['urgency_level'] = 'Medium';
         }
     }
-    
+
     if (preg_match('/Urgency Level[:\s]*([^\n]+)/i', $text, $matches)) {
         $urgency = trim($matches[1]);
         if (stripos($urgency, 'critical') !== false) {
@@ -145,7 +148,7 @@ function parseGeminiResponse($text) {
             $analysis['urgency_level'] = 'Low';
         }
     }
-    
+
     return $analysis;
 }
 
@@ -156,21 +159,16 @@ try {
     error_log("PHP upload_max_filesize: " . ini_get('upload_max_filesize'));
     error_log("PHP post_max_size: " . ini_get('post_max_size'));
     error_log("PHP max_file_uploads: " . ini_get('max_file_uploads'));
-    
-    // ✅ STEP 2: Verify authentication token
-    $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-    
-    if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-        throw new Exception("No token provided");
-    }
 
-    $token = $matches[1];
-    $decoded = json_decode(base64_decode($token), true);
+    // ✅ STEP 2: Verify authentication token
+    require_once(__DIR__ . '/../config/database.php');
+    $decoded = verifyToken();
+    $token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
     if (!$decoded || !isset($decoded['user_id'])) {
         throw new Exception("Invalid token");
     }
-    
+
     $user_id = $decoded['user_id'];
     error_log("Authenticated User ID: " . $user_id);
 
@@ -178,13 +176,13 @@ try {
     if (empty($_FILES)) {
         throw new Exception("No files received by server. Check PHP upload settings or file size limit.");
     }
-    
+
     // ✅ STEP 4: Validate input with detailed error messages
     if (!isset($_FILES['photo'])) {
         $available = array_keys($_FILES);
         throw new Exception("No 'photo' field found. Available fields: " . implode(', ', $available));
     }
-    
+
     if (!isset($_POST['plot_id'])) {
         $available = array_keys($_POST);
         throw new Exception("No 'plot_id' field found. Available POST fields: " . implode(', ', $available));
@@ -192,10 +190,10 @@ try {
 
     $plot_id = intval($_POST['plot_id']);
     $file = $_FILES['photo'];
-    
+
     error_log("Plot ID: " . $plot_id);
     error_log("File details: " . print_r($file, true));
-    
+
     // ✅ Check file upload errors
     if ($file['error'] !== UPLOAD_ERR_OK) {
         $errorMessages = [
@@ -212,15 +210,15 @@ try {
 
     $allowed = ['jpg', 'jpeg', 'png'];
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    
+
     if (!in_array($ext, $allowed)) {
         throw new Exception("Invalid file type '$ext'. Only JPG and PNG allowed.");
     }
 
     if ($file['size'] > 5 * 1024 * 1024) {
-        throw new Exception("File too large (" . round($file['size']/1024/1024, 2) . "MB). Maximum 5MB.");
+        throw new Exception("File too large (" . round($file['size'] / 1024 / 1024, 2) . "MB). Maximum 5MB.");
     }
-    
+
     if ($file['size'] === 0) {
         throw new Exception("File is empty (0 bytes)");
     }
@@ -234,7 +232,7 @@ try {
     ");
     $rateLimitStmt->execute([$user_id]);
     $rateCheck = $rateLimitStmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($rateCheck && $rateCheck['count'] >= 3) {
         throw new Exception("Please wait a moment before analyzing another plant. Limit: 3 analyses per minute.");
     }
@@ -289,20 +287,20 @@ try {
     $stmt = $conn->prepare("INSERT INTO plant_health_analyses 
         (plot_id, farmer_id, image_path, health_status, analysis_result, urgency_level) 
         VALUES (?, ?, ?, ?, ?, ?)");
-    
+
     $insertResult = $stmt->execute([
-        $plot_id, 
-        $user_id, 
-        $db_filepath, 
-        $status, 
-        $analysis_text, 
+        $plot_id,
+        $user_id,
+        $db_filepath,
+        $status,
+        $analysis_text,
         $urgency
     ]);
-    
+
     if (!$insertResult) {
         throw new Exception("Failed to save analysis to database");
     }
-    
+
     $analysis_id = $conn->lastInsertId();
     error_log("Saved to DB with ID: " . $analysis_id);
 
@@ -318,11 +316,11 @@ try {
             INDEX idx_user (user_id),
             INDEX idx_plot (plot_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        
+
         $logStmt = $conn->prepare("INSERT INTO activity_logs 
             (user_id, plot_id, activity_type, description) 
             VALUES (?, ?, ?, ?)");
-        
+
         $logStmt->execute([
             $user_id,
             $plot_id,
@@ -347,10 +345,10 @@ try {
 } catch (Exception $e) {
     error_log("ERROR: " . $e->getMessage());
     error_log("Stack trace: " . $e->getTraceAsString());
-    
+
     http_response_code(400);
     echo json_encode([
-        "success" => false, 
+        "success" => false,
         "error" => $e->getMessage(),
         "debug" => [
             "files_received" => !empty($_FILES),

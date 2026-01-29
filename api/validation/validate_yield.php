@@ -10,26 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once '../auth/connection.php';
 
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die(json_encode(["error" => "Connection failed"]));
+// Connection is already established in connection.php
+if (!isset($conn)) {
+    die(json_encode(["error" => "Database connection failed"]));
 }
 
-// Verify token
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    die(json_encode(["error" => "No token provided"]));
-}
-
-$token = $matches[1];
-$decoded = json_decode(base64_decode($token), true);
-if (!$decoded || !isset($decoded['user_id'])) {
-    http_response_code(401);
-    die(json_encode(["error" => "Invalid token"]));
-}
+// Verify token using centralized function
+$decoded = verifyToken();
+$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 // Get validation rules from settings table
 function getValidationRules($conn)

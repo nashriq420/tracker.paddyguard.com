@@ -8,27 +8,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$db_name = "paddygua_tracker";
-$username = "root";
-$password = "";
+require_once(__DIR__ . '/../config/database.php');
+require_once '../auth/connection.php'; // Ensure $conn is available for the script's operations
 
-try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die(json_encode(["error" => "Connection failed"]));
-}
+// Verify token using centralized function
+$decoded = verifyToken();
+$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
-if (!$authHeader || !preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    http_response_code(401);
-    die(json_encode(["error" => "No token"]));
-}
-
-$token = $matches[1];
-$decoded = json_decode(base64_decode($token), true);
-if (!$decoded || $decoded['role'] !== 'admin') {
+if (!$decoded || !isset($decoded['user_id']) || $decoded['role'] !== 'admin') {
     http_response_code(403);
     die(json_encode(["error" => "Access denied"]));
 }
@@ -40,8 +27,8 @@ if (!$input || !isset($input->id) || !isset($input->cooperation_code) || !isset(
 }
 
 try {
-    $stmt = $conn->prepare("UPDATE cooperation SET cooperation_code = ?, cooperation_name = ?, region_id = ? WHERE id = ?");
-    $stmt->execute([strtoupper($input->cooperation_code), $input->cooperation_name, $input->authority, $input->region_id, $input->id]);
+    $stmt = $conn->prepare("UPDATE cooperations SET cooperation_code = ?, cooperation_name = ?, region_id = ? WHERE id = ?");
+    $stmt->execute([strtoupper($input->cooperation_code), $input->cooperation_name, $input->region_id, $input->id]);
 
     echo json_encode(["success" => true, "message" => "Cooperation updated"]);
 } catch (PDOException $e) {

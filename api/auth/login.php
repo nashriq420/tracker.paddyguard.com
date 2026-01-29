@@ -53,11 +53,19 @@ try {
     }
 
     // Create token
-    $token = base64_encode(json_encode([
+    $payload = [
+        'iss' => "http://tracker.paddyguard.com.test",
+        'aud' => "http://tracker.paddyguard.com.test",
+        'iat' => time(),
+        'nbf' => time(),
+        'exp' => time() + (60 * 60 * 24), // 24 hours
         'user_id' => $user['id'],
         'role' => $user['role'],
         'region' => $user['authority'] ?? $user['region']
-    ]));
+    ];
+
+    $secret = $_ENV['JWT_SECRET'] ?? 'default_secret_please_change';
+    $token = \Firebase\JWT\JWT::encode($payload, $secret, 'HS256');
 
     // Log successfully login
     logActivity(
