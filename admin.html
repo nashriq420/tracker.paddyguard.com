@@ -35,9 +35,15 @@
             <span class="badge badge-admin">ADMIN</span>
         </div>
         <div class="navbar-user">
-            <div id="google_translate_element" style="margin-right: 15px;"></div>
             <div class="user-info">
-                <div class="name" id="user-name"></div>
+                <div class="name-row">
+                    <span class="name" id="user-name"></span>
+                    <div id="google_translate_element" class="translate-widget"></div>
+                    <select id="language-select" class="language-select" aria-label="Translate language">
+                        <option value="">EN</option>
+                        <option value="ms">BM</option>
+                    </select>
+                </div>
                 <div class="role">Administrator</div>
             </div>
             <button class="btn btn-danger" onclick="logout()">Logout</button>
@@ -368,6 +374,10 @@
                         <option value="IADA Barat Laut">IADA Barat Laut</option>
                         <option value="MADA">MADA</option>
                     </select>
+                    <label class="checkbox-filter">
+                        <input type="checkbox" id="show-all-plots">
+                        <span>Show all plots</span>
+                    </label>
                 </div>
 
                 <div class="table-container">

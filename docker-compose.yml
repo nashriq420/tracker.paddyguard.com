@@ -10,6 +10,7 @@ services:
       DB_PASS: paddy_pass
       JWT_SECRET: change_this_secret_for_production
     volumes:
+      - ./:/var/www/html
       - ./uploads:/var/www/html/uploads
     depends_on:
       db:

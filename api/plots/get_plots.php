@@ -32,24 +32,37 @@ $search = isset($_GET['search']) ? $_GET['search'] : '';
 $regionFilter = isset($_GET['region']) ? $_GET['region'] : '';
 $locationFilter = isset($_GET['location']) ? $_GET['location'] : '';
 $summaryOnly = isset($_GET['summary_only']) ? (int)$_GET['summary_only'] : 0;
+$selectedYear = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
+$showAll = isset($_GET['show_all']) ? (int)$_GET['show_all'] : 0;
 
 if ($page < 1) $page = 1;
 if ($limit < 1 || $limit > 100) $limit = 25;
+$selectedYear = max(2019, min(2026, $selectedYear));
 $offset = ($page - 1) * $limit;
 
 try {
+    $yieldYears = range(2019, 2026);
+    $yieldJoins = "";
+    $yieldSelects = [];
+
+    foreach ($yieldYears as $year) {
+        $season1Alias = "y{$year}s1";
+        $season2Alias = "y{$year}s2";
+        $yieldJoins .= "
+              LEFT JOIN yields {$season1Alias} ON p.id = {$season1Alias}.plot_id AND {$season1Alias}.year = {$year} AND {$season1Alias}.season = '1'
+              LEFT JOIN yields {$season2Alias} ON p.id = {$season2Alias}.plot_id AND {$season2Alias}.year = {$year} AND {$season2Alias}.season = '2'";
+        $yieldSelects[] = "{$season1Alias}.yield_kg as season1_{$year}";
+        $yieldSelects[] = "{$season2Alias}.yield_kg as season2_{$year}";
+    }
+
+    $yieldSelectSql = implode(",\n                      ", $yieldSelects);
+
     $baseJoins = " FROM plots p
               LEFT JOIN users u ON p.farmer_id = u.id
               LEFT JOIN locations l ON p.location_id = l.id
               LEFT JOIN cooperations c ON l.cooperation_id = c.id
               LEFT JOIN regions r ON c.region_id = r.id
-              LEFT JOIN states s ON r.state_id = s.id
-              LEFT JOIN yields y1 ON p.id = y1.plot_id AND y1.year = 2024 AND y1.season = '1'
-              LEFT JOIN yields y2 ON p.id = y2.plot_id AND y2.year = 2024 AND y2.season = '2'
-              LEFT JOIN yields y3 ON p.id = y3.plot_id AND y3.year = 2025 AND y3.season = '1'
-              LEFT JOIN yields y4 ON p.id = y4.plot_id AND y4.year = 2025 AND y4.season = '2'
-              LEFT JOIN yields y5 ON p.id = y5.plot_id AND y5.year = 2026 AND y5.season = '1'
-              LEFT JOIN yields y6 ON p.id = y6.plot_id AND y6.year = 2026 AND y6.season = '2'
+              LEFT JOIN states s ON r.state_id = s.id" . $yieldJoins . "
               WHERE 1=1";
 
     $whereClause = "";
@@ -75,6 +88,17 @@ try {
         $params[] = $locationFilter;
     }
 
+    if (!$summaryOnly && !$showAll) {
+        $whereClause .= " AND EXISTS (
+            SELECT 1
+            FROM yields yf
+            WHERE yf.plot_id = p.id
+              AND yf.year = ?
+              AND yf.yield_kg IS NOT NULL
+        )";
+        $params[] = $selectedYear;
+    }
+
     if ($role === 'region_manager') {
         $userQuery = "SELECT region FROM users WHERE id = ?";
         $userStmt = $conn->prepare($userQuery);
@@ -92,9 +116,7 @@ try {
     if ($summaryOnly) {
         // Return all unpaginated data but stripped down for charts
         $selectCols = "SELECT p.id, p.region, r.region_name as full_region, r.authority, 
-                      y1.yield_kg as season1_2024, y2.yield_kg as season2_2024,
-                      y3.yield_kg as season1_2025, y4.yield_kg as season2_2025,
-                      y5.yield_kg as season1_2026, y6.yield_kg as season2_2026,
+                      {$yieldSelectSql},
                       p.plot_lot, u.name as farmer_name, l.location_name as location";
         
         $mainQuery = $selectCols . $baseJoins . $whereClause;
@@ -124,9 +146,7 @@ try {
               COALESCE(r.region_name, p.region) as region_name,
               COALESCE(r.authority, p.region) as authority,
               COALESCE(s.state_name, '') as state_name,
-              y1.yield_kg as season1_2024, y2.yield_kg as season2_2024,
-              y3.yield_kg as season1_2025, y4.yield_kg as season2_2025,
-              y5.yield_kg as season1_2026, y6.yield_kg as season2_2026";
+              {$yieldSelectSql}";
               
     $mainQuery = $selectCols . $baseJoins . $whereClause . " ORDER BY p.id DESC LIMIT ? OFFSET ?";
     

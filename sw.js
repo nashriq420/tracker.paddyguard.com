@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paddy-guard-v1.0.1'; // Increment version
+const CACHE_NAME = 'paddy-guard-v1.0.2';
 const OFFLINE_URL = '/offline.html';
 
 // Assets to cache on install
@@ -140,6 +140,30 @@ self.addEventListener('fetch', (event) => {
               // Return placeholder image for offline
               return new Response('', { status: 404 });
             });
+        })
+    );
+    return;
+  }
+
+  // HTML, JS, and CSS should update immediately during active development.
+  if (request.mode === 'navigate' || ['document', 'script', 'style'].includes(request.destination)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return response;
+        })
+        .catch(() => {
+          return caches.match(request).then((cached) => {
+            if (cached) return cached;
+            if (request.mode === 'navigate') return caches.match(OFFLINE_URL);
+            return new Response('Offline', { status: 503 });
+          });
         })
     );
     return;

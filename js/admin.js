@@ -15,6 +15,8 @@ let currentLogPage = 0;
 let logsPerPage = 50;
 let totalLogs = 0;
 let allActivityLogs = [];
+let usersSummaryLoaded = false;
+let plotsSummaryLoaded = false;
 
 // Location hierarchy data
 let locationHierarchy = {
@@ -39,51 +41,91 @@ function checkAuth() {
 
     if (!token || user.role !== 'admin') {
         window.location.href = 'index.html';
-        return;
+        return false;
     }
 
     currentUser = user;
     document.getElementById('user-name').textContent = user.name;
+    return true;
 }
-
-
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuth();
-    loadLocationHierarchy();
-    loadUsersSummary();
-    loadPlotsSummary();
-    loadUsers(1);
-    loadPlots(1);
-    loadQuickStats();
-    loadPhotos();
-    loadHealthAnalyses();
-    loadActivityLogs();
-    populateLogUserFilter();
+    if (!checkAuth()) return;
+    initializeTranslationFallback();
+    bindDashboardListeners();
+    loadInitialDashboardData();
+});
 
-    // Existing listeners - with null checks
+async function loadInitialDashboardData() {
+    setStatLoadingState();
+
+    await Promise.all([
+        loadUsersSummary(),
+        loadPlotsSummary()
+    ]);
+
+    loadDeferredDashboardData();
+}
+
+function loadDeferredDashboardData() {
+    const runWhenIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 150));
+
+    runWhenIdle(() => {
+        loadUsers(1);
+        loadPlots(1);
+        loadLocationHierarchy();
+        loadQuickStats();
+        loadPhotos({ showLoading: false, showError: false });
+        loadHealthAnalyses();
+        loadActivityLogs();
+        populateLogUserFilter();
+    });
+}
+
+function setStatLoadingState() {
+    ['stat-users', 'stat-plots', 'stat-managers', 'stat-farmers'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<span class="skeleton skeleton-stat"></span>';
+    });
+}
+
+function renderTableSkeleton(tbodyId, columnCount, rowCount = 5) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+
+    const rows = Array.from({ length: rowCount }, (_, rowIndex) => {
+        const cells = Array.from({ length: columnCount }, (_, columnIndex) => {
+            const widthClass = columnIndex === 0 ? 'skeleton-wide' : columnIndex === columnCount - 1 ? 'skeleton-short' : '';
+            return `<td><span class="skeleton skeleton-line ${widthClass}"></span></td>`;
+        }).join('');
+        return `<tr class="skeleton-row" aria-hidden="true" data-loading-row="${rowIndex}">${cells}</tr>`;
+    }).join('');
+
+    tbody.innerHTML = rows;
+}
+
+function bindDashboardListeners() {
     const userSearch = document.getElementById('user-search');
     const roleFilter = document.getElementById('role-filter');
     const plotSearch = document.getElementById('plot-search');
     const yearFilter = document.getElementById('year-filter');
     const regionFilter = document.getElementById('region-filter');
+    const showAllPlots = document.getElementById('show-all-plots');
 
     if (userSearch) userSearch.addEventListener('input', filterUsers);
     if (roleFilter) roleFilter.addEventListener('change', filterUsers);
     if (plotSearch) plotSearch.addEventListener('input', filterPlots);
     if (yearFilter) yearFilter.addEventListener('change', filterPlots);
     if (regionFilter) regionFilter.addEventListener('change', filterPlots);
+    if (showAllPlots) showAllPlots.addEventListener('change', filterPlots);
 
-    // Analytics listener - with null check
     const analyticsYear = document.getElementById('analytics-year');
     if (analyticsYear) analyticsYear.addEventListener('change', renderAnalytics);
 
-    // Map listener - with null check
     const mapRegionFilter = document.getElementById('map-region-filter');
     if (mapRegionFilter) mapRegionFilter.addEventListener('change', updatePhotoMap);
 
-    // Photo region filter - with null check
     const photoRegionFilter = document.getElementById('photo-region-filter');
     if (photoRegionFilter) {
         photoRegionFilter.addEventListener('change', () => {
@@ -93,12 +135,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const photoLocationFilter = document.getElementById('photo-location-filter');
-    if (photoLocationFilter) {
-        photoLocationFilter.addEventListener('change', renderPhotosByRegion);
-    }
+    if (photoLocationFilter) photoLocationFilter.addEventListener('change', renderPhotosByRegion);
 
-
-    // Bulk operations listeners - with null checks
     const bulkFarmerFile = document.getElementById('bulk-farmer-file');
     const bulkYieldFile = document.getElementById('bulk-yield-file');
     const bulkPhotoFiles = document.getElementById('bulk-photo-files');
@@ -107,10 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (bulkYieldFile) bulkYieldFile.addEventListener('change', handleYieldImport);
     if (bulkPhotoFiles) bulkPhotoFiles.addEventListener('change', handleBulkPhotoUpload);
 
-    // Populate bulk photo plots
-    populateBulkPhotoPlots();
-
-    // Health analysis filters
     const healthRegionFilter = document.getElementById('health-region-filter');
     const healthStatusFilter = document.getElementById('health-status-filter');
     const healthUrgencyFilter = document.getElementById('health-urgency-filter');
@@ -119,7 +153,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (healthStatusFilter) healthStatusFilter.addEventListener('change', renderHealthAnalyses);
     if (healthUrgencyFilter) healthUrgencyFilter.addEventListener('change', renderHealthAnalyses);
 
-    //activity log filters
     const logActivityFilter = document.getElementById('log-activity-type-filter');
     const logUserFilter = document.getElementById('log-user-filter');
     const logDateFrom = document.getElementById('log-date-from');
@@ -129,30 +162,41 @@ document.addEventListener('DOMContentLoaded', () => {
     if (logUserFilter) logUserFilter.addEventListener('change', applyLogFilters);
     if (logDateFrom) logDateFrom.addEventListener('change', applyLogFilters);
     if (logDateTo) logDateTo.addEventListener('change', applyLogFilters);
+}
 
-    // Check if activity logs section exists
-    const activityTable = document.getElementById('audit-logs-table');
-    if (activityTable) {
-        console.log('Activity logs section found, loading from /logs/get_logs.php...');
-        loadActivityLogs();
+function initializeTranslationFallback() {
+    const languageSelect = document.getElementById('language-select');
+    if (!languageSelect) return;
 
-        // Add filter listeners
-        const searchInput = document.getElementById('audit-search');
-        const actionFilter = document.getElementById('audit-action-filter');
-        const entityFilter = document.getElementById('audit-entity-filter');
+    languageSelect.addEventListener('change', () => {
+        const language = languageSelect.value;
+        const cookieValue = language ? `/en/${language}` : '';
 
-        if (searchInput) {
-            searchInput.addEventListener('input', () => {
-                clearTimeout(window.searchTimeout);
-                window.searchTimeout = setTimeout(loadActivityLogs, 500);
+        document.cookie = `googtrans=${cookieValue};path=/`;
+        document.cookie = `googtrans=${cookieValue};path=/;domain=${window.location.hostname}`;
+        window.location.reload();
+    });
+
+    const currentLanguage = getCurrentTranslatedLanguage();
+    if (currentLanguage) languageSelect.value = currentLanguage;
+
+    window.setTimeout(() => {
+        const googleCombo = document.querySelector('.goog-te-combo');
+        if (googleCombo) {
+            googleCombo.addEventListener('change', () => {
+                languageSelect.value = googleCombo.value || '';
             });
         }
-        if (actionFilter) actionFilter.addEventListener('change', loadActivityLogs);
-        if (entityFilter) entityFilter.addEventListener('change', loadActivityLogs);
-    } else {
-        console.log('Activity logs section not found in HTML');
-    }
-});
+    }, 1000);
+}
+
+function getCurrentTranslatedLanguage() {
+    const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]+)/);
+    if (!match) return '';
+
+    const parts = decodeURIComponent(match[1]).split('/');
+    return parts[2] || '';
+}
 
 // Logout
 async function logout() {
@@ -721,6 +765,7 @@ async function loadUsersSummary() {
         const data = await apiCall('/admin/get_users.php?summary_only=1');
         if (data.success) {
             allUsers = data.users;
+            usersSummaryLoaded = true;
             updateStats();
             populateFarmerDropdown();
         }
@@ -734,6 +779,7 @@ async function loadUsers(page = 1) {
     currentUsersPage = page;
     const search = document.getElementById('user-search')?.value || '';
     const role = document.getElementById('role-filter')?.value || '';
+    renderTableSkeleton('users-table-body', 7);
     
     try {
         const data = await apiCall(`/admin/get_users.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&role=${encodeURIComponent(role)}`);
@@ -760,8 +806,11 @@ async function loadPlotsSummary() {
         const data = await apiCall('/plots/get_plots.php?summary_only=1');
         if (data.success) {
             allPlots = data.plots;
+            plotsSummaryLoaded = true;
             updateStats();
-            renderAnalytics();
+            if (document.getElementById('content-analytics')?.classList.contains('active')) {
+                renderAnalytics();
+            }
             populateBulkPhotoPlots();
         }
     } catch (error) {
@@ -774,9 +823,12 @@ async function loadPlots(page = 1) {
     currentPlotsPage = page;
     const search = document.getElementById('plot-search')?.value || '';
     const region = document.getElementById('region-filter')?.value || '';
+    const year = document.getElementById('year-filter')?.value || new Date().getFullYear();
+    const showAll = document.getElementById('show-all-plots')?.checked ? 1 : 0;
+    renderTableSkeleton('plots-table-body', 8);
 
     try {
-        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&region=${encodeURIComponent(region)}`);
+        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&region=${encodeURIComponent(region)}&year=${encodeURIComponent(year)}&show_all=${showAll}`);
 
         if (data.success) {
             plotsTotalCount = data.totalCount || data.plots.length;
@@ -850,15 +902,24 @@ async function loadQuickStats() {
 }
 // Update Statistics
 function updateStats() {
-    document.getElementById('stat-users').textContent = allUsers.length;
-    document.getElementById('stat-plots').textContent = allPlots.length;
-    document.getElementById('stat-managers').textContent =
-        allUsers.filter(u => u.role === 'region_manager').length;
-    document.getElementById('stat-farmers').textContent =
-        allUsers.filter(u => u.role === 'farmer').length;
+    setStatValue('stat-users', usersSummaryLoaded, allUsers.length);
+    setStatValue('stat-plots', plotsSummaryLoaded, allPlots.length);
+    setStatValue('stat-managers', usersSummaryLoaded, allUsers.filter(u => u.role === 'region_manager').length);
+    setStatValue('stat-farmers', usersSummaryLoaded, allUsers.filter(u => u.role === 'farmer').length);
 
     const quickPhotoEl = document.getElementById('quick-total-photos');
     if (quickPhotoEl) quickPhotoEl.textContent = allPhotos.length;
+}
+
+function setStatValue(id, loaded, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    if (loaded) {
+        el.textContent = value;
+    } else {
+        el.innerHTML = '<span class="skeleton skeleton-stat"></span>';
+    }
 }
 
 //View user details
@@ -3598,8 +3659,7 @@ function openAdminAnalysisModal(item) {
 // Load Activity Logs with Filters
 async function loadActivityLogs() {
     console.log('Loading activity logs...');
-    const tbody = document.getElementById('audit-logs-table');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center">Loading...</td></tr>';
+    renderTableSkeleton('audit-logs-table', 8);
 
     try {
         // Build query parameters from filters
