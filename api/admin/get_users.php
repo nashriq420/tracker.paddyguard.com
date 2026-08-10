@@ -31,28 +31,44 @@ if ($role !== 'admin' && $role !== 'region_manager') {
     die(json_encode(["error" => "Access denied"]));
 }
 
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
+$search = isset($_GET['search']) ? $_GET['search'] : '';
+$roleFilter = isset($_GET['role']) ? $_GET['role'] : '';
+$summaryOnly = isset($_GET['summary_only']) ? (int)$_GET['summary_only'] : 0;
+
+if ($page < 1) $page = 1;
+if ($limit < 1 || $limit > 100) $limit = 25;
+$offset = ($page - 1) * $limit;
+
 try {
     // Check if users table has location_id column
     $checkColumn = $conn->query("SHOW COLUMNS FROM users LIKE 'location_id'");
     $hasLocationId = $checkColumn->rowCount() > 0;
 
+    $baseJoins = "";
     if ($hasLocationId) {
-        $query = "SELECT u.id, u.name, u.phone, u.role, u.created_at,
-                  COALESCE(u.region, r.region_name) as region,
-                  COALESCE(u.location, l.location_name) as location,
-                  u.location_id,
-                  l.location_name as full_location,
-                  c.cooperation_name,
-                  r.region_name as full_region,
-                  r.authority
-                  FROM users u
+        $baseJoins = " FROM users u
                   LEFT JOIN locations l ON u.location_id = l.id
                   LEFT JOIN cooperations c ON l.cooperation_id = c.id
                   LEFT JOIN regions r ON c.region_id = r.id
                   WHERE 1=1";
     } else {
-        $query = "SELECT id, name, phone, role, region, location, created_at 
-                  FROM users WHERE 1=1";
+        $baseJoins = " FROM users u WHERE 1=1";
+    }
+
+    $whereClause = "";
+    $params = [];
+
+    if (!empty($search)) {
+        $whereClause .= " AND (u.name LIKE ? OR u.phone LIKE ?)";
+        $params[] = "%$search%";
+        $params[] = "%$search%";
+    }
+
+    if (!empty($roleFilter)) {
+        $whereClause .= " AND u.role = ?";
+        $params[] = $roleFilter;
     }
 
     if ($role === 'region_manager') {
@@ -68,25 +84,81 @@ try {
         $userStmt->execute([$decoded['user_id']]);
         $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
 
-        // Filter users by region authority OR location hierarchy
         if ($hasLocationId) {
-            $query .= " AND (r.authority = ? OR u.region = ? OR u.id = ?)";
-            $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
-            $stmt->execute([$userData['authority'], $userData['region'], $decoded['user_id']]);
+            $whereClause .= " AND (r.authority = ? OR u.region = ? OR u.id = ?)";
+            $params[] = $userData['authority'];
+            $params[] = $userData['region'];
+            $params[] = $decoded['user_id'];
         } else {
-            $query .= " AND (u.region = ? OR u.id = ?)";
-            $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
-            $stmt->execute([$userData['region'], $decoded['user_id']]);
+            $whereClause .= " AND (u.region = ? OR u.id = ?)";
+            $params[] = $userData['region'];
+            $params[] = $decoded['user_id'];
         }
-    } else {
-        // Admin sees all
-        $stmt = $conn->prepare($query . " ORDER BY u.created_at DESC");
-        $stmt->execute();
     }
 
+    if ($summaryOnly) {
+        $selectCols = "SELECT u.id, u.name, u.phone, u.role, u.created_at";
+        if ($hasLocationId) {
+            $selectCols .= ", COALESCE(u.region, r.region_name) as region, COALESCE(u.location, l.location_name) as location";
+        } else {
+            $selectCols .= ", u.region, u.location";
+        }
+        
+        $mainQuery = $selectCols . $baseJoins . $whereClause;
+        $stmt = $conn->prepare($mainQuery);
+        $stmt->execute($params);
+        $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode(["success" => true, "users" => $users]);
+        exit();
+    }
+
+    // Count Query
+    $countQuery = "SELECT COUNT(DISTINCT u.id) as total" . $baseJoins . $whereClause;
+    $countStmt = $conn->prepare($countQuery);
+    $countStmt->execute($params);
+    $totalCount = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+    // Main Query
+    if ($hasLocationId) {
+        $selectCols = "SELECT u.id, u.name, u.phone, u.role, u.created_at,
+                  COALESCE(u.region, r.region_name) as region,
+                  COALESCE(u.location, l.location_name) as location,
+                  u.location_id,
+                  l.location_name as full_location,
+                  c.cooperation_name,
+                  r.region_name as full_region,
+                  r.authority";
+    } else {
+        $selectCols = "SELECT u.id, u.name, u.phone, u.role, u.region, u.location, u.created_at";
+    }
+
+    $mainQuery = $selectCols . $baseJoins . $whereClause . " ORDER BY u.created_at DESC LIMIT ? OFFSET ?";
+    
+    // Add limit and offset to params for PDO
+    $params[] = $limit;
+    $params[] = $offset;
+
+    $stmt = $conn->prepare($mainQuery);
+    
+    // Bind parameters manually since mixing named/positional or types in execute() array can sometimes cause issues with LIMIT if emulated prepares are off
+    foreach ($params as $key => $value) {
+        $paramType = PDO::PARAM_STR;
+        if (is_int($value)) {
+            $paramType = PDO::PARAM_INT;
+        }
+        $stmt->bindValue($key + 1, $value, $paramType);
+    }
+    
+    $stmt->execute();
     $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    echo json_encode(["success" => true, "users" => $users]);
+    echo json_encode([
+        "success" => true,
+        "users" => $users,
+        "totalCount" => (int)$totalCount,
+        "currentPage" => $page,
+        "totalPages" => ceil($totalCount / $limit)
+    ]);
 
 } catch (PDOException $e) {
     http_response_code(500);

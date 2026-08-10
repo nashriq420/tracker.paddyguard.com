@@ -52,8 +52,10 @@ function checkAuth() {
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
     loadLocationHierarchy();
-    loadUsers();
-    loadPlots();
+    loadUsersSummary();
+    loadPlotsSummary();
+    loadUsers(1);
+    loadPlots(1);
     loadQuickStats();
     loadPhotos();
     loadHealthAnalyses();
@@ -705,37 +707,91 @@ async function flagAlert(alertId) {
 // ========================================
 // DATA LOADING
 // ========================================
-// Load Users
-async function loadUsers() {
-    try {
-        const data = await apiCall('/admin/get_users.php');
 
+// Pagination State
+let currentUsersPage = 1;
+let currentPlotsPage = 1;
+const itemsPerPage = 25;
+let usersTotalCount = 0;
+let plotsTotalCount = 0;
+
+// Load Users Summary (for stats & dropdowns)
+async function loadUsersSummary() {
+    try {
+        const data = await apiCall('/admin/get_users.php?summary_only=1');
         if (data.success) {
             allUsers = data.users;
             updateStats();
-            renderUsers();
             populateFarmerDropdown();
+        }
+    } catch (error) {
+        console.error('Error loading users summary:', error);
+    }
+}
+
+// Load Users Paginated
+async function loadUsers(page = 1) {
+    currentUsersPage = page;
+    const search = document.getElementById('user-search')?.value || '';
+    const role = document.getElementById('role-filter')?.value || '';
+    
+    try {
+        const data = await apiCall(`/admin/get_users.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&role=${encodeURIComponent(role)}`);
+
+        if (data.success) {
+            usersTotalCount = data.totalCount || data.users.length;
+            renderUsers(data.users);
+            if (window.renderPagination) {
+                renderPagination(usersTotalCount, currentUsersPage, itemsPerPage, 'users-pagination', 'changeUsersPage');
+            }
         }
     } catch (error) {
         console.error('Error loading users:', error);
     }
 }
 
-// Load Plots
-async function loadPlots() {
-    try {
-        const data = await apiCall('/plots/get_plots.php');
+function changeUsersPage(page) {
+    loadUsers(page);
+}
 
+// Load Plots Summary (for stats, dropdowns & charts)
+async function loadPlotsSummary() {
+    try {
+        const data = await apiCall('/plots/get_plots.php?summary_only=1');
         if (data.success) {
             allPlots = data.plots;
             updateStats();
-            renderPlots();
             renderAnalytics();
             populateBulkPhotoPlots();
         }
     } catch (error) {
+        console.error('Error loading plots summary:', error);
+    }
+}
+
+// Load Plots
+async function loadPlots(page = 1) {
+    currentPlotsPage = page;
+    const search = document.getElementById('plot-search')?.value || '';
+    const region = document.getElementById('region-filter')?.value || '';
+
+    try {
+        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&region=${encodeURIComponent(region)}`);
+
+        if (data.success) {
+            plotsTotalCount = data.totalCount || data.plots.length;
+            renderPlots(data.plots);
+            if (window.renderPagination) {
+                renderPagination(plotsTotalCount, currentPlotsPage, itemsPerPage, 'plots-pagination', 'changePlotsPage');
+            }
+        }
+    } catch (error) {
         console.error('Error loading plots:', error);
     }
+}
+
+function changePlotsPage(page) {
+    loadPlots(page);
 }
 
 // ========================================
@@ -805,51 +861,6 @@ function updateStats() {
     if (quickPhotoEl) quickPhotoEl.textContent = allPhotos.length;
 }
 
-// Render Users Table
-function renderUsers() {
-    const tbody = document.getElementById('users-table-body');
-    const searchInput = document.getElementById('user-search');
-    const roleFilter = document.getElementById('role-filter');
-
-    // Check if elements exist
-    if (!tbody || !searchInput || !roleFilter) {
-        return;
-    }
-
-    const search = searchInput.value.toLowerCase();
-    const roleFilterValue = roleFilter.value;
-
-    let filtered = allUsers.filter(user => {
-        const matchSearch = user.name.toLowerCase().includes(search) ||
-            user.phone.includes(search);
-        const matchRole = !roleFilterValue || user.role === roleFilterValue;
-        return matchSearch && matchRole;
-    });
-
-    if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center">No users found</td></tr>';
-        return;
-    }
-
-    tbody.innerHTML = filtered.map((user, index) => {
-        const roleClass = user.role === 'admin' ? 'admin' : user.role === 'region_manager' ? 'region' : 'farmer';
-        const roleName = user.role.replace('_', ' ');
-
-        return `
-            <tr>
-                <td>${user.name}</td>
-                <td>${user.phone}</td>
-                <td><span class="badge badge-${roleClass}">${roleName}</span></td>
-                <td>${user.region || '-'}</td>
-                <td>${user.location || '-'}</td>
-                <td>${new Date(user.created_at).toLocaleDateString()}</td>
-                <td>
-                    <button class="btn btn-sm btn-secondary" onclick="viewUserDetails(${user.id})">View</button>
-                </td>
-            </tr>
-        `;
-    }).join('');
-}
 //View user details
 function viewUserDetails(userId) {
     const user = allUsers.find(u => u.id == userId);
@@ -871,36 +882,20 @@ function viewUserDetails(userId) {
     UI.message.info('User Details', message);
 }
 // Render Plots Table
-function renderPlots() {
+function renderPlots(plotsToRender) {
     const tbody = document.getElementById('plots-table-body');
-    const searchInput = document.getElementById('plot-search');
     const yearFilter = document.getElementById('year-filter');
-    const regionFilter = document.getElementById('region-filter');
 
-    if (!tbody || !searchInput || !yearFilter || !regionFilter) {
-        return;
-    }
+    if (!tbody || !plotsToRender || !yearFilter) return;
 
-    const search = searchInput.value.toLowerCase();
     const year = yearFilter.value;
-    const regionFilterValue = regionFilter.value;
 
-    let filtered = allPlots.filter(plot => {
-        const matchSearch = (plot.plot_lot && plot.plot_lot.toLowerCase().includes(search)) ||
-            (plot.farmer_name && plot.farmer_name.toLowerCase().includes(search));
-        const matchRegion = !regionFilterValue ||
-            plot.region === regionFilterValue ||
-            plot.region_name === regionFilterValue ||
-            plot.authority === regionFilterValue;
-        return matchSearch && matchRegion;
-    });
-
-    if (filtered.length === 0) {
+    if (plotsToRender.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center">No plots found</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtered.map(plot => {
+    tbody.innerHTML = plotsToRender.map(plot => {
         const s1Key = `season1_${year}`;
         const s2Key = `season2_${year}`;
         const s1 = plot[s1Key];
@@ -914,10 +909,8 @@ function renderPlots() {
             change = `<span class="badge badge-${badge}">${percent > 0 ? '+' : ''}${percent}%</span>`;
         }
 
-        // Use location_name/region_name from joins, fallback to old fields
         const regionDisplay = plot.region_name || plot.region || '-';
         const locationDisplay = plot.location_name || plot.location || '-';
-
         const safePlotLot = (plot.plot_lot || '').replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
         return `
@@ -945,12 +938,20 @@ function renderPlots() {
     }).join('');
 }
 // Filter functions
+let userFilterTimeout;
 function filterUsers() {
-    renderUsers();
+    clearTimeout(userFilterTimeout);
+    userFilterTimeout = setTimeout(() => {
+        loadUsers(1);
+    }, 300);
 }
 
+let plotFilterTimeout;
 function filterPlots() {
-    renderPlots();
+    clearTimeout(plotFilterTimeout);
+    plotFilterTimeout = setTimeout(() => {
+        loadPlots(1);
+    }, 300);
 }
 
 // Add User Modal
@@ -1134,19 +1135,16 @@ async function addPlot() {
 
 let allPhotos = [];
 
-// Add to initialize section
-document.addEventListener('DOMContentLoaded', () => {
-    checkAuth();
-    loadUsers();
-    loadPlots();
-    loadPhotos();
-
-    document.getElementById('photo-region-filter').addEventListener('change', () => {
+// Photo filter listeners (called after DOMContentLoaded in main init block)
+function initPhotoListeners() {
+    const photoRegionFilter = document.getElementById('photo-region-filter');
+    const photoLocationFilter = document.getElementById('photo-location-filter');
+    if (photoRegionFilter) photoRegionFilter.addEventListener('change', () => {
         updatePhotoLocationFilter();
         renderPhotosByRegion();
     });
-    document.getElementById('photo-location-filter').addEventListener('change', renderPhotosByRegion);
-});
+    if (photoLocationFilter) photoLocationFilter.addEventListener('change', renderPhotosByRegion);
+}
 
 // Load Photos
 async function loadPhotos(options = {}) {
@@ -1162,32 +1160,18 @@ async function loadPhotos(options = {}) {
     }
 }
 
-// Update renderUsers to add Edit button
-function renderUsers() {
+// renderUsers with Edit button support — accepts paginated array from loadUsers()
+// This overrides the earlier definition to add the Edit button
+function renderUsers(usersToRender) {
     const tbody = document.getElementById('users-table-body');
-    const searchInput = document.getElementById('user-search');
-    const roleFilter = document.getElementById('role-filter');
+    if (!tbody || !usersToRender) return;
 
-    if (!tbody || !searchInput || !roleFilter) {
-        return;
-    }
-
-    const search = searchInput.value.toLowerCase();
-    const roleFilterValue = roleFilter.value;
-
-    let filtered = allUsers.filter(user => {
-        const matchSearch = user.name.toLowerCase().includes(search) ||
-            user.phone.includes(search);
-        const matchRole = !roleFilterValue || user.role === roleFilterValue;
-        return matchSearch && matchRole;
-    });
-
-    if (filtered.length === 0) {
+    if (usersToRender.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center">No users found</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtered.map(user => {
+    tbody.innerHTML = usersToRender.map(user => {
         const roleClass = user.role === 'admin' ? 'admin' : user.role === 'region_manager' ? 'region' : 'farmer';
         const roleName = user.role.replace('_', ' ');
 
@@ -1631,24 +1615,7 @@ window.addEventListener('keydown', function (event) {
     }
 });
 
-// Call renderAnalytics after loadPlots completes
-async function loadPlots() {
-    try {
-        const data = await apiCall('/plots/get_plots.php');
-
-        if (data.success) {
-            allPlots = data.plots;
-            updateStats();
-            renderPlots();
-            renderAnalytics();
-
-            // FIX: Update the bulk photo dropdown now that we have data
-            populateBulkPhotoPlots();
-        }
-    } catch (error) {
-        console.error('Error loading plots:', error);
-    }
-}
+// (Old unpaginated loadPlots removed — paginated version is at the top of the DATA LOADING section)
 
 // Analytics Functions
 function renderAnalytics() {

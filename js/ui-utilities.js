@@ -592,6 +592,56 @@ function initializeUI() {
 }
 
 // ========================================
+// PAGINATION HELPER
+// ========================================
+
+function renderPagination(totalCount, currentPage, itemsPerPage, containerId, onPageChangeFunction) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const totalPages = Math.ceil(totalCount / itemsPerPage);
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+
+    let html = `
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="color: #6b7280; font-size: 0.875rem;">
+                Showing ${Math.min((currentPage - 1) * itemsPerPage + 1, totalCount)} to ${Math.min(currentPage * itemsPerPage, totalCount)} of ${totalCount} entries
+            </div>
+            <div style="display: flex; gap: 5px;">
+                <button class="btn btn-sm btn-secondary" onclick="${onPageChangeFunction}(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>← Prev</button>
+    `;
+
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, currentPage + 2);
+
+    if (startPage > 1) {
+        html += `<button class="btn btn-sm btn-secondary" onclick="${onPageChangeFunction}(1)">1</button>`;
+        if (startPage > 2) html += `<span style="padding: 4px 8px;">...</span>`;
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+        const isCurrent = i === currentPage;
+        html += `<button class="btn btn-sm ${isCurrent ? 'btn-primary' : 'btn-secondary'}" onclick="${onPageChangeFunction}(${i})">${i}</button>`;
+    }
+
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span style="padding: 4px 8px;">...</span>`;
+        html += `<button class="btn btn-sm btn-secondary" onclick="${onPageChangeFunction}(${totalPages})">${totalPages}</button>`;
+    }
+
+    html += `
+                <button class="btn btn-sm btn-secondary" onclick="${onPageChangeFunction}(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// ========================================
 // EXPORT FOR USE IN OTHER FILES
 // ========================================
 
@@ -599,3 +649,4 @@ window.UI = UI;
 window.apiCallWithUI = apiCallWithUI;
 window.Validator = Validator;
 window.deleteWithConfirmation = deleteWithConfirmation;
+window.renderPagination = renderPagination;

@@ -36,6 +36,7 @@
             <span class="badge badge-region">REGION MANAGER</span>
         </div>
         <div class="navbar-user">
+            <div id="google_translate_element" style="margin-right: 15px;"></div>
             <div class="user-info">
                 <div class="name" id="user-name"></div>
                 <div class="role" id="user-region"></div>
@@ -95,6 +96,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="farmers-pagination" class="pagination-container" style="margin-top: 15px;"></div>
         </div>
 
         <!-- Plots Management -->
@@ -136,6 +138,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="plots-pagination" class="pagination-container" style="margin-top: 15px;"></div>
         </div>
         <!-- Photo Gallery -->
         <!-- Photo Gallery -->
@@ -291,6 +294,12 @@
     </div>
 
 
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'ms,en', layout: google.translate.TranslateElement.InlineLayout.SIMPLE}, 'google_translate_element');
+}
+</script>
+<script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 
 </html>

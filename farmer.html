@@ -19,6 +19,7 @@
             <span class="badge badge-farmer">FARMER</span>
         </div>
         <div class="navbar-user">
+            <div id="google_translate_element" style="margin-right: 15px;"></div>
             <div class="user-info">
                 <div class="name" id="user-name"></div>
                 <div class="role" id="user-location"></div>
@@ -82,6 +83,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="plots-pagination" style="margin-top: 15px;"></div>
         </div>
 
         <!-- Photo Upload -->
@@ -280,6 +282,12 @@
     </div>
 
     <script src="js/farmer.js"></script>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'ms,en', layout: google.translate.TranslateElement.InlineLayout.SIMPLE}, 'google_translate_element');
+}
+</script>
+<script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 
 </html>

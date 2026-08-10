@@ -32,8 +32,10 @@ function checkAuth() {
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
     loadLocationHierarchy();
-    loadFarmers();
-    loadPlots();
+    loadFarmersSummary();
+    loadPlotsSummary();
+    loadFarmers(1);
+    loadPlots(1);
     loadPhotos();
     loadActivityLogs();
 
@@ -70,38 +72,85 @@ async function apiCall(endpoint, options = {}) {
     });
 }
 
-// Load Farmers
-async function loadFarmers() {
-    console.log('Loading farmers...');
+// Pagination State
+let currentFarmersPage = 1;
+let currentPlotsPage = 1;
+const itemsPerPage = 25;
+let farmersTotalCount = 0;
+let plotsTotalCount = 0;
+
+// Load Farmers Summary
+async function loadFarmersSummary() {
     try {
-        const data = await apiCall('/admin/get_users.php');
+        const data = await apiCall('/admin/get_users.php?summary_only=1&role=farmer');
         if (data.success) {
-            allFarmers = data.users.filter(u => u.role === 'farmer');
-            console.log('Loaded farmers:', allFarmers.length);
+            allFarmers = data.users;
             updateStats();
-            renderFarmers();
             populateFarmerDropdown();
+        }
+    } catch (error) {
+        console.error('Error loading farmers summary:', error);
+    }
+}
+
+// Load Farmers Paginated
+async function loadFarmers(page = 1) {
+    currentFarmersPage = page;
+    const search = document.getElementById('farmer-search')?.value || '';
+    
+    try {
+        const data = await apiCall(`/admin/get_users.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&role=farmer`);
+        if (data.success) {
+            farmersTotalCount = data.totalCount || data.users.length;
+            renderFarmers(data.users);
+            if (window.renderPagination) {
+                renderPagination(farmersTotalCount, currentFarmersPage, itemsPerPage, 'farmers-pagination', 'changeFarmersPage');
+            }
         }
     } catch (error) {
         console.error('Error loading farmers:', error);
     }
 }
 
-// Load Plots
-async function loadPlots() {
-    console.log('Loading plots...');
+function changeFarmersPage(page) {
+    loadFarmers(page);
+}
+
+// Load Plots Summary
+async function loadPlotsSummary() {
     try {
-        const data = await apiCall('/plots/get_plots.php');
+        const data = await apiCall('/plots/get_plots.php?summary_only=1');
         if (data.success) {
             allPlots = data.plots || [];
-            console.log('Loaded plots:', allPlots.length);
             updateStats();
-            renderPlots();
-            renderFarmers(); // Re-render farmers to update plot counts
+        }
+    } catch (error) {
+        console.error('Error loading plots summary:', error);
+    }
+}
+
+// Load Plots Paginated
+async function loadPlots(page = 1) {
+    currentPlotsPage = page;
+    const search = document.getElementById('plot-search')?.value || '';
+    const location = document.getElementById('location-filter')?.value || '';
+    
+    try {
+        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&location=${encodeURIComponent(location)}`);
+        if (data.success) {
+            plotsTotalCount = data.totalCount || data.plots.length;
+            renderPlots(data.plots);
+            if (window.renderPagination) {
+                renderPagination(plotsTotalCount, currentPlotsPage, itemsPerPage, 'plots-pagination', 'changePlotsPage');
+            }
         }
     } catch (error) {
         console.error('Error loading plots:', error);
     }
+}
+
+function changePlotsPage(page) {
+    loadPlots(page);
 }
 
 // Load Photos
@@ -173,25 +222,17 @@ function updateStats() {
 }
 
 // Render Farmers Table
-function renderFarmers() {
+function renderFarmers(farmersToRender) {
     const tbody = document.getElementById('farmers-table-body');
-    const searchInput = document.getElementById('farmer-search');
-    if (!tbody) return;
+    if (!tbody || !farmersToRender) return;
 
-    const search = searchInput ? searchInput.value.toLowerCase() : '';
-
-    let filtered = allFarmers.filter(farmer => {
-        return farmer.name.toLowerCase().includes(search) ||
-            farmer.phone.includes(search);
-    });
-
-    if (filtered.length === 0) {
+    if (farmersToRender.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-center">No farmers found</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtered.map((farmer, index) => {
-        // Count plots using loose equality to match string/number IDs
+    tbody.innerHTML = farmersToRender.map((farmer) => {
+        // Count plots from the global summary allPlots
         const plotCount = allPlots.filter(p => p.farmer_id == farmer.id).length;
         const locationDisplay = farmer.full_location || farmer.location || '-';
 
@@ -203,23 +244,15 @@ function renderFarmers() {
                 <td><span class="badge badge-success">${plotCount}</span></td>
                 <td>${new Date(farmer.created_at).toLocaleDateString()}</td>
                 <td>
-                    <button class="btn btn-sm btn-secondary" onclick="viewFarmerByIndex(${index})">View</button>
+                    <button class="btn btn-sm btn-secondary" onclick="viewFarmerById(${farmer.id})">View</button>
                 </td>
             </tr>
         `;
     }).join('');
 }
 
-function viewFarmerByIndex(index) {
-    const searchInput = document.getElementById('farmer-search');
-    const search = searchInput ? searchInput.value.toLowerCase() : '';
-
-    let filtered = allFarmers.filter(farmer => {
-        return farmer.name.toLowerCase().includes(search) ||
-            farmer.phone.includes(search);
-    });
-
-    const farmer = filtered[index];
+function viewFarmerById(farmerId) {
+    const farmer = allFarmers.find(f => f.id == farmerId);
 
     if (!farmer) {
         UI.message.error('Error', 'Farmer not found');
@@ -398,31 +431,18 @@ function viewFarmerWithData(farmer) {
 }
 
 // Render Plots Table
-function renderPlots() {
+function renderPlots(plotsToRender) {
     const tbody = document.getElementById('plots-table-body');
-    const searchInput = document.getElementById('plot-search');
     const year = document.getElementById('year-filter').value;
-    const locationFilter = document.getElementById('location-filter').value;
 
-    if (!tbody) return;
+    if (!tbody || !plotsToRender) return;
 
-    const search = searchInput ? searchInput.value.toLowerCase() : '';
-
-    let filtered = allPlots.filter(plot => {
-        const matchSearch = (plot.plot_lot && plot.plot_lot.toLowerCase().includes(search)) ||
-            (plot.farmer_name && plot.farmer_name.toLowerCase().includes(search));
-        const matchLocation = !locationFilter ||
-            plot.location === locationFilter ||
-            plot.location_name === locationFilter;
-        return matchSearch && matchLocation;
-    });
-
-    if (filtered.length === 0) {
+    if (plotsToRender.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center">No plots found</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtered.map(plot => {
+    tbody.innerHTML = plotsToRender.map(plot => {
         const s1 = plot[`season1_${year}`];
         const s2 = plot[`season2_${year}`];
         let change = '-';
@@ -503,12 +523,20 @@ function renderPhotos() {
 }
 
 // Filter functions
+let farmerFilterTimeout;
 function filterFarmers() {
-    renderFarmers();
+    clearTimeout(farmerFilterTimeout);
+    farmerFilterTimeout = setTimeout(() => {
+        loadFarmers(1);
+    }, 300);
 }
 
+let plotFilterTimeout;
 function filterPlots() {
-    renderPlots();
+    clearTimeout(plotFilterTimeout);
+    plotFilterTimeout = setTimeout(() => {
+        loadPlots(1);
+    }, 300);
     updateStats();
 }
 
