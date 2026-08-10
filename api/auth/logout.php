@@ -10,17 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once 'connection.php';
-
-
-if (!isset($conn)) {
-    die(json_encode(["success" => false, "error" => "Database connection failed"]));
-}
-
-require_once(__DIR__ . '/../config/database.php');
+require_once __DIR__ . '/../logs/log_activity.php';
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 if (!$decoded || !isset($decoded['user_id'])) {
     http_response_code(401);

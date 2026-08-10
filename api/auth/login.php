@@ -16,7 +16,6 @@ error_reporting(E_ALL);
 require_once __DIR__ . '/connection.php';
 
 // Include logging function
-// Include logging function
 require_once(__DIR__ . '/../logs/log_activity.php');
 
 try {
@@ -27,7 +26,6 @@ try {
         die(json_encode(["error" => "Phone and password required"]));
     }
 
-    // Query user with location info
     // Query user with location details
     $stmt = $conn->prepare("SELECT u.*, 
                             CONCAT_WS(' - ', s.state_name, r.region_name, c.cooperation_name, l.location_name) as full_location,

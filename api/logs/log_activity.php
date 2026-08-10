@@ -1,35 +1,34 @@
 <?php
 // api/logs/log_activity.php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+$is_included = realpath(get_included_files()[0]) !== realpath(__FILE__);
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit();
+if (!$is_included) {
+    header('Content-Type: application/json');
+    header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
+    header('Access-Control-Allow-Methods: POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+    if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+        exit();
+    }
 }
-
-require_once '../auth/connection.php';
-
-// Check if included or running directly
-$is_included = get_included_files()[0] != __FILE__;
-
-// Connection is handled by connection.php.
-// If this file is included, $conn should be available.
-// If not, we ensure connection.php is required.
 
 if (!isset($conn) || !($conn instanceof PDO)) {
-    if (file_exists(__DIR__ . '/../auth/connection.php')) {
-        require_once __DIR__ . '/../auth/connection.php';
-    }
+    require_once __DIR__ . '/../auth/connection.php';
 }
 
-if (!isset($conn)) {
-    // If still no connection, we can't log.
-    // If called directly, return error.
+if (!isset($conn) || !($conn instanceof PDO)) {
     if (!$is_included) {
+        http_response_code(500);
         die(json_encode(["error" => "Database connection failed"]));
     }
+
+    return;
+}
+
+if (!$is_included && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    die(json_encode(["error" => "Method not allowed"]));
 }
 
 /**
@@ -83,7 +82,7 @@ function logActivity($conn, $user_id, $user_name, $user_role, $activity_type, $d
         $user_name,
         $user_role,
         $activity_type,
-        $activity_type, // Mapping activity_type to action_type as well since it's required
+        $activity_type, // action_type mirrors activity_type
         $description,
         json_encode($additional_data),
         $ip_address,
@@ -117,7 +116,7 @@ function logCriticalEvent($conn, $activity_type, $description, $user_id, $severi
 }
 
 // If called directly via POST (for manual logging)
-if (basename($_SERVER['PHP_SELF']) == 'log_activity.php' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if (!$is_included && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify token using standardized function
     $decoded = verifyToken();
 
