@@ -1,6 +1,6 @@
 
-CREATE DATABASE IF NOT EXISTS paddy_guard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE paddy_guard;
+CREATE DATABASE IF NOT EXISTS paddygua_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE paddygua_tracker;
 
 -- Users table (Admin, Region Managers, Farmers)
 CREATE TABLE users (
@@ -11,6 +11,7 @@ CREATE TABLE users (
     role ENUM('admin', 'region_manager', 'farmer') NOT NULL,
     region VARCHAR(100),
     location VARCHAR(100),
+    location_id INT NULL,
     created_by INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -22,6 +23,7 @@ CREATE TABLE plots (
     id INT AUTO_INCREMENT PRIMARY KEY,
     plot_lot VARCHAR(100) NOT NULL UNIQUE,
     farmer_id INT NOT NULL,
+    location_id INT NULL,
     region VARCHAR(100) NOT NULL,
     location VARCHAR(100) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -60,6 +62,3 @@ CREATE TABLE photos (
 -- Insert default admin user (password: admin123)
 INSERT INTO users (name, phone, password, role) 
 VALUES ('Admin', '0123456789', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
-```
-
-

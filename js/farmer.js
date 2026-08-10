@@ -1,4 +1,4 @@
-const API_BASE = 'http://tracker.paddyguard.com.test/api';
+const API_BASE = '/api';
 let currentUser = null;
 let myPlots = [];
 let myPhotos = [];

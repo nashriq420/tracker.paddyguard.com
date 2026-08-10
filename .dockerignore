@@ -1,0 +1,14 @@
+.git
+.vscode
+node_modules
+my-app/node_modules
+vendor
+vendor.zip
+*.rar
+.env
+uploads/*
+!uploads/.gitkeep
+composer.phar
+composer.phar.bak_*
+*_output.txt
+api/**/error_log

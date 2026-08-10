@@ -1,0 +1,54 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: paddygua_tracker
+      DB_USER: paddy_user
+      DB_PASS: paddy_pass
+      JWT_SECRET: change_this_secret_for_production
+    volumes:
+      - ./uploads:/var/www/html/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: paddygua_tracker
+      MYSQL_USER: paddy_user
+      MYSQL_PASSWORD: paddy_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./database/locations_schema.sql:/docker-entrypoint-initdb.d/002-locations.sql:ro
+      - ./database/activity_log_schema.sql:/docker-entrypoint-initdb.d/003-activity-log.sql:ro
+      - ./database/validation_tables.sql:/docker-entrypoint-initdb.d/004-validation.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: root_pass
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

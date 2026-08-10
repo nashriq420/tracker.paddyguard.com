@@ -4,7 +4,7 @@ import { TrendingUp, TrendingDown, Download, Filter, Calendar, MapPin, Users, Aw
 // Recharts components
 const { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = window.Recharts || {};
 
-const API_BASE = 'http://tracker.paddyguard.com.test/api';
+const API_BASE = '/api';
 
 const AdvancedAnalytics = () => {
   const [activeTab, setActiveTab] = useState('overview');
