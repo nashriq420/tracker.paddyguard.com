@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 define('GEMINI_API_KEY', 'AIzaSyCtyzVaZwxG22zZka9oU3JkYH2ONTVavO0');
 
 // Database connection
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 // Function to analyze plant with Gemini AI
 function analyzeWithGemini($imagePath)
@@ -163,7 +163,6 @@ try {
     // ✅ STEP 2: Verify authentication token
     require_once(__DIR__ . '/../config/database.php');
     $decoded = verifyToken();
-    $token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
     if (!$decoded || !isset($decoded['user_id'])) {
         throw new Exception("Invalid token");

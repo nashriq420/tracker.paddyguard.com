@@ -9,11 +9,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once(__DIR__ . '/../config/database.php');
-require_once '../auth/connection.php'; // Ensure $conn is available for the script's operations
+require_once __DIR__ . '/../auth/connection.php'; // Ensure $conn is available for the script's operations
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 if (!$decoded || !isset($decoded['user_id']) || $decoded['role'] !== 'admin') {
     http_response_code(403);

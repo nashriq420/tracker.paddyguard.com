@@ -1,5 +1,5 @@
 <?php
-// api/admin/delete_user.php - WITH LOGGING
+// api/admin/delete_user.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 // Connection is already established in connection.php
 if (!isset($conn)) {
@@ -20,7 +20,6 @@ require_once(__DIR__ . '/../logs/log_activity.php');
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 $role = $decoded['role'];
 

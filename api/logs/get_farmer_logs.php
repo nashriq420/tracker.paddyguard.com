@@ -8,12 +8,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 // Verify token using centralized function
 require_once(__DIR__ . '/../config/database.php');
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 if (!$decoded || !isset($decoded['user_id'])) {
     http_response_code(401);

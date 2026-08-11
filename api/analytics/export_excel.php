@@ -21,7 +21,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 
 // Connection is already established in connection.php
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 if (!isset($conn)) {
     die(json_encode(["error" => "Database connection failed"]));
 }
@@ -30,7 +30,6 @@ require_once(__DIR__ . '/../config/database.php'); // Ensure verifyToken is avai
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 // Get parameters
 $input = file_get_contents("php://input");

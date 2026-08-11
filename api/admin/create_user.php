@@ -1,5 +1,5 @@
 <?php
-// api/admin/create_user.php - WITH LOGGING & REGION FIX
+// api/admin/create_user.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -9,13 +9,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 require_once(__DIR__ . '/../logs/log_activity.php');
 
-// ... (Token validation code remains the same) ...
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 $user_id = $decoded['user_id'];
 $role = $decoded['role'];
@@ -70,7 +68,6 @@ if ($role === 'region_manager' && isset($data->location_id)) {
 $hashed_password = password_hash($data->password, PASSWORD_BCRYPT);
 $location_id = isset($data->location_id) ? $data->location_id : null;
 
-// --- FIX START: Fetch Region and Location Names ---
 $region_name_str = null;
 $location_name_str = null;
 
@@ -95,8 +92,6 @@ if ($location_id) {
         // Handle error silently or log it
     }
 }
-// --- FIX END ---
-
 try {
     $checkStmt = $conn->prepare("SELECT id FROM users WHERE phone = ?");
     $checkStmt->execute([$data->phone]);

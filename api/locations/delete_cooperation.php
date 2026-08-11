@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Connection is already established in connection.php
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 if (!isset($conn)) {
     die(json_encode(["error" => "Database connection failed"]));
 }

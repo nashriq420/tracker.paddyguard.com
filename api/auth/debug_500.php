@@ -5,7 +5,7 @@ error_reporting(E_ALL);
 echo "Step 1: Start\n";
 
 try {
-    require_once 'connection.php';
+    require_once __DIR__ . '/connection.php';
     echo "Step 2: Connection included\n";
 
     if (isset($conn))
@@ -14,7 +14,7 @@ try {
         echo "Conn NOT set\n";
 
     echo "Step 3: Including log_activity.php\n";
-    require_once '../logs/log_activity.php';
+    require_once __DIR__ . '/../logs/log_activity.php';
     echo "Step 4: log_activity included\n";
 
     // Test the logActivity function

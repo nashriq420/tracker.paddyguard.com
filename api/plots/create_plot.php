@@ -1,5 +1,5 @@
 <?php
-// api/plots/create_plot.php - WITH LOGGING
+// api/plots/create_plot.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 // Connection is already established in connection.php
 if (!isset($conn)) {
     die(json_encode(["error" => "Database connection failed"]));
@@ -19,7 +19,6 @@ require_once(__DIR__ . '/../logs/log_activity.php');
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 // Get user info
 $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = ?");

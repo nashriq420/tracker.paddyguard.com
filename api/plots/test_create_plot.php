@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 try {
     $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);

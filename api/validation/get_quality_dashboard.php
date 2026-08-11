@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 // Connection is already established in connection.php
 if (!isset($conn)) {
@@ -18,7 +18,6 @@ if (!isset($conn)) {
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 $role = $decoded['role'];
 $user_id = $decoded['user_id'];

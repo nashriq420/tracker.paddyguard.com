@@ -12,14 +12,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Database connection
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
 // Shared logging
 require_once __DIR__ . '/../logs/log_activity.php';
 
 // Verify token using centralized function
 $decoded = verifyToken();
-$token = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
 // Check if file and plot_id are provided
 if (!isset($_FILES['photo']) || !isset($_POST['plot_id'])) {

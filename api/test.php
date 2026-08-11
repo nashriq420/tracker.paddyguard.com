@@ -1,18 +1,20 @@
 <?php
 // Test database connection
-require_once '../auth/connection.php';
+require_once __DIR__ . '/auth/connection.php';
 
 try {
-    $conn = new PDO("mysql:host=$host;dbname=$db_name", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    if (!isset($conn) || !($conn instanceof PDO)) {
+        throw new RuntimeException('Database connection is not available');
+    }
+
     echo "Database connected successfully!<br>";
-    
+
     // Check if users table exists
     $stmt = $conn->query("SHOW TABLES");
     $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
     echo "Tables found: " . implode(", ", $tables);
-    
-} catch(PDOException $e) {
+
+} catch (Throwable $e) {
     echo "Connection failed: " . $e->getMessage();
 }
 ?>

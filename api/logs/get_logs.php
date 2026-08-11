@@ -11,9 +11,8 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS')
     exit();
 
-require_once '../auth/connection.php';
+require_once __DIR__ . '/../auth/connection.php';
 
-// 1. Verify Token
 // 1. Verify Token
 $decoded = verifyToken();
 
@@ -89,7 +88,6 @@ try {
         $params[] = $limit;
         $params[] = $offset;
 
-        // Execute main query
         // Execute main query
         $stmt = $conn->prepare($query);
 

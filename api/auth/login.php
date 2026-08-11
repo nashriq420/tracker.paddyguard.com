@@ -1,5 +1,5 @@
 <?php
-// api/auth/login.php - UPDATED VERSION WITH LOGGING
+// api/auth/login.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
