@@ -3,6 +3,65 @@
 // Handles loading, messages, confirmations
 // ========================================
 
+const Security = {
+    escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[char]));
+    },
+
+    escapeAttr(value) {
+        return this.escapeHTML(value).replace(/`/g, '&#96;');
+    },
+
+    escapeJSString(value) {
+        return String(value ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/"/g, '\\"')
+            .replace(/\r/g, '\\r')
+            .replace(/\n/g, '\\n')
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029')
+            .replace(/</g, '\\x3c')
+            .replace(/>/g, '\\x3e');
+    },
+
+    safeImageUrl(value) {
+        const raw = String(value ?? '').trim();
+        if (!raw) return '';
+
+        try {
+            const url = new URL(raw, window.location.origin);
+            if (!['http:', 'https:'].includes(url.protocol)) return '';
+
+            return this.escapeAttr(url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : url.href);
+        } catch (error) {
+            return '';
+        }
+    },
+
+    safeNumber(value, fallback = 0) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : fallback;
+    },
+
+    formatTextWithBreaks(value) {
+        return this.escapeHTML(value).replace(/\r?\n/g, '<br>');
+    }
+};
+
+const escapeHTML = Security.escapeHTML.bind(Security);
+const escapeAttr = Security.escapeAttr.bind(Security);
+const escapeJSString = Security.escapeJSString.bind(Security);
+const safeImageUrl = Security.safeImageUrl.bind(Security);
+const safeNumber = Security.safeNumber.bind(Security);
+const formatTextWithBreaks = Security.formatTextWithBreaks.bind(Security);
+
 const UI = {
     // ========================================
     // LOADING INDICATORS
@@ -82,11 +141,13 @@ const UI = {
             message.innerHTML = `
                 <div class="message-icon">${icons[type] || icons.info}</div>
                 <div class="message-content">
-                    <div class="message-title">${title}</div>
-                    <div class="message-text">${text}</div>
+                    <div class="message-title"></div>
+                    <div class="message-text"></div>
                 </div>
                 <button class="message-close" onclick="this.parentElement.remove()">×</button>
             `;
+            message.querySelector('.message-title').textContent = title || '';
+            message.querySelector('.message-text').textContent = text || '';
             
             this.container.appendChild(message);
             
@@ -381,7 +442,7 @@ const Validator = {
         if (errors.length > 0) {
             UI.message.error(
                 'Validation Error',
-                errors.join('<br>')
+                errors.join('\n')
             );
             return true;
         }
@@ -598,6 +659,7 @@ function initializeUI() {
 function renderPagination(totalCount, currentPage, itemsPerPage, containerId, onPageChangeFunction) {
     const container = document.getElementById(containerId);
     if (!container) return;
+    if (!/^[A-Za-z_$][\w$]*$/.test(onPageChangeFunction)) return;
 
     const totalPages = Math.ceil(totalCount / itemsPerPage);
     if (totalPages <= 1) {
@@ -645,6 +707,13 @@ function renderPagination(totalCount, currentPage, itemsPerPage, containerId, on
 // EXPORT FOR USE IN OTHER FILES
 // ========================================
 
+window.Security = Security;
+window.escapeHTML = escapeHTML;
+window.escapeAttr = escapeAttr;
+window.escapeJSString = escapeJSString;
+window.safeImageUrl = safeImageUrl;
+window.safeNumber = safeNumber;
+window.formatTextWithBreaks = formatTextWithBreaks;
 window.UI = UI;
 window.apiCallWithUI = apiCallWithUI;
 window.Validator = Validator;

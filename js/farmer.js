@@ -259,10 +259,10 @@ function renderPlots() {
 
         return `
             <tr>
-                <td><strong>${plot.plot_lot}</strong></td>
-                <td>${plot.location}</td>
-                <td>${s1 ? s1 + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
-                <td>${s2 ? s2 + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
+                <td><strong>${escapeHTML(plot.plot_lot)}</strong></td>
+                <td>${escapeHTML(plot.location)}</td>
+                <td>${s1 ? escapeHTML(s1) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
+                <td>${s2 ? escapeHTML(s2) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
                 <td>${change}</td>
 
                 <td>
@@ -361,12 +361,12 @@ window.viewPlotPhotos = function (plotId) {
             <div style="text-align: center; padding: 40px; color: #999;">
                 <div style="font-size: 4rem; margin-bottom: 20px;">ðŸ"¸</div>
                 <h3>No photos yet</h3>
-                <p>Upload photos for ${plot.plot_lot} to see them here</p>
+                <p>Upload photos for ${escapeHTML(plot.plot_lot)} to see them here</p>
             </div>
         `;
     } else {
         content.innerHTML = `
-            <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot}</h3>
+            <h3 style="margin-bottom: 20px; color: #10b981;">${escapeHTML(plot.plot_lot)}</h3>
             <div class="photo-grid">
                 ${plotPhotos.map(photo => {
             const date = new Date(photo.uploaded_at).toLocaleDateString();
@@ -377,7 +377,7 @@ window.viewPlotPhotos = function (plotId) {
 
             return `
                         <div class="photo-item">
-                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="viewImage('${photo.filepath}')" style="cursor: pointer;">
+                            <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="viewImage('${escapeJSString(safeImageUrl(photo.filepath))}')" style="cursor: pointer;">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
                                 ${hasGPS ?
@@ -402,7 +402,7 @@ window.closePlotPhotosModal = function () {
 window.viewImage = function (url) {
     const modal = document.getElementById('image-preview-modal');
     const img = document.getElementById('preview-image');
-    img.src = url;
+    img.src = safeImageUrl(url);
     modal.classList.add('active');
 }
 
@@ -446,24 +446,24 @@ window.viewPlotDetails = function (plotId) {
 
     content.innerHTML = `
         <div style="margin-bottom: 30px;">
-            <h3 style="color: #10b981; margin-bottom: 20px;">${plot.plot_lot}</h3>
+            <h3 style="color: #10b981; margin-bottom: 20px;">${escapeHTML(plot.plot_lot)}</h3>
             
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Location</p>
-                    <p style="font-weight: 600; color: #374151;">${plot.location || plot.location_name || 'N/A'}</p>
+                    <p style="font-weight: 600; color: #374151;">${escapeHTML(plot.location || plot.location_name || 'N/A')}</p>
                 </div>
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Year</p>
-                    <p style="font-weight: 600; color: #374151;">${year}</p>
+                    <p style="font-weight: 600; color: #374151;">${escapeHTML(year)}</p>
                 </div>
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 1 Yield</p>
-                    <p style="font-weight: 600; color: #374151;">${s1 ? s1 + ' kg' : 'Not recorded'}</p>
+                    <p style="font-weight: 600; color: #374151;">${s1 ? escapeHTML(s1) + ' kg' : 'Not recorded'}</p>
                 </div>
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 2 Yield</p>
-                    <p style="font-weight: 600; color: #374151;">${s2 ? s2 + ' kg' : 'Not recorded'}</p>
+                    <p style="font-weight: 600; color: #374151;">${s2 ? escapeHTML(s2) + ' kg' : 'Not recorded'}</p>
                 </div>
                 <div style="grid-column: span 2;">
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Performance Change</p>
@@ -485,7 +485,7 @@ window.viewPlotDetails = function (plotId) {
 
                 return `
                         <div class="photo-item">
-                            <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="viewImage('${photo.filepath}')" style="cursor: pointer;">
+                            <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="viewImage('${escapeJSString(safeImageUrl(photo.filepath))}')" style="cursor: pointer;">
                             <div class="photo-info">
                                 <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
                                 ${hasGPS ?
@@ -523,12 +523,12 @@ function renderActivityLogs() {
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                     <span style="font-size: 1.5rem;">${icon}</span>
                     <div>
-                        <strong>${log.activity_type}</strong>
-                        ${log.plot_lot ? `<span style="color: #10b981;"> - ${log.plot_lot}</span>` : ''}
+                        <strong>${escapeHTML(log.activity_type)}</strong>
+                        ${log.plot_lot ? `<span style="color: #10b981;"> - ${escapeHTML(log.plot_lot)}</span>` : ''}
                         <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
                     </div>
                 </div>
-                ${log.description ? `<div style="color: #374151; margin-left: 40px;">${log.description}</div>` : ''}
+                ${log.description ? `<div style="color: #374151; margin-left: 40px;">${escapeHTML(log.description)}</div>` : ''}
             </div>
         `;
     }).join('');
@@ -559,7 +559,7 @@ window.viewPlotActivity = function (plotId) {
     const content = document.getElementById('plot-activity-content');
 
     content.innerHTML = `
-        <h3 style="margin-bottom: 20px; color: #10b981;">${plot.plot_lot} - Activity Log</h3>
+        <h3 style="margin-bottom: 20px; color: #10b981;">${escapeHTML(plot.plot_lot)} - Activity Log</h3>
         ${plotLogs.length === 0 ?
             '<p style="text-align: center; color: #999; padding: 40px;">No activity recorded yet</p>' :
             plotLogs.map(log => {
@@ -572,11 +572,11 @@ window.viewPlotActivity = function (plotId) {
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                             <span style="font-size: 1.5rem;">${icon}</span>
                             <div>
-                                <strong>${log.activity_type}</strong>
+                                <strong>${escapeHTML(log.activity_type)}</strong>
                                 <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
                             </div>
                         </div>
-                        ${log.description ? `<div style="color: #374151; margin-left: 40px;">${log.description}</div>` : ''}
+                        ${log.description ? `<div style="color: #374151; margin-left: 40px;">${escapeHTML(log.description)}</div>` : ''}
                     </div>
                 `;
             }).join('')
@@ -605,7 +605,7 @@ function populatePlotSelect() {
     select.innerHTML = '<option value="">Select a plot to upload photo</option>';
 
     myPlots.forEach(plot => {
-        select.innerHTML += `<option value="${plot.id}">${plot.plot_lot} - ${plot.location}</option>`;
+        select.innerHTML += `<option value="${escapeAttr(plot.id)}">${escapeHTML(plot.plot_lot)} - ${escapeHTML(plot.location)}</option>`;
     });
 }
 
@@ -617,7 +617,7 @@ function populateHealthPlotSelect() {
     select.innerHTML = '<option value="">Select a plot to analyze</option>';
 
     myPlots.forEach(plot => {
-        select.innerHTML += `<option value="${plot.id}">${plot.plot_lot} - ${plot.location}</option>`;
+        select.innerHTML += `<option value="${escapeAttr(plot.id)}">${escapeHTML(plot.plot_lot)} - ${escapeHTML(plot.location)}</option>`;
     });
 }
 // Setup Photo Upload (Updated for Camera & Gallery)
@@ -779,27 +779,27 @@ function displayHealthResult(data) {
             <h4 style="color: ${color}; margin-bottom: 15px;">Analysis Complete</h4>
             
             <div style="margin-bottom: 15px;">
-                <strong>Health Status:</strong> ${data.health_status || 'N/A'}
+                <strong>Health Status:</strong> ${escapeHTML(data.health_status || 'N/A')}
             </div>
             
             <div style="margin-bottom: 15px;">
                 <strong>Urgency Level:</strong> 
                 <span style="color: ${color}; font-weight: bold; text-transform: uppercase;">
-                    ${data.urgency_level || 'N/A'}
+                    ${escapeHTML(data.urgency_level || 'N/A')}
                 </span>
             </div>
             
             <div style="margin-bottom: 15px;">
                 <strong>Analysis Result:</strong>
                 <div style="margin-top: 8px; padding: 12px; background: white; border-radius: 6px; max-height: 300px; overflow-y: auto;">
-                    ${data.analysis_result ? data.analysis_result.replace(/\n/g, '<br>') : 'No detailed analysis available'}
+                    ${data.analysis_result ? formatTextWithBreaks(data.analysis_result) : 'No detailed analysis available'}
                 </div>
             </div>
             
             ${data.image_path ? `
                 <div style="margin-top: 15px;">
                     <strong>Analyzed Image:</strong><br>
-                    <img src="${data.image_path}" style="max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px;" alt="Plant health image">
+                    <img src="${safeImageUrl(data.image_path)}" style="max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px;" alt="Plant health image">
                 </div>
             ` : ''}
         </div>
@@ -1154,11 +1154,11 @@ function renderPhotos() {
 
         return `
             <div class="photo-item">
-                <img src="${photo.filepath}" alt="Plot photo" loading="lazy" onclick="window.open('${photo.filepath}', '_blank')">
+                <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="window.open('${escapeJSString(safeImageUrl(photo.filepath))}', '_blank')">
                 <div class="photo-info">
                     <div style="font-weight: bold; color: #10b981; margin-bottom: 4px;">
-                        ${currentUser.name} </div>
-                    <strong>Plot: ${plot ? plot.plot_lot : 'Unknown'}</strong><br>
+                        ${escapeHTML(currentUser.name)} </div>
+                    <strong>Plot: ${plot ? escapeHTML(plot.plot_lot) : 'Unknown'}</strong><br>
                     <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
                     ${hasGPS ?
                 `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :

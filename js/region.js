@@ -237,10 +237,10 @@ function renderFarmers(farmersToRender) {
         const locationDisplay = farmer.full_location || farmer.location || '-';
 
         return `
-            <tr data-farmer-id="${farmer.id}">
-                <td><strong>${farmer.name}</strong></td>
-                <td>${farmer.phone}</td>
-                <td>${locationDisplay}</td>
+            <tr data-farmer-id="${escapeAttr(farmer.id)}">
+                <td><strong>${escapeHTML(farmer.name)}</strong></td>
+                <td>${escapeHTML(farmer.phone)}</td>
+                <td>${escapeHTML(locationDisplay)}</td>
                 <td><span class="badge badge-success">${plotCount}</span></td>
                 <td>${new Date(farmer.created_at).toLocaleDateString()}</td>
                 <td>
@@ -306,9 +306,9 @@ function viewFarmerWithData(farmer) {
             plotsHTML += `
                 <div style="margin-top: 15px; padding: 12px; background: #f9fafb; border-left: 4px solid #10b981; border-radius: 6px;">
                     <div style="margin-bottom: 10px;">
-                        <strong style="color: #10b981; font-size: 1.1rem;">📍 ${locationData.location}</strong>
-                        ${locationData.cooperation ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🏢 ${locationData.cooperation}</span>` : ''}
-                        ${locationData.region ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🗺️ ${locationData.region}</span>` : ''}
+                        <strong style="color: #10b981; font-size: 1.1rem;">📍 ${escapeHTML(locationData.location)}</strong>
+                        ${locationData.cooperation ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🏢 ${escapeHTML(locationData.cooperation)}</span>` : ''}
+                        ${locationData.region ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🗺️ ${escapeHTML(locationData.region)}</span>` : ''}
                         <span style="margin-left: 10px; padding: 4px 8px; background: #dbeafe; color: #1e40af; border-radius: 12px; font-size: 0.85rem;">
                             ${plotCount} plot${plotCount > 1 ? 's' : ''}
                         </span>
@@ -348,8 +348,8 @@ function viewFarmerWithData(farmer) {
                         ${plotPhotos.map(p => {
                         const photoUrl = p.filepath.startsWith('http') ? p.filepath :
                             p.filepath.startsWith('/') ? p.filepath : '/' + p.filepath;
-                        return `<img src="${photoUrl}" 
-                                 onclick="openImageModal('${photoUrl}')"
+                        return `<img src="${safeImageUrl(photoUrl)}"
+                                 onclick="openImageModal('${escapeJSString(safeImageUrl(photoUrl))}')"
                                  onerror="this.style.display='none'"
                                  style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid #ddd;"
                                  title="Uploaded: ${new Date(p.uploaded_at).toLocaleDateString()}">`;
@@ -361,9 +361,9 @@ function viewFarmerWithData(farmer) {
 
                 plotsHTML += `
                     <tr style="border-bottom: 1px solid #e5e7eb;">
-                        <td style="padding: 8px;"><strong>${plot.plot_lot}</strong></td>
-                        <td style="padding: 8px; text-align: center;">${s1 || '-'}</td>
-                        <td style="padding: 8px; text-align: center;">${s2 || '-'}</td>
+                        <td style="padding: 8px;"><strong>${escapeHTML(plot.plot_lot)}</strong></td>
+                        <td style="padding: 8px; text-align: center;">${s1 ? escapeHTML(s1) : '-'}</td>
+                        <td style="padding: 8px; text-align: center;">${s2 ? escapeHTML(s2) : '-'}</td>
                         <td style="padding: 8px; text-align: center;">${changeCell}</td>
                         <td style="padding: 8px; text-align: center;">${photosHtml}</td>
                     </tr>
@@ -385,22 +385,22 @@ function viewFarmerWithData(farmer) {
         <div style="line-height: 1.8;">
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e5e7eb;">
                 <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; font-weight: bold;">
-                    ${farmer.name.charAt(0).toUpperCase()}
+                    ${escapeHTML((farmer.name || '?').charAt(0).toUpperCase())}
                 </div>
                 <div>
-                    <h3 style="margin: 0; color: #374151;">${farmer.name}</h3>
-                    <p style="margin: 5px 0 0 0; color: #6b7280;">📞 ${farmer.phone}</p>
+                    <h3 style="margin: 0; color: #374151;">${escapeHTML(farmer.name)}</h3>
+                    <p style="margin: 5px 0 0 0; color: #6b7280;">📞 ${escapeHTML(farmer.phone)}</p>
                 </div>
             </div>
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
                 <div>
                     <p style="margin: 5px 0; color: #6b7280; font-size: 0.875rem;">Region</p>
-                    <p style="margin: 0; font-weight: 600; color: #374151;">${regionDisplay}</p>
+                    <p style="margin: 0; font-weight: 600; color: #374151;">${escapeHTML(regionDisplay)}</p>
                 </div>
                 <div>
                     <p style="margin: 5px 0; color: #6b7280; font-size: 0.875rem;">Primary Location</p>
-                    <p style="margin: 0; font-weight: 600; color: #374151;">${locationDisplay}</p>
+                    <p style="margin: 0; font-weight: 600; color: #374151;">${escapeHTML(locationDisplay)}</p>
                 </div>
                 <div>
                     <p style="margin: 5px 0; color: #6b7280; font-size: 0.875rem;">Joined</p>
@@ -455,13 +455,13 @@ function renderPlots(plotsToRender) {
         }
 
         const locationDisplay = plot.location_name || plot.location || '-';
-        const safePlotLot = (plot.plot_lot || '').replace(/'/g, "\\'").replace(/"/g, "&quot;");
+        const safePlotLot = escapeJSString(plot.plot_lot || '');
 
         return `
             <tr>
-                <td><strong>${plot.plot_lot || 'N/A'}</strong></td>
-                <td>${plot.farmer_name || 'N/A'}</td>
-                <td>${locationDisplay}</td>
+                <td><strong>${escapeHTML(plot.plot_lot || 'N/A')}</strong></td>
+                <td>${escapeHTML(plot.farmer_name || 'N/A')}</td>
+                <td>${escapeHTML(locationDisplay)}</td>
                 <td>
                     <button class="btn btn-sm btn-secondary" onclick="editYield(${plot.id}, ${year}, 1, ${s1 || 0})">
                         ${s1 ? s1 + ' kg' : 'Add'}
@@ -474,7 +474,7 @@ function renderPlots(plotsToRender) {
                 </td>
                 <td>${change}</td>
                 <td>
-                    <button class="btn btn-sm btn-danger" onclick="deletePlot(${plot.id}, '${safePlotLot}')">Delete</button>
+                    <button class="btn btn-sm btn-danger" onclick="deletePlot(${Number(plot.id) || 0}, '${safePlotLot}')">Delete</button>
                 </td>
             </tr>
         `;
@@ -508,10 +508,10 @@ function renderPhotos() {
 
         return `
             <div class="photo-item">
-                <img src="${photoUrl}" alt="Plot photo" onclick="openImageModal('${photoUrl}')">
+                <img src="${safeImageUrl(photoUrl)}" alt="Plot photo" onclick="openImageModal('${escapeJSString(safeImageUrl(photoUrl))}')">
                 <div class="photo-info">
-                    <strong>${plot ? plot.plot_lot : 'Unknown'}</strong><br>
-                    ${plot ? plot.farmer_name : 'Unknown Farmer'}<br>
+                    <strong>${plot ? escapeHTML(plot.plot_lot) : 'Unknown'}</strong><br>
+                    ${plot ? escapeHTML(plot.farmer_name) : 'Unknown Farmer'}<br>
                     ${date} ${time}<br>
                     ${hasGps ?
                 `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}` :
@@ -760,7 +760,7 @@ function populateRegionManagerDropdowns() {
     if (farmerRegionSelect) {
         farmerRegionSelect.innerHTML = '<option value="">Select Region</option>';
         userRegions.forEach(region => {
-            farmerRegionSelect.innerHTML += `<option value="${region.id}">${region.region_name} (${region.authority})</option>`;
+            farmerRegionSelect.innerHTML += `<option value="${escapeAttr(region.id)}">${escapeHTML(region.region_name)} (${escapeHTML(region.authority)})</option>`;
         });
     }
 
@@ -769,7 +769,7 @@ function populateRegionManagerDropdowns() {
     if (plotRegionSelect) {
         plotRegionSelect.innerHTML = '<option value="">Select Region</option>';
         userRegions.forEach(region => {
-            plotRegionSelect.innerHTML += `<option value="${region.id}">${region.region_name} (${region.authority})</option>`;
+            plotRegionSelect.innerHTML += `<option value="${escapeAttr(region.id)}">${escapeHTML(region.region_name)} (${escapeHTML(region.authority)})</option>`;
         });
     }
 
@@ -787,7 +787,7 @@ function populateRegionManagerDropdowns() {
 
         locationFilter.innerHTML = '<option value="">All Locations</option>';
         locations.forEach(loc => {
-            locationFilter.innerHTML += `<option value="${loc.id}">${loc.location_name}</option>`;
+            locationFilter.innerHTML += `<option value="${escapeAttr(loc.id)}">${escapeHTML(loc.location_name)}</option>`;
         });
     }
 }
@@ -798,7 +798,7 @@ function populateFarmerDropdown() {
 
     select.innerHTML = '<option value="">Select Farmer</option>';
     allFarmers.forEach(farmer => {
-        select.innerHTML += `<option value="${farmer.id}">${farmer.name} (${farmer.phone})</option>`;
+        select.innerHTML += `<option value="${escapeAttr(farmer.id)}">${escapeHTML(farmer.name)} (${escapeHTML(farmer.phone)})</option>`;
     });
 }
 
@@ -813,7 +813,7 @@ function updateFarmerCooperations() {
     if (regionId) {
         const filtered = locationHierarchy.cooperations.filter(c => c.region_id == regionId);
         filtered.forEach(coop => {
-            coopSelect.innerHTML += `<option value="${coop.id}">${coop.cooperation_name}</option>`;
+            coopSelect.innerHTML += `<option value="${escapeAttr(coop.id)}">${escapeHTML(coop.cooperation_name)}</option>`;
         });
     }
 }
@@ -827,7 +827,7 @@ function updateFarmerLocations() {
     if (coopId) {
         const filtered = locationHierarchy.locations.filter(l => l.cooperation_id == coopId);
         filtered.forEach(loc => {
-            locationSelect.innerHTML += `<option value="${loc.id}">${loc.location_name}</option>`;
+            locationSelect.innerHTML += `<option value="${escapeAttr(loc.id)}">${escapeHTML(loc.location_name)}</option>`;
         });
     }
 }
@@ -843,7 +843,7 @@ function updatePlotCooperations() {
     if (regionId) {
         const filtered = locationHierarchy.cooperations.filter(c => c.region_id == regionId);
         filtered.forEach(coop => {
-            coopSelect.innerHTML += `<option value="${coop.id}">${coop.cooperation_name}</option>`;
+            coopSelect.innerHTML += `<option value="${escapeAttr(coop.id)}">${escapeHTML(coop.cooperation_name)}</option>`;
         });
     }
 }
@@ -857,7 +857,7 @@ function updatePlotLocations() {
     if (coopId) {
         const filtered = locationHierarchy.locations.filter(l => l.cooperation_id == coopId);
         filtered.forEach(loc => {
-            locationSelect.innerHTML += `<option value="${loc.id}">${loc.location_name}</option>`;
+            locationSelect.innerHTML += `<option value="${escapeAttr(loc.id)}">${escapeHTML(loc.location_name)}</option>`;
         });
     }
 }
@@ -897,11 +897,11 @@ async function loadActivityLogs() {
                     <tr>
                         <td style="font-size: 0.85rem; color: #666;">${date}</td>
                         <td>
-                            <strong>${log.user_name}</strong><br>
-                            <span style="font-size: 0.75rem; color: #888;">${log.user_role}</span>
+                            <strong>${escapeHTML(log.user_name)}</strong><br>
+                            <span style="font-size: 0.75rem; color: #888;">${escapeHTML(log.user_role)}</span>
                         </td>
-                        <td><span class="badge" style="background: ${typeColor}">${log.activity_type}</span></td>
-                        <td>${log.description}</td>
+                        <td><span class="badge" style="background: ${typeColor}">${escapeHTML(log.activity_type)}</span></td>
+                        <td>${escapeHTML(log.description)}</td>
                     </tr>
                 `;
             }).join('');
@@ -926,7 +926,7 @@ function openImageModal(src) {
     const modal = document.getElementById('image-view-modal');
     const fullImage = document.getElementById('modal-full-image');
     if (modal && fullImage) {
-        fullImage.src = src;
+        fullImage.src = safeImageUrl(src);
         modal.classList.add('active');
     }
 }
