@@ -127,7 +127,7 @@ async function loadUserProfile() {
     try {
         const response = await fetch(`${API_BASE}/admin/get_current_user.php`, {
             headers: {
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
+                'Authorization': `Bearer ${escapeHTML(localStorage.getItem('token'))}`
             }
         });
 
@@ -146,7 +146,7 @@ async function loadUserProfile() {
 
             const locationEl = document.getElementById('user-location');
             if (region && location) {
-                locationEl.textContent = `${region} - ${location}`;
+                locationEl.textContent = `${escapeHTML(region)} - ${escapeHTML(location)}`;
             } else if (region) {
                 locationEl.textContent = region;
             } else {
@@ -218,8 +218,8 @@ function updateStats() {
     let season2Complete = 0;
 
     myPlots.forEach(plot => {
-        if (plot[`season1_${year}`]) season1Complete++;
-        if (plot[`season2_${year}`]) season2Complete++;
+        if (plot[`season1_${escapeHTML(year)}`]) season1Complete++;
+        if (plot[`season2_${escapeHTML(year)}`]) season2Complete++;
     });
 
     document.getElementById('stat-season1').textContent = season1Complete;
@@ -229,7 +229,7 @@ function updateStats() {
     // Show pending uploads count
     const pendingCount = getPendingUploadsCount();
     if (pendingCount > 0) {
-        document.getElementById('stat-photos').textContent += ` (+${pendingCount} pending)`;
+        document.getElementById('stat-photos').textContent += ` (+${escapeHTML(pendingCount)} pending)`;
     }
 }
 
@@ -244,15 +244,15 @@ function renderPlots() {
     }
 
     tbody.innerHTML = myPlots.map(plot => {
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
+        const s1 = plot[`season1_${escapeHTML(year)}`];
+        const s2 = plot[`season2_${escapeHTML(year)}`];
         let change = '-';
 
         if (s1 && s2) {
             const diff = s2 - s1;
             const percent = ((diff / s1) * 100).toFixed(1);
             const badge = diff > 0 ? 'success' : 'warning';
-            change = `<span class="badge badge-${badge}">${percent > 0 ? '+' : ''}${percent}%</span>`;
+            change = `<span class="badge badge-${escapeHTML(badge)}">${percent > 0 ? '+' : ''}${escapeHTML(percent)}%</span>`;
         }
 
         const plotPhotos = myPhotos.filter(p => p.plot_id === plot.id).length;
@@ -263,10 +263,10 @@ function renderPlots() {
                 <td>${escapeHTML(plot.location)}</td>
                 <td>${s1 ? escapeHTML(s1) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
                 <td>${s2 ? escapeHTML(s2) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
-                <td>${change}</td>
+                <td>${escapeHTML(change)}</td>
 
                 <td>
-                    <span class="badge badge-success">${plotPhotos} photos</span>
+                    <span class="badge badge-success">${escapeHTML(plotPhotos)} photos</span>
                     
                 </td>
                                 <td><button class="btn btn-sm btn-primary" onclick="viewPlotDetails(${plot.id})">
@@ -296,7 +296,7 @@ window.editYield = function (plotId, year, season, currentKg) {
 
     document.getElementById('edit-plot-lot').textContent = plot.plot_lot;
     document.getElementById('edit-year').value = year;
-    document.getElementById('edit-season').value = `Season ${season}`;
+    document.getElementById('edit-season').value = `Season ${escapeHTML(season)}`;
     document.getElementById('edit-yield-kg').value = currentKg || '';
     document.getElementById('edit-notes').value = '';
 
@@ -379,7 +379,7 @@ window.viewPlotPhotos = function (plotId) {
                         <div class="photo-item">
                             <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="viewImage('${escapeJSString(safeImageUrl(photo.filepath))}')" style="cursor: pointer;">
                             <div class="photo-info">
-                                <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
+                                <span style="color: #6b7280; font-size: 0.85rem;">${escapeHTML(date)} ${escapeHTML(time)}</span><br>
                                 ${hasGPS ?
                     `<span style="color: #3b82f6; font-size: 0.85rem;">ðŸ" ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
                     '<span style="color: #9ca3af; font-size: 0.85rem;">ðŸ" No GPS data</span>'}
@@ -429,8 +429,8 @@ window.viewPlotDetails = function (plotId) {
         return;
     }
 
-    const s1 = plot[`season1_${year}`];
-    const s2 = plot[`season2_${year}`];
+    const s1 = plot[`season1_${escapeHTML(year)}`];
+    const s2 = plot[`season2_${escapeHTML(year)}`];
 
     let changeHtml = '-';
     if (s1 && s2) {
@@ -438,7 +438,7 @@ window.viewPlotDetails = function (plotId) {
         const percent = ((diff / s1) * 100).toFixed(1);
         const color = diff > 0 ? '#10b981' : '#f59e0b';
         const arrow = diff > 0 ? '↗' : '↘';
-        changeHtml = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
+        changeHtml = `<span style="color: ${escapeHTML(color)}; font-weight: bold;">${escapeHTML(arrow)} ${percent > 0 ? '+' : ''}${escapeHTML(percent)}%</span>`;
     }
 
     const modal = document.getElementById('plot-photos-modal');
@@ -459,15 +459,15 @@ window.viewPlotDetails = function (plotId) {
                 </div>
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 1 Yield</p>
-                    <p style="font-weight: 600; color: #374151;">${s1 ? escapeHTML(s1) + ' kg' : 'Not recorded'}</p>
+                    <p style="font-weight: 600; color: #374151;">${escapeHTML(s1 ? escapeHTML(s1) + ' kg' : 'Not recorded')}</p>
                 </div>
                 <div>
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Season 2 Yield</p>
-                    <p style="font-weight: 600; color: #374151;">${s2 ? escapeHTML(s2) + ' kg' : 'Not recorded'}</p>
+                    <p style="font-weight: 600; color: #374151;">${escapeHTML(s2 ? escapeHTML(s2) + ' kg' : 'Not recorded')}</p>
                 </div>
                 <div style="grid-column: span 2;">
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Performance Change</p>
-                    <p style="font-weight: 600;">${changeHtml}</p>
+                    <p style="font-weight: 600;">${escapeHTML(changeHtml)}</p>
                 </div>
             </div>
         </div>
@@ -487,7 +487,7 @@ window.viewPlotDetails = function (plotId) {
                         <div class="photo-item">
                             <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="viewImage('${escapeJSString(safeImageUrl(photo.filepath))}')" style="cursor: pointer;">
                             <div class="photo-info">
-                                <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
+                                <span style="color: #6b7280; font-size: 0.85rem;">${escapeHTML(date)} ${escapeHTML(time)}</span><br>
                                 ${hasGPS ?
                         `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
                         '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}
@@ -521,11 +521,11 @@ function renderActivityLogs() {
         return `
             <div style="border-left: 3px solid #10b981; padding: 12px; margin-bottom: 12px; background: #f9fafb; border-radius: 4px;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-                    <span style="font-size: 1.5rem;">${icon}</span>
+                    <span style="font-size: 1.5rem;">${escapeHTML(icon)}</span>
                     <div>
                         <strong>${escapeHTML(log.activity_type)}</strong>
                         ${log.plot_lot ? `<span style="color: #10b981;"> - ${escapeHTML(log.plot_lot)}</span>` : ''}
-                        <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
+                        <div style="color: #6b7280; font-size: 0.85rem;">${escapeHTML(date)} ${escapeHTML(time)}</div>
                     </div>
                 </div>
                 ${log.description ? `<div style="color: #374151; margin-left: 40px;">${escapeHTML(log.description)}</div>` : ''}
@@ -573,7 +573,7 @@ window.viewPlotActivity = function (plotId) {
                             <span style="font-size: 1.5rem;">${icon}</span>
                             <div>
                                 <strong>${escapeHTML(log.activity_type)}</strong>
-                                <div style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</div>
+                                <div style="color: #6b7280; font-size: 0.85rem;">${escapeHTML(date)} ${escapeHTML(time)}</div>
                             </div>
                         </div>
                         ${log.description ? `<div style="color: #374151; margin-left: 40px;">${escapeHTML(log.description)}</div>` : ''}
@@ -775,8 +775,8 @@ function displayHealthResult(data) {
     const color = urgencyColor[data.urgency_level?.toLowerCase()] || '#6b7280';
 
     resultDiv.innerHTML = `
-        <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border-left: 4px solid ${color};">
-            <h4 style="color: ${color}; margin-bottom: 15px;">Analysis Complete</h4>
+        <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border-left: 4px solid ${escapeHTML(color)};">
+            <h4 style="color: ${escapeHTML(color)}; margin-bottom: 15px;">Analysis Complete</h4>
             
             <div style="margin-bottom: 15px;">
                 <strong>Health Status:</strong> ${escapeHTML(data.health_status || 'N/A')}
@@ -784,7 +784,7 @@ function displayHealthResult(data) {
             
             <div style="margin-bottom: 15px;">
                 <strong>Urgency Level:</strong> 
-                <span style="color: ${color}; font-weight: bold; text-transform: uppercase;">
+                <span style="color: ${escapeHTML(color)}; font-weight: bold; text-transform: uppercase;">
                     ${escapeHTML(data.urgency_level || 'N/A')}
                 </span>
             </div>
@@ -792,7 +792,7 @@ function displayHealthResult(data) {
             <div style="margin-bottom: 15px;">
                 <strong>Analysis Result:</strong>
                 <div style="margin-top: 8px; padding: 12px; background: white; border-radius: 6px; max-height: 300px; overflow-y: auto;">
-                    ${data.analysis_result ? formatTextWithBreaks(data.analysis_result) : 'No detailed analysis available'}
+                    ${escapeHTML(data.analysis_result ? formatTextWithBreaks(data.analysis_result) : 'No detailed analysis available')}
                 </div>
             </div>
             
@@ -937,7 +937,7 @@ function showPendingUploads() {
 
         indicator.innerHTML = `
             <div style="display: flex; align-items: center; gap: 10px;">
-                <span>📤 ${count} photo${count > 1 ? 's' : ''} pending upload</span>
+                <span>📤 ${escapeHTML(count)} photo${count > 1 ? 's' : ''} pending upload</span>
                 ${navigator.onLine ? '<span class="spinner"></span>' : ''}
             </div>
         `;
@@ -1100,7 +1100,7 @@ function showOfflineUploadMessage() {
 function showSyncSuccessMessage(count) {
     const message = document.createElement('div');
     message.className = 'success-message';
-    message.textContent = `✓ Successfully uploaded ${count} photo${count > 1 ? 's' : ''}!`;
+    message.textContent = `✓ Successfully uploaded ${escapeHTML(count)} photo${count > 1 ? 's' : ''}!`;
     message.style.position = 'fixed';
     message.style.top = '70px';
     message.style.left = '50%';
@@ -1158,8 +1158,8 @@ function renderPhotos() {
                 <div class="photo-info">
                     <div style="font-weight: bold; color: #10b981; margin-bottom: 4px;">
                         ${escapeHTML(currentUser.name)} </div>
-                    <strong>Plot: ${plot ? escapeHTML(plot.plot_lot) : 'Unknown'}</strong><br>
-                    <span style="color: #6b7280; font-size: 0.85rem;">${date} ${time}</span><br>
+                    <strong>Plot: ${escapeHTML(plot ? escapeHTML(plot.plot_lot) : 'Unknown')}</strong><br>
+                    <span style="color: #6b7280; font-size: 0.85rem;">${escapeHTML(date)} ${escapeHTML(time)}</span><br>
                     ${hasGPS ?
                 `<span style="color: #3b82f6; font-size: 0.85rem;">📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</span>` :
                 '<span style="color: #9ca3af; font-size: 0.85rem;">📍 No GPS data</span>'}

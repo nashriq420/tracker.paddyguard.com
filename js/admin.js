@@ -98,9 +98,9 @@ function renderTableSkeleton(tbodyId, columnCount, rowCount = 5) {
     const rows = Array.from({ length: rowCount }, (_, rowIndex) => {
         const cells = Array.from({ length: columnCount }, (_, columnIndex) => {
             const widthClass = columnIndex === 0 ? 'skeleton-wide' : columnIndex === columnCount - 1 ? 'skeleton-short' : '';
-            return `<td><span class="skeleton skeleton-line ${widthClass}"></span></td>`;
+            return `<td><span class="skeleton skeleton-line ${escapeHTML(widthClass)}"></span></td>`;
         }).join('');
-        return `<tr class="skeleton-row" aria-hidden="true" data-loading-row="${rowIndex}">${cells}</tr>`;
+        return `<tr class="skeleton-row" aria-hidden="true" data-loading-row="${escapeHTML(rowIndex)}">${escapeHTML(cells)}</tr>`;
     }).join('');
 
     tbody.innerHTML = rows;
@@ -282,13 +282,13 @@ function switchTab(tabName) {
     allButtons.forEach(btn => btn.classList.remove('active'));
 
     // Show selected tab content
-    const selectedContent = document.getElementById(`content-${tabName}`);
+    const selectedContent = document.getElementById(`content-${escapeHTML(tabName)}`);
     if (selectedContent) {
         selectedContent.classList.add('active');
     }
 
     // Activate selected button
-    const selectedButton = document.getElementById(`tab-${tabName}`);
+    const selectedButton = document.getElementById(`tab-${escapeHTML(tabName)}`);
     if (selectedButton) {
         selectedButton.classList.add('active');
     }
@@ -379,14 +379,14 @@ async function saveYield() {
             if (errors.length > 0) {
                 message += '<strong>Errors:</strong><br>';
                 errors.forEach(e => {
-                    message += `• ${e.message}<br>`;
+                    message += `• ${escapeHTML(e.message)}<br>`;
                 });
             }
 
             if (warnings.length > 0) {
                 message += '<br><strong>Warnings:</strong><br>';
                 warnings.forEach(w => {
-                    message += `• ${w.message}<br>`;
+                    message += `• ${escapeHTML(w.message)}<br>`;
                 });
             }
 
@@ -428,7 +428,7 @@ function editYield(plotId, year, season, currentKg, plotLot) {
 
     document.getElementById('edit-plot-lot').textContent = plotLot;
     document.getElementById('edit-year').value = year;
-    document.getElementById('edit-season').value = `Season ${season}`;
+    document.getElementById('edit-season').value = `Season ${escapeHTML(season)}`;
     document.getElementById('edit-yield-kg').value = currentKg || '';
     document.getElementById('edit-notes').value = '';
 
@@ -448,7 +448,7 @@ async function loadQualityDashboard() {
 
     try {
         const year = new Date().getFullYear();
-        const data = await apiCall(`/validation/get_quality_dashboard.php?year=${year}`);
+        const data = await apiCall(`/validation/get_quality_dashboard.php?year=${escapeHTML(year)}`);
 
         if (data.success) {
             qualityData = data.data;
@@ -490,13 +490,13 @@ function renderQualityDashboard() {
         <div class="quality-stat-grid">
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);">
                 <div style="font-size: 0.875rem; color: #1e40af; margin-bottom: 8px;">Total Plots</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #1e40af;">${overview.total_plots || 0}</div>
-                <div style="font-size: 0.75rem; color: #1e40af; margin-top: 4px;">${overview.plots_with_data || 0} with data</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #1e40af;">${escapeHTML(overview.total_plots || 0)}</div>
+                <div style="font-size: 0.75rem; color: #1e40af; margin-top: 4px;">${escapeHTML(overview.plots_with_data || 0)} with data</div>
             </div>
             
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);">
                 <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 8px;">Valid Entries</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #065f46;">${overview.valid_entries || 0}</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #065f46;">${escapeHTML(overview.valid_entries || 0)}</div>
                 <div style="font-size: 0.75rem; color: #065f46; margin-top: 4px;">
                     ✓ ${overview.plots_with_data > 0 ? ((overview.valid_entries / overview.plots_with_data) * 100).toFixed(1) : 0}% valid
                 </div>
@@ -504,19 +504,19 @@ function renderQualityDashboard() {
             
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);">
                 <div style="font-size: 0.875rem; color: #92400e; margin-bottom: 8px;">Warnings</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #92400e;">${overview.warnings || 0}</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #92400e;">${escapeHTML(overview.warnings || 0)}</div>
                 <div style="font-size: 0.75rem; color: #92400e; margin-top: 4px;">⚠️ Needs review</div>
             </div>
             
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);">
                 <div style="font-size: 0.875rem; color: #dc2626; margin-bottom: 8px;">Errors</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #dc2626;">${overview.errors || 0}</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #dc2626;">${escapeHTML(overview.errors || 0)}</div>
                 <div style="font-size: 0.75rem; color: #dc2626; margin-top: 4px;">❌ Action required</div>
             </div>
             
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);">
                 <div style="font-size: 0.875rem; color: #7e22ce; margin-bottom: 8px;">Quality Score</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #7e22ce;">${overview.quality_score || 0}%</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #7e22ce;">${escapeHTML(overview.quality_score || 0)}%</div>
                 <div style="font-size: 0.75rem; color: #7e22ce; margin-top: 4px;">
                     ${overview.quality_score >= 90 ? 'Excellent' : overview.quality_score >= 75 ? 'Good' : 'Needs Improvement'}
                 </div>
@@ -524,9 +524,9 @@ function renderQualityDashboard() {
             
             <div class="quality-stat-card" style="background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);">
                 <div style="font-size: 0.875rem; color: #9a3412; margin-bottom: 8px;">Completion Rate</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #9a3412;">${overview.completion_rate || 0}%</div>
+                <div style="font-size: 2rem; font-weight: 700; color: #9a3412;">${escapeHTML(overview.completion_rate || 0)}%</div>
                 <div style="font-size: 0.75rem; color: #9a3412; margin-top: 4px;">
-                    ${(overview.total_plots || 0) - (overview.plots_with_data || 0)} plots missing
+                    ${escapeHTML((overview.total_plots || 0) - (overview.plots_with_data || 0))} plots missing
                 </div>
             </div>
         </div>
@@ -618,16 +618,16 @@ function renderQualityDashboard() {
                                 ` : ''}
                                 
                                 <div style="font-size: 0.75rem; color: rgba(0,0,0,0.6); margin-top: 8px;">
-                                    Season ${alert.season || '?'} ${alert.year || '?'} • ${alert.created_at ? new Date(alert.created_at).toLocaleString() : 'Unknown date'}
+                                    Season ${escapeHTML(alert.season || '?')} ${escapeHTML(alert.year || '?')} • ${escapeHTML(alert.created_at ? new Date(alert.created_at).toLocaleString() : 'Unknown date')}
                                 </div>
                             </div>
                             
                             <div class="alert-actions">
-                                <button onclick="resolveAlert(${alert.id})" 
+                                <button onclick="resolveAlert(${escapeHTML(alert.id)})" 
                                         class="btn btn-sm btn-success" style="white-space: nowrap;">
                                     ✓ Valid
                                 </button>
-                                <button onclick="flagAlert(${alert.id})" 
+                                <button onclick="flagAlert(${escapeHTML(alert.id)})" 
                                         class="btn btn-sm btn-secondary" style="white-space: nowrap;">
                                     🚩 Flag
                                 </button>
@@ -683,14 +683,14 @@ function renderQualityDashboard() {
                                     <td style="text-align: center;">
                                         <div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
                                             <div style="width: 80px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
-                                                <div style="height: 100%; background: #10b981; width: ${completionRate}%;"></div>
+                                                <div style="height: 100%; background: #10b981; width: ${escapeHTML(completionRate)}%;"></div>
                                             </div>
-                                            <span style="font-size: 0.875rem; font-weight: 600;">${completionRate}%</span>
+                                            <span style="font-size: 0.875rem; font-weight: 600;">${escapeHTML(completionRate)}%</span>
                                         </div>
                                     </td>
                                     <td style="text-align: center;">
                                         <span style="font-size: 1.125rem; font-weight: 700; color: ${qualityScore >= 90 ? '#10b981' : qualityScore >= 75 ? '#f59e0b' : '#dc2626'};">
-                                            ${qualityScore}%
+                                            ${escapeHTML(qualityScore)}%
                                         </span>
                                     </td>
                                 </tr>
@@ -838,7 +838,7 @@ async function loadPlots(page = 1) {
     renderTableSkeleton('plots-table-body', 8);
 
     try {
-        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&region=${encodeURIComponent(region)}&year=${encodeURIComponent(year)}&show_all=${showAll}`);
+        const data = await apiCall(`/plots/get_plots.php?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}&region=${encodeURIComponent(region)}&year=${encodeURIComponent(year)}&show_all=${escapeHTML(showAll)}`);
 
         if (data.success) {
             plotsTotalCount = data.totalCount || data.plots.length;
@@ -867,7 +867,7 @@ async function loadQuickStats() {
 
         // 1. Fetch Quality Data (Score & Alerts)
         // We reuse the existing endpoint for the quality dashboard
-        const qualResponse = await apiCall(`/validation/get_quality_dashboard.php?year=${year}`);
+        const qualResponse = await apiCall(`/validation/get_quality_dashboard.php?year=${escapeHTML(year)}`);
 
         if (qualResponse.success && qualResponse.data) {
             const overview = qualResponse.data.overview || {};
@@ -942,11 +942,11 @@ function viewUserDetails(userId) {
 
     const roleDisplay = user.role.replace('_', ' ').toUpperCase();
     let message = [
-        `Name: ${user.name || ''}`,
-        `Phone: ${user.phone || ''}`,
-        `Role: ${roleDisplay}`,
-        `Region: ${user.region || 'N/A'}`,
-        `Location: ${user.location || 'N/A'}`,
+        `Name: ${escapeHTML(user.name || '')}`,
+        `Phone: ${escapeHTML(user.phone || '')}`,
+        `Role: ${escapeHTML(roleDisplay)}`,
+        `Region: ${escapeHTML(user.region || 'N/A')}`,
+        `Location: ${escapeHTML(user.location || 'N/A')}`,
         `Joined: ${new Date(user.created_at).toLocaleDateString()}`
     ].join('\n');
 
@@ -967,8 +967,8 @@ function renderPlots(plotsToRender) {
     }
 
     tbody.innerHTML = plotsToRender.map(plot => {
-        const s1Key = `season1_${year}`;
-        const s2Key = `season2_${year}`;
+        const s1Key = `season1_${escapeHTML(year)}`;
+        const s2Key = `season2_${escapeHTML(year)}`;
         const s1 = plot[s1Key];
         const s2 = plot[s2Key];
         let change = '-';
@@ -977,7 +977,7 @@ function renderPlots(plotsToRender) {
             const diff = s2 - s1;
             const percent = ((diff / s1) * 100).toFixed(1);
             const badge = diff > 0 ? 'success' : 'warning';
-            change = `<span class="badge badge-${badge}">${percent > 0 ? '+' : ''}${percent}%</span>`;
+            change = `<span class="badge badge-${escapeHTML(badge)}">${percent > 0 ? '+' : ''}${escapeHTML(percent)}%</span>`;
         }
 
         const regionDisplay = plot.region_name || plot.region || '-';
@@ -991,18 +991,18 @@ function renderPlots(plotsToRender) {
                 <td>${escapeHTML(regionDisplay)}</td>
                 <td>${escapeHTML(locationDisplay)}</td>
                 <td>
-                    <button class="btn btn-sm btn-secondary" onclick='editYield(${plot.id}, ${year}, 1, ${s1 || 0}, "${safePlotLot}")'>
-                        ${s1 ? escapeHTML(s1) + ' kg' : 'Add'}
+                    <button class="btn btn-sm btn-secondary" onclick='editYield(${plot.id}, ${escapeHTML(year)}, 1, ${escapeHTML(s1 || 0)}, "${escapeHTML(safePlotLot)}")'>
+                        ${escapeHTML(s1 ? escapeHTML(s1) + ' kg' : 'Add')}
                     </button>
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-secondary" onclick='editYield(${plot.id}, ${year}, 2, ${s2 || 0}, "${safePlotLot}")'>
-                        ${s2 ? escapeHTML(s2) + ' kg' : 'Add'}
+                    <button class="btn btn-sm btn-secondary" onclick='editYield(${plot.id}, ${escapeHTML(year)}, 2, ${escapeHTML(s2 || 0)}, "${escapeHTML(safePlotLot)}")'>
+                        ${escapeHTML(s2 ? escapeHTML(s2) + ' kg' : 'Add')}
                     </button>
                 </td>
-                <td>${change}</td>
+                <td>${escapeHTML(change)}</td>
                 <td>
-                    <button class="btn btn-sm btn-danger" onclick='deletePlot(${Number(plot.id) || 0}, "${safePlotLot}")'>Delete</button>
+                    <button class="btn btn-sm btn-danger" onclick='deletePlot(${Number(plot.id) || 0}, "${escapeHTML(safePlotLot)}")'>Delete</button>
                 </td>
             </tr>
         `;
@@ -1251,17 +1251,17 @@ function renderUsers(usersToRender) {
         // Show Edit button only for non-admin users
         const actionBtn = user.role === 'admin'
             ? '<span style="color: #999;">-</span>'
-            : `<button class="btn btn-sm btn-secondary" onclick="openEditUserModal(${user.id})">Edit</button>`;
+            : `<button class="btn btn-sm btn-secondary" onclick="openEditUserModal(${escapeHTML(user.id)})">Edit</button>`;
 
         return `
             <tr>
                 <td>${escapeHTML(user.name)}</td>
                 <td>${escapeHTML(user.phone)}</td>
-                <td><span class="badge badge-${roleClass}">${escapeHTML(roleName)}</span></td>
+                <td><span class="badge badge-${escapeHTML(roleClass)}">${escapeHTML(roleName)}</span></td>
                 <td>${escapeHTML(user.region || '-')}</td>
                 <td>${escapeHTML(user.location || '-')}</td>
                 <td>${new Date(user.created_at).toLocaleDateString()}</td>
-                <td>${actionBtn}</td>
+                <td>${escapeHTML(actionBtn)}</td>
             </tr>
         `;
     }).join('');
@@ -1625,11 +1625,11 @@ function renderPhotosByRegion() {
                 // Changed onclick to call openPhotoPopup instead of window.open
                 html += `
                     <div class="photo-item">
-                        <img src="${safeFilepath}" alt="Plot ${escapeAttr(photo.plot.plot_lot)}" onclick="openPhotoPopup('${escapeJSString(safeFilepath)}', '${safePlotLot}', '${safeFarmerName}', '${date}', '${time}', ${lat}, ${lon})" style="cursor: pointer;">
+                        <img src="${escapeHTML(safeFilepath)}" alt="Plot ${escapeAttr(photo.plot.plot_lot)}" onclick="openPhotoPopup('${escapeJSString(safeFilepath)}', '${escapeHTML(safePlotLot)}', '${escapeHTML(safeFarmerName)}', '${escapeHTML(date)}', '${escapeHTML(time)}', ${escapeHTML(lat)}, ${escapeHTML(lon)})" style="cursor: pointer;">
                         <div class="photo-info">
                             <strong>${escapeHTML(photo.plot.plot_lot)}</strong><br>
                             ${escapeHTML(photo.plot.farmer_name)}<br>
-                            ${date} ${time}<br>
+                            ${escapeHTML(date)} ${escapeHTML(time)}<br>
                             ${lat && lon ?
                         `📍 ${lat.toFixed(4)}, ${lon.toFixed(4)}` :
                         '📍 No GPS'}
@@ -1663,7 +1663,7 @@ function openPhotoPopup(filepath, plotLot, farmerName, date, time, lat, lon) {
         <p><strong>Plot:</strong> ${escapeHTML(plotLot)}</p>
         <p><strong>Farmer:</strong> ${escapeHTML(farmerName)}</p>
         <p><strong>Date:</strong> ${escapeHTML(date)} at ${escapeHTML(time)}</p>
-        ${gpsInfo}
+        ${escapeHTML(gpsInfo)}
     `;
 
     modal.classList.add('active');
@@ -1977,14 +1977,14 @@ function renderTopPlotsTable(summary) {
 
         return `
             <tr>
-                <td><strong>${medal} ${index + 1}</strong></td>
+                <td><strong>${escapeHTML(medal)} ${index + 1}</strong></td>
                 <td><strong>${escapeHTML(plot.plot_lot)}</strong></td>
                 <td>${escapeHTML(plot.farmer_name || 'N/A')}</td>
                 <td>${escapeHTML(regionDisplay)}</td>
                 <td>${escapeHTML(locationDisplay)}</td>
                 <td>${escapeHTML(plot.season1)} kg</td>
                 <td>${escapeHTML(plot.season2)} kg</td>
-                <td><span class="badge badge-${badgeClass}">+${plot.improvement.toFixed(1)}%</span></td>
+                <td><span class="badge badge-${escapeHTML(badgeClass)}">+${plot.improvement.toFixed(1)}%</span></td>
             </tr>
         `;
     }).join('');
@@ -2062,7 +2062,7 @@ function updatePhotoMap() {
     const photoGroups = {};
 
     photosWithGPS.forEach(photo => {
-        const key = `${photo.latitude},${photo.longitude}`;
+        const key = `${escapeHTML(photo.latitude)},${escapeHTML(photo.longitude)}`;
         if (!photoGroups[key]) {
             photoGroups[key] = [];
         }
@@ -2090,7 +2090,7 @@ function updatePhotoMap() {
         const markerIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="
-                background: ${markerColor};
+                background: ${escapeHTML(markerColor)};
                 width: 30px;
                 height: 30px;
                 border-radius: 50%;
@@ -2116,7 +2116,7 @@ function updatePhotoMap() {
                 <p style="margin: 5px 0; color: #6b7280;"><strong>Farmer:</strong> ${escapeHTML(plot.farmer_name)}</p>
                 <p style="margin: 5px 0; color: #6b7280;"><strong>Photos here:</strong> ${photos.length}</p>
                 
-                <button onclick="viewPlotPhotos(${plot.id}, ${lat}, ${lng})" style="
+                <button onclick="viewPlotPhotos(${plot.id}, ${escapeHTML(lat)}, ${escapeHTML(lng)})" style="
                     margin-top: 10px;
                     padding: 6px 12px;
                     background: #10b981;
@@ -2162,7 +2162,7 @@ function viewPlotPhotos(plotId, targetLat = null, targetLng = null) {
     let content = `
         <div>
             <h3 style="color: #10b981; margin-bottom: 5px;">${escapeHTML(plot.plot_lot)}</h3>
-            ${targetLat ? `<p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 15px;">📍 Exact Location: ${targetLat}, ${targetLng}</p>` : ''}
+            ${targetLat ? `<p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 15px;">📍 Exact Location: ${targetLat}, ${escapeHTML(targetLng)}</p>` : ''}
             
             <p style="margin-bottom: 15px; color: #6b7280;">
                 <strong>Farmer:</strong> ${escapeHTML(plot.farmer_name)}<br>
@@ -2184,7 +2184,7 @@ function viewPlotPhotos(plotId, targetLat = null, targetLng = null) {
                      style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px; cursor: pointer;"
                      onclick="window.open('${escapeJSString(safeImageUrl(photo.filepath))}', '_blank')">
                 <div style="margin-top: 5px; font-size: 0.75rem; color: #6b7280;">
-                    ${date}
+                    ${escapeHTML(date)}
                     ${hasGPS ? '<br>📍 GPS Available' : ''}
                 </div>
             </div>
@@ -3476,7 +3476,7 @@ function renderHealthAnalyses() {
         const healthColor = getHealthColor(analysis.health_status);
 
         return `
-            <div style="padding: 15px; margin-bottom: 15px; background: white; border-radius: 8px; border-left: 4px solid ${healthColor}; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="viewHealthAnalysis(${analysis.id})">
+            <div style="padding: 15px; margin-bottom: 15px; background: white; border-radius: 8px; border-left: 4px solid ${escapeHTML(healthColor)}; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="viewHealthAnalysis(${analysis.id})">
                 <div style="display: flex; gap: 15px;">
                     <img src="${safeImageUrl(analysis.image_path)}" style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px;" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23ddd\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23999\'%3ENo Image%3C/text%3E%3C/svg%3E'">
                     <div style="flex: 1;">
@@ -3484,21 +3484,21 @@ function renderHealthAnalyses() {
                             <div>
                                 <strong style="font-size: 1.1rem; color: #374151;">Plot: ${escapeHTML(analysis.plot_lot || 'Unknown')}</strong>
                                 <div style="font-size: 0.875rem; color: #6b7280; margin-top: 5px;">
-                                    <strong>Farmer:</strong> ${escapeHTML(analysis.farmer_name || 'Unknown')} ${analysis.farmer_phone ? '(' + escapeHTML(analysis.farmer_phone) + ')' : ''}<br>
+                                    <strong>Farmer:</strong> ${escapeHTML(analysis.farmer_name || 'Unknown')} ${escapeHTML(analysis.farmer_phone ? '(' + escapeHTML(analysis.farmer_phone) + ')' : '')}<br>
                                     <strong>Location:</strong> ${escapeHTML(analysis.region || 'Unknown')} - ${escapeHTML(analysis.location || 'Unknown')}
                                 </div>
                             </div>
-                            <span style="padding: 4px 12px; background: ${urgencyColor}15; color: ${urgencyColor}; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">
+                            <span style="padding: 4px 12px; background: ${escapeHTML(urgencyColor)}15; color: ${escapeHTML(urgencyColor)}; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">
                                 ${escapeHTML(analysis.urgency_level || 'Unknown')} Urgency
                             </span>
                         </div>
                         <div style="display: flex; gap: 10px; margin-top: 10px; margin-bottom: 10px;">
-                            <span style="padding: 6px 12px; background: ${healthColor}15; color: ${healthColor}; border-radius: 8px; font-size: 0.875rem; font-weight: 600;">
+                            <span style="padding: 6px 12px; background: ${escapeHTML(healthColor)}15; color: ${escapeHTML(healthColor)}; border-radius: 8px; font-size: 0.875rem; font-weight: 600;">
                                 ${escapeHTML(analysis.health_status || 'Unknown')}
                             </span>
                         </div>
                         <div style="font-size: 0.875rem; color: #6b7280;">
-                            📅 ${date} ${time}
+                            📅 ${escapeHTML(date)} ${escapeHTML(time)}
                         </div>
                     </div>
                 </div>
@@ -3543,23 +3543,23 @@ function viewHealthAnalysis(analysisId) {
                     <div>
                         <h3 style="margin: 0; color: #374151;">Plot: ${escapeHTML(analysis.plot_lot || 'Unknown')}</h3>
                         <p style="margin: 5px 0; color: #6b7280;">
-                            <strong>Farmer:</strong> ${escapeHTML(analysis.farmer_name || 'Unknown')} ${analysis.farmer_phone ? '(' + escapeHTML(analysis.farmer_phone) + ')' : ''}<br>
+                            <strong>Farmer:</strong> ${escapeHTML(analysis.farmer_name || 'Unknown')} ${escapeHTML(analysis.farmer_phone ? '(' + escapeHTML(analysis.farmer_phone) + ')' : '')}<br>
                             <strong>Location:</strong> ${escapeHTML(analysis.region || 'Unknown')} - ${escapeHTML(analysis.location || 'Unknown')}
                         </p>
                     </div>
                 </div>
-                <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">📅 Analyzed: ${date} ${time}</p>
+                <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">📅 Analyzed: ${escapeHTML(date)} ${escapeHTML(time)}</p>
             </div>
             
             <!-- Status Cards -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-                <div style="padding: 20px; background: ${healthColor}15; border-radius: 8px; border-left: 4px solid ${healthColor};">
+                <div style="padding: 20px; background: ${escapeHTML(healthColor)}15; border-radius: 8px; border-left: 4px solid ${escapeHTML(healthColor)};">
                     <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 5px;">Health Status</div>
-                    <div style="font-size: 1.5rem; font-weight: 700; color: ${healthColor};">${escapeHTML(analysis.health_status || 'Unknown')}</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: ${escapeHTML(healthColor)};">${escapeHTML(analysis.health_status || 'Unknown')}</div>
                 </div>
-                <div style="padding: 20px; background: ${urgencyColor}15; border-radius: 8px; border-left: 4px solid ${urgencyColor};">
+                <div style="padding: 20px; background: ${escapeHTML(urgencyColor)}15; border-radius: 8px; border-left: 4px solid ${escapeHTML(urgencyColor)};">
                     <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 5px;">Urgency Level</div>
-                    <div style="font-size: 1.5rem; font-weight: 700; color: ${urgencyColor};">${escapeHTML(analysis.urgency_level || 'Unknown')}</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: ${escapeHTML(urgencyColor)};">${escapeHTML(analysis.urgency_level || 'Unknown')}</div>
                 </div>
             </div>
             
@@ -3605,7 +3605,7 @@ function formatHealthAnalysisText(text) {
     text = text.replace(/\*\*([^*]+)\*\*/g, '<strong style="color: #374151;">$1</strong>');
     text = text.replace(/^(#+)\s+(.+)$/gm, (match, hashes, content) => {
         const level = Math.min(hashes.length, 4);
-        return `<h${level + 3} style="color: #10b981; margin-top: 20px; margin-bottom: 10px; font-weight: 600;">${content}</h${level + 3}>`;
+        return `<h${escapeHTML(level + 3)} style="color: #10b981; margin-top: 20px; margin-bottom: 10px; font-weight: 600;">${escapeHTML(content)}</h${escapeHTML(level + 3)}>`;
     });
 
     // Convert bullet points
@@ -3682,7 +3682,7 @@ async function loadActivityLogs() {
         console.log('Fetching logs with params:', params.toString());
 
         // Fetch logs with filters
-        const data = await apiCall(`/logs/get_logs.php?${params.toString()}`);
+        const data = await apiCall(`/logs/get_logs.php?${escapeHTML(params.toString())}`);
 
         if (data.success) {
             allActivityLogs = data.logs || [];
@@ -3820,10 +3820,10 @@ function renderActivityLogs() {
         // 5. Return Corrected HTML Row (8 Columns to match Header)
         return `
             <tr>
-                <td style="white-space:nowrap;">${timeString}</td>
+                <td style="white-space:nowrap;">${escapeHTML(timeString)}</td>
                 <td><strong>${escapeHTML(userName)}</strong></td>
-                <td><span class="badge ${roleBadge}">${escapeHTML(userRole.toUpperCase())}</span></td>
-                <td><span style="color:${actionColor}; font-weight:bold;">${escapeHTML(action.toUpperCase())}</span></td>
+                <td><span class="badge ${escapeHTML(roleBadge)}">${escapeHTML(userRole.toUpperCase())}</span></td>
+                <td><span style="color:${escapeHTML(actionColor)}; font-weight:bold;">${escapeHTML(action.toUpperCase())}</span></td>
                 <td>${escapeHTML(description)}</td>
                 <td>${escapeHTML(regionDisplay)}</td>  <td>${escapeHTML(ipAddress)}</td>
 <td>
@@ -3892,7 +3892,7 @@ function viewActivityDetails(activity) {
                 
                 <div>
                     <strong style="color: #6b7280;">Time:</strong>
-                    <span style="color: #374151;">${formattedTime}</span>
+                    <span style="color: #374151;">${escapeHTML(formattedTime)}</span>
                 </div>
                 
                 <div>
@@ -3938,7 +3938,7 @@ async function updateLogStatistics() {
     try {
         const today = new Date().toISOString().split('T')[0];
 
-        const todayData = await apiCall(`/logs/get_logs.php?date_from=${today}&date_to=${today}&limit=1`);
+        const todayData = await apiCall(`/logs/get_logs.php?date_from=${escapeHTML(today)}&date_to=${escapeHTML(today)}&limit=1`);
         const todayEl = document.getElementById('log-stat-today');
         if (todayEl && todayData.success) {
             todayEl.textContent = todayData.total || 0;
@@ -3949,7 +3949,7 @@ async function updateLogStatistics() {
         weekAgo.setDate(weekAgo.getDate() - 7);
         const weekAgoStr = weekAgo.toISOString().split('T')[0];
 
-        const weekData = await apiCall(`/logs/get_logs.php?date_from=${weekAgoStr}&date_to=${today}&limit=1`);
+        const weekData = await apiCall(`/logs/get_logs.php?date_from=${escapeHTML(weekAgoStr)}&date_to=${escapeHTML(today)}&limit=1`);
         const weekEl = document.getElementById('log-stat-week');
         if (weekEl && weekData.success) {
             weekEl.textContent = weekData.total || 0;
@@ -4334,7 +4334,7 @@ function viewLogDetails(logId) {
                 <div style="display: grid; gap: 12px;">
                     <div>
                         <strong style="color: #6b7280;">Timestamp:</strong>
-                        <span style="color: #374151;">${formattedTime}</span>
+                        <span style="color: #374151;">${escapeHTML(formattedTime)}</span>
                     </div>
                     
                     <div>
@@ -4446,7 +4446,7 @@ async function exportLogs() {
                     const location = newValues.location_name || newValues.location || '';
 
                     if (region && location) {
-                        regionLocation = `${region} - ${location}`;
+                        regionLocation = `${escapeHTML(region)} - ${escapeHTML(location)}`;
                     } else if (region) {
                         regionLocation = region;
                     } else if (location) {
@@ -4460,13 +4460,13 @@ async function exportLogs() {
 
             // Create row with properly escaped values
             const row = [
-                `"${formattedTime}"`,
-                `"${userName}"`,
-                `"${userRole}"`,
-                `"${actionType}"`,
-                `"${description}"`,
-                `"${regionLocation}"`,
-                `"${ipAddress}"`
+                `"${escapeHTML(formattedTime)}"`,
+                `"${escapeHTML(userName)}"`,
+                `"${escapeHTML(userRole)}"`,
+                `"${escapeHTML(actionType)}"`,
+                `"${escapeHTML(description)}"`,
+                `"${escapeHTML(regionLocation)}"`,
+                `"${escapeHTML(ipAddress)}"`
             ];
 
             csvRows.push(row.join(','));
@@ -4483,7 +4483,7 @@ async function exportLogs() {
         // Create filename with current date
         const dateStr = new Date().toISOString().split('T')[0];
         link.href = url;
-        link.download = `activity_logs_${dateStr}.csv`;
+        link.download = `activity_logs_${escapeHTML(dateStr)}.csv`;
 
         // Trigger download
         document.body.appendChild(link);

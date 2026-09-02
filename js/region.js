@@ -179,7 +179,7 @@ async function loadUserLocation() {
 
             const regionText = data.user.authority || data.user.region || 'Unknown Region';
             const locationText = data.user.location_name || '';
-            document.getElementById('user-region').textContent = `${regionText}${locationText ? ' - ' + locationText : ''}`;
+            document.getElementById('user-region').textContent = `${escapeHTML(regionText)}${escapeHTML(locationText ? ' - ' + locationText : '')}`;
         } else {
             document.getElementById('user-region').textContent = 'Location not assigned';
         }
@@ -200,8 +200,8 @@ function updateStats() {
     let improvements = [];
 
     allPlots.forEach(plot => {
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
+        const s1 = plot[`season1_${escapeHTML(year)}`];
+        const s2 = plot[`season2_${escapeHTML(year)}`];
 
         if (s1) season1Complete++;
 
@@ -241,7 +241,7 @@ function renderFarmers(farmersToRender) {
                 <td><strong>${escapeHTML(farmer.name)}</strong></td>
                 <td>${escapeHTML(farmer.phone)}</td>
                 <td>${escapeHTML(locationDisplay)}</td>
-                <td><span class="badge badge-success">${plotCount}</span></td>
+                <td><span class="badge badge-success">${escapeHTML(plotCount)}</span></td>
                 <td>${new Date(farmer.created_at).toLocaleDateString()}</td>
                 <td>
                     <button class="btn btn-sm btn-secondary" onclick="viewFarmerById(${farmer.id})">View</button>
@@ -272,8 +272,8 @@ function viewFarmerWithData(farmer) {
     let season2Complete = 0;
 
     farmerPlots.forEach(plot => {
-        const s1 = parseFloat(plot[`season1_${year}`]) || 0;
-        const s2 = parseFloat(plot[`season2_${year}`]) || 0;
+        const s1 = parseFloat(plot[`season1_${escapeHTML(year)}`]) || 0;
+        const s2 = parseFloat(plot[`season2_${escapeHTML(year)}`]) || 0;
         if (s1 > 0) season1Complete++;
         if (s2 > 0) season2Complete++;
         totalYield += s1 + s2;
@@ -310,7 +310,7 @@ function viewFarmerWithData(farmer) {
                         ${locationData.cooperation ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🏢 ${escapeHTML(locationData.cooperation)}</span>` : ''}
                         ${locationData.region ? `<br><span style="color: #6b7280; font-size: 0.9rem;">🗺️ ${escapeHTML(locationData.region)}</span>` : ''}
                         <span style="margin-left: 10px; padding: 4px 8px; background: #dbeafe; color: #1e40af; border-radius: 12px; font-size: 0.85rem;">
-                            ${plotCount} plot${plotCount > 1 ? 's' : ''}
+                            ${escapeHTML(plotCount)} plot${plotCount > 1 ? 's' : ''}
                         </span>
                     </div>
                     <div class="table-container">
@@ -328,8 +328,8 @@ function viewFarmerWithData(farmer) {
             `;
 
             locationData.plots.forEach(plot => {
-                const s1 = plot[`season1_${year}`];
-                const s2 = plot[`season2_${year}`];
+                const s1 = plot[`season1_${escapeHTML(year)}`];
+                const s2 = plot[`season2_${escapeHTML(year)}`];
 
                 let changeCell = '-';
                 if (s1 && s2) {
@@ -337,7 +337,7 @@ function viewFarmerWithData(farmer) {
                     const percent = ((diff / s1) * 100).toFixed(1);
                     const color = diff > 0 ? '#10b981' : '#f59e0b';
                     const arrow = diff > 0 ? '↗' : '↘';
-                    changeCell = `<span style="color: ${color}; font-weight: bold;">${arrow} ${percent > 0 ? '+' : ''}${percent}%</span>`;
+                    changeCell = `<span style="color: ${escapeHTML(color)}; font-weight: bold;">${escapeHTML(arrow)} ${percent > 0 ? '+' : ''}${escapeHTML(percent)}%</span>`;
                 }
 
                 // Get photos for this plot
@@ -362,10 +362,10 @@ function viewFarmerWithData(farmer) {
                 plotsHTML += `
                     <tr style="border-bottom: 1px solid #e5e7eb;">
                         <td style="padding: 8px;"><strong>${escapeHTML(plot.plot_lot)}</strong></td>
-                        <td style="padding: 8px; text-align: center;">${s1 ? escapeHTML(s1) : '-'}</td>
-                        <td style="padding: 8px; text-align: center;">${s2 ? escapeHTML(s2) : '-'}</td>
-                        <td style="padding: 8px; text-align: center;">${changeCell}</td>
-                        <td style="padding: 8px; text-align: center;">${photosHtml}</td>
+                        <td style="padding: 8px; text-align: center;">${escapeHTML(s1 ? escapeHTML(s1) : '-')}</td>
+                        <td style="padding: 8px; text-align: center;">${escapeHTML(s2 ? escapeHTML(s2) : '-')}</td>
+                        <td style="padding: 8px; text-align: center;">${escapeHTML(changeCell)}</td>
+                        <td style="padding: 8px; text-align: center;">${escapeHTML(photosHtml)}</td>
                     </tr>
                 `;
             });
@@ -418,12 +418,12 @@ function viewFarmerWithData(farmer) {
                     <p style="margin: 5px 0 0 0; font-size: 2rem; font-weight: 700; color: #1e40af;">${farmerPlots.length}</p>
                 </div>
                 <div style="padding: 15px; background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-radius: 8px;">
-                    <p style="margin: 0; font-size: 0.875rem; color: #065f46;">Total Yield (${year})</p>
+                    <p style="margin: 0; font-size: 0.875rem; color: #065f46;">Total Yield (${escapeHTML(year)})</p>
                     <p style="margin: 5px 0 0 0; font-size: 2rem; font-weight: 700; color: #065f46;">${totalYield.toFixed(0)} kg</p>
                 </div>
             </div>
             
-            ${plotsHTML}
+            ${escapeHTML(plotsHTML)}
         </div>
     `;
 
@@ -443,15 +443,15 @@ function renderPlots(plotsToRender) {
     }
 
     tbody.innerHTML = plotsToRender.map(plot => {
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
+        const s1 = plot[`season1_${escapeHTML(year)}`];
+        const s2 = plot[`season2_${escapeHTML(year)}`];
         let change = '-';
 
         if (s1 && s2) {
             const diff = s2 - s1;
             const percent = ((diff / s1) * 100).toFixed(1);
             const badge = diff > 0 ? 'success' : 'warning';
-            change = `<span class="badge badge-${badge}">${percent > 0 ? '+' : ''}${percent}%</span>`;
+            change = `<span class="badge badge-${escapeHTML(badge)}">${percent > 0 ? '+' : ''}${escapeHTML(percent)}%</span>`;
         }
 
         const locationDisplay = plot.location_name || plot.location || '-';
@@ -463,18 +463,18 @@ function renderPlots(plotsToRender) {
                 <td>${escapeHTML(plot.farmer_name || 'N/A')}</td>
                 <td>${escapeHTML(locationDisplay)}</td>
                 <td>
-                    <button class="btn btn-sm btn-secondary" onclick="editYield(${plot.id}, ${year}, 1, ${s1 || 0})">
-                        ${s1 ? s1 + ' kg' : 'Add'}
+                    <button class="btn btn-sm btn-secondary" onclick="editYield(${plot.id}, ${escapeHTML(year)}, 1, ${escapeHTML(s1 || 0)})">
+                        ${escapeHTML(s1 ? s1 + ' kg' : 'Add')}
                     </button>
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-secondary" onclick="editYield(${plot.id}, ${year}, 2, ${s2 || 0})">
-                        ${s2 ? s2 + ' kg' : 'Add'}
+                    <button class="btn btn-sm btn-secondary" onclick="editYield(${plot.id}, ${escapeHTML(year)}, 2, ${escapeHTML(s2 || 0)})">
+                        ${escapeHTML(s2 ? s2 + ' kg' : 'Add')}
                     </button>
                 </td>
-                <td>${change}</td>
+                <td>${escapeHTML(change)}</td>
                 <td>
-                    <button class="btn btn-sm btn-danger" onclick="deletePlot(${Number(plot.id) || 0}, '${safePlotLot}')">Delete</button>
+                    <button class="btn btn-sm btn-danger" onclick="deletePlot(${Number(plot.id) || 0}, '${escapeHTML(safePlotLot)}')">Delete</button>
                 </td>
             </tr>
         `;
@@ -510,9 +510,9 @@ function renderPhotos() {
             <div class="photo-item">
                 <img src="${safeImageUrl(photoUrl)}" alt="Plot photo" onclick="openImageModal('${escapeJSString(safeImageUrl(photoUrl))}')">
                 <div class="photo-info">
-                    <strong>${plot ? escapeHTML(plot.plot_lot) : 'Unknown'}</strong><br>
-                    ${plot ? escapeHTML(plot.farmer_name) : 'Unknown Farmer'}<br>
-                    ${date} ${time}<br>
+                    <strong>${escapeHTML(plot ? escapeHTML(plot.plot_lot) : 'Unknown')}</strong><br>
+                    ${escapeHTML(plot ? escapeHTML(plot.farmer_name) : 'Unknown Farmer')}<br>
+                    ${escapeHTML(date)} ${escapeHTML(time)}<br>
                     ${hasGps ?
                 `📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}` :
                 '📍 No GPS data'}
@@ -660,7 +660,7 @@ function editYield(plotId, year, season, currentKg) {
 
     document.getElementById('edit-plot-lot').textContent = plot.plot_lot;
     document.getElementById('edit-year').value = year;
-    document.getElementById('edit-season').value = `Season ${season}`;
+    document.getElementById('edit-season').value = `Season ${escapeHTML(season)}`;
     document.getElementById('edit-yield-kg').value = currentKg || '';
     document.getElementById('edit-notes').value = '';
 
@@ -895,12 +895,12 @@ async function loadActivityLogs() {
 
                 return `
                     <tr>
-                        <td style="font-size: 0.85rem; color: #666;">${date}</td>
+                        <td style="font-size: 0.85rem; color: #666;">${escapeHTML(date)}</td>
                         <td>
                             <strong>${escapeHTML(log.user_name)}</strong><br>
                             <span style="font-size: 0.75rem; color: #888;">${escapeHTML(log.user_role)}</span>
                         </td>
-                        <td><span class="badge" style="background: ${typeColor}">${escapeHTML(log.activity_type)}</span></td>
+                        <td><span class="badge" style="background: ${escapeHTML(typeColor)}">${escapeHTML(log.activity_type)}</span></td>
                         <td>${escapeHTML(log.description)}</td>
                     </tr>
                 `;
