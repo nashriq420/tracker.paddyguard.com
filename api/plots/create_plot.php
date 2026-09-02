@@ -16,6 +16,7 @@ if (!isset($conn)) {
 }
 
 require_once(__DIR__ . '/../logs/log_activity.php');
+require_once(__DIR__ . '/../analytics/cache.php');
 
 // Verify token using centralized function
 $decoded = verifyToken();
@@ -75,6 +76,7 @@ try {
 
     if ($result) {
         $plot_id = $conn->lastInsertId();
+        clear_analytics_cache();
 
         // Log plot creation
         logActivity(

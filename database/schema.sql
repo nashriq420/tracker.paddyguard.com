@@ -28,7 +28,8 @@ CREATE TABLE plots (
     location VARCHAR(100) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_plots_region (region)
 );
 
 -- Yields table
@@ -42,7 +43,8 @@ CREATE TABLE yields (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_plot_year_season (plot_id, year, season)
+    UNIQUE KEY unique_plot_year_season (plot_id, year, season),
+    INDEX idx_yields_year_season (year, season, yield_kg)
 );
 
 -- Photos table

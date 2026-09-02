@@ -41,21 +41,13 @@ $selectedYear = max(2019, min(2026, $selectedYear));
 $offset = ($page - 1) * $limit;
 
 try {
-    $yieldYears = range(2019, 2026);
-    $yieldJoins = "";
-    $yieldSelects = [];
-
-    foreach ($yieldYears as $year) {
-        $season1Alias = "y{$year}s1";
-        $season2Alias = "y{$year}s2";
-        $yieldJoins .= "
-              LEFT JOIN yields {$season1Alias} ON p.id = {$season1Alias}.plot_id AND {$season1Alias}.year = {$year} AND {$season1Alias}.season = '1'
-              LEFT JOIN yields {$season2Alias} ON p.id = {$season2Alias}.plot_id AND {$season2Alias}.year = {$year} AND {$season2Alias}.season = '2'";
-        $yieldSelects[] = "{$season1Alias}.yield_kg as season1_{$year}";
-        $yieldSelects[] = "{$season2Alias}.yield_kg as season2_{$year}";
-    }
-
-    $yieldSelectSql = implode(",\n                      ", $yieldSelects);
+    $season1Alias = "y_s1";
+    $season2Alias = "y_s2";
+    $yieldJoins = "
+              LEFT JOIN yields {$season1Alias} ON p.id = {$season1Alias}.plot_id AND {$season1Alias}.year = {$selectedYear} AND {$season1Alias}.season = '1'
+              LEFT JOIN yields {$season2Alias} ON p.id = {$season2Alias}.plot_id AND {$season2Alias}.year = {$selectedYear} AND {$season2Alias}.season = '2'";
+    $yieldSelectSql = "{$season1Alias}.yield_kg as season1_{$selectedYear},
+                      {$season2Alias}.yield_kg as season2_{$selectedYear}";
 
     $baseJoins = " FROM plots p
               LEFT JOIN users u ON p.farmer_id = u.id

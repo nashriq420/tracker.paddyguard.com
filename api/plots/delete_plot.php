@@ -18,6 +18,7 @@ if (!isset($conn)) {
 }
 
 require_once(__DIR__ . '/../logs/log_activity.php');
+require_once(__DIR__ . '/../analytics/cache.php');
 
 
 // Verify token using centralized function
@@ -77,6 +78,7 @@ try {
     $result = $deletePlot->execute([$data->plot_id]);
 
     if ($result) {
+        clear_analytics_cache();
         // Log activity
         logActivity(
             $conn,

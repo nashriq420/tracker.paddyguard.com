@@ -23,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-// ⚠️ IMPORTANT: Add your Gemini API key here
-define('GEMINI_API_KEY', 'AIzaSyCtyzVaZwxG22zZka9oU3JkYH2ONTVavO0');
+// ⚠️ IMPORTANT: Set your Gemini API key as an environment variable or define it in a config file
+define('GEMINI_API_KEY', getenv('GEMINI_API_KEY') ?: 'YOUR_GEMINI_API_KEY_HERE');
 
 // Database connection
 require_once __DIR__ . '/../auth/connection.php';
@@ -41,6 +41,10 @@ function analyzeWithGemini($imagePath)
     // Read and encode image
     $imageData = file_get_contents($imagePath);
     $base64Image = base64_encode($imageData);
+
+    // Get mime type dynamically
+    $ext = strtolower(pathinfo($imagePath, PATHINFO_EXTENSION));
+    $mimeType = ($ext === 'png') ? 'image/png' : 'image/jpeg';
 
     // Gemini API endpoint
     $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . $apiKey;
@@ -65,7 +69,7 @@ Be specific, practical, and use simple language that farmers can understand.";
                     ['text' => $prompt],
                     [
                         'inline_data' => [
-                            'mime_type' => 'image/jpeg',
+                            'mime_type' => $mimeType,
                             'data' => $base64Image
                         ]
                     ]

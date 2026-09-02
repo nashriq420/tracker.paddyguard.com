@@ -13,6 +13,7 @@ require_once __DIR__ . '/../auth/connection.php';
 
 // Activity logging
 require_once __DIR__ . '/../logs/log_activity.php';
+require_once __DIR__ . '/../analytics/cache.php';
 
 // Verify token using centralized function
 $decoded = verifyToken();
@@ -57,6 +58,7 @@ try {
     ]);
 
     if ($result) {
+        clear_analytics_cache();
         // Log activity
         $description = "Updated yield for plot " . $plot['plot_lot'] .
             " - Year " . $data->year .

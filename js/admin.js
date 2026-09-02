@@ -17,6 +17,7 @@ let totalLogs = 0;
 let allActivityLogs = [];
 let usersSummaryLoaded = false;
 let plotsSummaryLoaded = false;
+let analyticsSummaryCache = {};
 
 // Location hierarchy data
 let locationHierarchy = {
@@ -339,7 +340,12 @@ async function saveYield() {
 
             if (data.success) {
                 closeEditYieldModal();
-                loadPlots({ showLoading: false }); // Refresh background
+                analyticsSummaryCache = {};
+                loadPlots(currentPlotsPage || 1); // Refresh background
+                loadPlotsSummary();
+                if (document.getElementById('content-analytics')?.classList.contains('active')) {
+                    renderAnalytics();
+                }
                 UI.message.success('Success', 'Yield updated successfully!');
 
                 // Update quick stats
@@ -806,7 +812,8 @@ function changeUsersPage(page) {
 // Load Plots Summary (for stats, dropdowns & charts)
 async function loadPlotsSummary() {
     try {
-        const data = await apiCall('/plots/get_plots.php?summary_only=1');
+        const activeYear = document.getElementById('analytics-year')?.value || new Date().getFullYear();
+        const data = await apiCall(`/plots/get_plots.php?summary_only=1&year=${encodeURIComponent(activeYear)}`);
         if (data.success) {
             allPlots = data.plots;
             plotsSummaryLoaded = true;
@@ -1189,7 +1196,9 @@ async function addPlot() {
 
         if (data.success) {
             closeAddPlotModal();
+            analyticsSummaryCache = {};
             loadPlots();
+            loadPlotsSummary();
             UI.message.success('Success', 'Plot created successfully!');
         }
     } catch (error) {
@@ -1683,44 +1692,75 @@ window.addEventListener('keydown', function (event) {
 // (Old unpaginated loadPlots removed — paginated version is at the top of the DATA LOADING section)
 
 // Analytics Functions
-function renderAnalytics() {
-    const year = document.getElementById('analytics-year').value;
+async function renderAnalytics() {
+    const year = document.getElementById('analytics-year')?.value || new Date().getFullYear();
+    const summary = await getAnalyticsSummary(year);
 
-    renderYieldTrendsChart(year);
-    renderRegionPerformanceChart(year);
-    renderImprovementChart(year);
-    renderTopPlotsTable(year);
+    renderYieldTrendsChart(summary);
+    renderRegionPerformanceChart(summary);
+    renderImprovementChart(summary);
+    renderTopPlotsTable(summary);
 }
 
-function renderYieldTrendsChart(year) {
+async function getAnalyticsSummary(year) {
+    if (analyticsSummaryCache[year]) {
+        return analyticsSummaryCache[year];
+    }
+
+    try {
+        const data = await apiCall(`/analytics/get_summary.php?year=${encodeURIComponent(year)}`);
+        if (data.success) {
+            analyticsSummaryCache[year] = data;
+            if (typeof data.total_plots === 'number') {
+                setStatValue('stat-plots', true, data.total_plots);
+            }
+            return data;
+        }
+    } catch (error) {
+        console.error('Error loading analytics summary:', error);
+    }
+
+    return { success: false, year, total_plots: 0, regional: [], top_plots: [] };
+}
+
+function groupRegionalSummary(summary) {
+    const regionData = {};
+
+    (summary.regional || []).forEach(row => {
+        const region = row.region || row.authority || 'Unknown';
+        if (!regionData[region]) {
+            regionData[region] = {
+                season1Avg: 0,
+                season2Avg: 0,
+                season1Total: 0,
+                season2Total: 0,
+                season1Count: 0,
+                season2Count: 0
+            };
+        }
+
+        if (String(row.season) === '1') {
+            regionData[region].season1Avg = Number(row.avg_yield) || 0;
+            regionData[region].season1Total = Number(row.total_yield) || 0;
+            regionData[region].season1Count = Number(row.plot_count) || 0;
+        } else if (String(row.season) === '2') {
+            regionData[region].season2Avg = Number(row.avg_yield) || 0;
+            regionData[region].season2Total = Number(row.total_yield) || 0;
+            regionData[region].season2Count = Number(row.plot_count) || 0;
+        }
+    });
+
+    return regionData;
+}
+
+function renderYieldTrendsChart(summary) {
     const ctx = document.getElementById('yieldTrendsChart');
     if (!ctx) return;
 
-    // Aggregate data by region
-    const regionData = {};
-
-    allPlots.forEach(plot => {
-        if (!regionData[plot.region]) {
-            regionData[plot.region] = { season1: [], season2: [] };
-        }
-
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
-
-        if (s1) regionData[plot.region].season1.push(parseFloat(s1));
-        if (s2) regionData[plot.region].season2.push(parseFloat(s2));
-    });
-
-    // Calculate averages
+    const regionData = groupRegionalSummary(summary);
     const regions = Object.keys(regionData);
-    const season1Avg = regions.map(region => {
-        const values = regionData[region].season1;
-        return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-    });
-    const season2Avg = regions.map(region => {
-        const values = regionData[region].season2;
-        return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-    });
+    const season1Avg = regions.map(region => regionData[region].season1Avg);
+    const season2Avg = regions.map(region => regionData[region].season2Avg);
 
     // Destroy existing chart
     if (yieldTrendsChart) {
@@ -1779,34 +1819,18 @@ function renderYieldTrendsChart(year) {
     });
 }
 
-function renderRegionPerformanceChart(year) {
+function renderRegionPerformanceChart(summary) {
     const ctx = document.getElementById('regionPerformanceChart');
     if (!ctx) return;
 
-    // Aggregate total yield by region
-    const regionTotals = {};
-
-    allPlots.forEach(plot => {
-        if (!regionTotals[plot.region]) {
-            regionTotals[plot.region] = { total: 0, count: 0 };
-        }
-
-        const s1 = plot[`season1_${year}`] || 0;
-        const s2 = plot[`season2_${year}`] || 0;
-        const totalYield = parseFloat(s1) + parseFloat(s2);
-
-        if (totalYield > 0) {
-            regionTotals[plot.region].total += totalYield;
-            regionTotals[plot.region].count += 1;
-        }
+    const regionData = groupRegionalSummary(summary);
+    const regions = Object.keys(regionData);
+    const averages = regions.map(region => {
+        const data = regionData[region];
+        const totalYield = data.season1Total + data.season2Total;
+        const plotCount = Math.max(data.season1Count, data.season2Count);
+        return plotCount > 0 ? totalYield / plotCount : 0;
     });
-
-    const regions = Object.keys(regionTotals);
-    const averages = regions.map(region =>
-        regionTotals[region].count > 0
-            ? regionTotals[region].total / regionTotals[region].count
-            : 0
-    );
 
     // Destroy existing chart
     if (regionPerformanceChart) {
@@ -1864,31 +1888,15 @@ function renderRegionPerformanceChart(year) {
     });
 }
 
-function renderImprovementChart(year) {
+function renderImprovementChart(summary) {
     const ctx = document.getElementById('improvementChart');
     if (!ctx) return;
 
-    // Calculate improvement rates by region
-    const regionImprovements = {};
-
-    allPlots.forEach(plot => {
-        const s1 = plot[`season1_${year}`];
-        const s2 = plot[`season2_${year}`];
-
-        if (s1 && s2 && s1 > 0) {
-            if (!regionImprovements[plot.region]) {
-                regionImprovements[plot.region] = [];
-            }
-
-            const improvement = ((s2 - s1) / s1) * 100;
-            regionImprovements[plot.region].push(improvement);
-        }
-    });
-
-    const regions = Object.keys(regionImprovements);
+    const regionData = groupRegionalSummary(summary);
+    const regions = Object.keys(regionData).filter(region => regionData[region].season1Avg > 0 && regionData[region].season2Avg > 0);
     const avgImprovements = regions.map(region => {
-        const improvements = regionImprovements[region];
-        return improvements.reduce((a, b) => a + b, 0) / improvements.length;
+        const data = regionData[region];
+        return ((data.season2Avg - data.season1Avg) / data.season1Avg) * 100;
     });
 
     // Destroy existing chart
@@ -1948,25 +1956,11 @@ function renderImprovementChart(year) {
     });
 }
 
-function renderTopPlotsTable(year) {
+function renderTopPlotsTable(summary) {
     const tbody = document.getElementById('top-plots-table');
     if (!tbody) return;
 
-    // Calculate improvements for all plots
-    const plotsWithImprovement = allPlots
-        .map(plot => {
-            const s1 = plot[`season1_${year}`];
-            const s2 = plot[`season2_${year}`];
-
-            if (s1 && s2 && s1 > 0) {
-                const improvement = ((s2 - s1) / s1) * 100;
-                return { ...plot, s1, s2, improvement };
-            }
-            return null;
-        })
-        .filter(p => p !== null)
-        .sort((a, b) => b.improvement - a.improvement)
-        .slice(0, 10);
+    const plotsWithImprovement = summary.top_plots || [];
 
     if (plotsWithImprovement.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color: #999;">No data available for comparison</td></tr>';
@@ -1988,8 +1982,8 @@ function renderTopPlotsTable(year) {
                 <td>${escapeHTML(plot.farmer_name || 'N/A')}</td>
                 <td>${escapeHTML(regionDisplay)}</td>
                 <td>${escapeHTML(locationDisplay)}</td>
-                <td>${escapeHTML(plot.s1)} kg</td>
-                <td>${escapeHTML(plot.s2)} kg</td>
+                <td>${escapeHTML(plot.season1)} kg</td>
+                <td>${escapeHTML(plot.season2)} kg</td>
                 <td><span class="badge badge-${badgeClass}">+${plot.improvement.toFixed(1)}%</span></td>
             </tr>
         `;
