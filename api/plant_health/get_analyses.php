@@ -1,6 +1,6 @@
 <?php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
@@ -88,10 +88,11 @@ try {
     ]);
 
 } catch (PDOException $e) {
+    error_log("Plant health analyses database error: " . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         "success" => false,
-        "error" => "Database error: " . $e->getMessage(),
+        "error" => "Failed to load plant health analyses",
         "analyses" => []
     ]);
 }

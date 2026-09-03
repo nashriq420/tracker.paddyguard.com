@@ -51,7 +51,9 @@ class Database
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $this->conn->exec("set names utf8mb4");
         } catch (PDOException $e) {
-            echo json_encode(["error" => "Connection failed: " . $e->getMessage()]);
+            error_log("Database connection failed: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(["error" => "Database connection failed"]);
         }
         return $this->conn;
     }
@@ -89,7 +91,8 @@ function verifyToken()
         return (array) $decoded;
     } catch (Exception $e) {
         http_response_code(401);
-        echo json_encode(["error" => "Invalid token: " . $e->getMessage()]);
+        error_log("Token verification failed: " . $e->getMessage());
+        echo json_encode(["error" => "Invalid token"]);
         exit();
     }
 }

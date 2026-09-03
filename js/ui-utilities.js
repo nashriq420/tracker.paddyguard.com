@@ -315,6 +315,69 @@ const UI = {
                 onConfirm: onConfirm
             });
         }
+    },
+
+    modal: {
+        show(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.add('active');
+            return modal;
+        },
+
+        hide(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.remove('active');
+            return modal;
+        }
+    },
+
+    details: {
+        parseObject(value) {
+            if (!value) return {};
+            if (typeof value === 'object') return value;
+
+            try {
+                const parsed = JSON.parse(value);
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (error) {
+                return {};
+            }
+        },
+
+        label(key) {
+            return String(key || '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, char => char.toUpperCase());
+        },
+
+        formatValue(value) {
+            if (value === null || value === undefined || value === '') return '-';
+            if (typeof value === 'object') {
+                return Object.entries(value)
+                    .map(([key, item]) => `${this.label(key)}: ${this.formatValue(item)}`)
+                    .join(', ');
+            }
+            return String(value);
+        },
+
+        rows(data, hiddenKeys = []) {
+            const hidden = new Set(hiddenKeys);
+            const entries = Object.entries(data || {})
+                .filter(([key, value]) => !hidden.has(key) && value !== null && value !== undefined && value !== '');
+
+            if (!entries.length) return '';
+
+            return `
+                <table class="detail-table" style="width: 100%; border-collapse: collapse;">
+                    ${entries.map(([key, value]) => `
+                        <tr>
+                            <td style="padding: 6px 8px; width: 150px; color: #6b7280; vertical-align: top;"><strong>${escapeHTML(this.label(key))}</strong></td>
+                            <td style="padding: 6px 8px; color: #374151;">${escapeHTML(this.formatValue(value))}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            `;
+        }
     }
 };
 

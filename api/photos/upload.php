@@ -1,6 +1,6 @@
 <?php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
@@ -152,8 +152,9 @@ if (move_uploaded_file($file['tmp_name'], $filepath)) {
     } catch (PDOException $e) {
         // Delete uploaded file if database insert fails
         @unlink($filepath);
+        error_log("Photo upload database error: " . $e->getMessage());
         http_response_code(500);
-        die(json_encode(["error" => "Database error: " . $e->getMessage()]));
+        die(json_encode(["error" => "Failed to save photo details"]));
     }
 } else {
     http_response_code(500);

@@ -19,6 +19,21 @@ let usersSummaryLoaded = false;
 let plotsSummaryLoaded = false;
 let analyticsSummaryCache = {};
 
+function notifyWarning(message) {
+    if (window.UI?.message) UI.message.warning('Validation', message);
+    else alert(message);
+}
+
+function notifyError(message) {
+    if (window.UI?.message) UI.message.error('Error', message);
+    else alert(message);
+}
+
+function notifySuccess(message) {
+    if (window.UI?.message) UI.message.success('Success', message);
+    else alert(message);
+}
+
 // Location hierarchy data
 let locationHierarchy = {
     states: [],
@@ -100,7 +115,7 @@ function renderTableSkeleton(tbodyId, columnCount, rowCount = 5) {
             const widthClass = columnIndex === 0 ? 'skeleton-wide' : columnIndex === columnCount - 1 ? 'skeleton-short' : '';
             return `<td><span class="skeleton skeleton-line ${escapeHTML(widthClass)}"></span></td>`;
         }).join('');
-        return `<tr class="skeleton-row" aria-hidden="true" data-loading-row="${escapeHTML(rowIndex)}">${escapeHTML(cells)}</tr>`;
+        return `<tr class="skeleton-row" aria-hidden="true" data-loading-row="${escapeHTML(rowIndex)}">${cells}</tr>`;
     }).join('');
 
     tbody.innerHTML = rows;
@@ -210,7 +225,7 @@ async function logout() {
         });
     } catch (error) {
         // Even if logout API fails, still clear local storage
-        console.log('Logout API error:', error);
+        // Logout should continue even if the audit API is unavailable.
     } finally {
         // Always clear local storage and redirect
         localStorage.removeItem('token');
@@ -244,7 +259,6 @@ function generatePlaceholderIcons() {
         ctx.fillText('🌾', size / 2, size / 2);
 
         // You can download these or use them as data URLs
-        console.log(`Generated ${size}x${size} icon`);
         // canvas.toBlob(blob => {
         //     const url = URL.createObjectURL(blob);
         //     const a = document.createElement('a');
@@ -861,7 +875,6 @@ function changePlotsPage(page) {
 // ========================================
 
 async function loadQuickStats() {
-    console.log("Loading System Status...");
     try {
         const year = new Date().getFullYear();
 
@@ -1437,7 +1450,6 @@ function updateEditLocationOptions() {
     const regionObj = locationHierarchy.regions.find(r => r.region_name.trim() === selectedRegionName);
 
     if (!regionObj) {
-        console.log("Region ID not found for name:", selectedRegionName);
         return;
     }
 
@@ -1453,12 +1465,6 @@ function updateEditLocationOptions() {
     if (availableLocations.length > 0) {
         availableLocations.forEach(loc => {
             locationSelect.innerHTML += `<option value="${escapeAttr(loc.id)}">${escapeHTML(loc.location_name)}</option>`;
-        });
-    } else {
-        console.log("No locations found. Debug Info:", {
-            region: selectedRegionName,
-            regionId: regionObj.id,
-            coopIds: coopIds
         });
     }
 }
@@ -2155,7 +2161,7 @@ function viewPlotPhotos(plotId, targetLat = null, targetLng = null) {
     }
 
     if (!plot || plotPhotos.length === 0) {
-        alert('No photos found for this location');
+        notifyWarning('No photos found for this location');
         return;
     }
 
@@ -2417,7 +2423,7 @@ async function handleBulkPhotoUpload(event) {
     const plotId = document.getElementById('bulk-photo-plot').value;
 
     if (!plotId) {
-        alert('Please select a plot first');
+        notifyWarning('Please select a plot first');
         event.target.value = '';
         return;
     }
@@ -2425,7 +2431,7 @@ async function handleBulkPhotoUpload(event) {
     if (files.length === 0) return;
 
     if (files.length > 10) {
-        alert('Maximum 10 photos at once');
+        notifyWarning('Maximum 10 photos at once');
         event.target.value = '';
         return;
     }
@@ -2753,8 +2759,6 @@ function renderLocationHierarchy() {
 
 // Populate all location dropdowns
 function populateLocationDropdowns() {
-    console.log('Populating dropdowns with:', locationHierarchy);
-
     // All state dropdown IDs
     const stateDropdowns = [
         'new-user-state',
@@ -2775,9 +2779,6 @@ function populateLocationDropdowns() {
             locationHierarchy.states.forEach(state => {
                 select.innerHTML += `<option value="${escapeAttr(state.id)}">${escapeHTML(state.state_name)}</option>`;
             });
-            console.log(`Populated ${id} with ${locationHierarchy.states.length} states`);
-        } else {
-            console.log(`Dropdown ${id} not found`);
         }
     });
 }
@@ -2797,7 +2798,7 @@ async function addState() {
     const name = document.getElementById('new-state-name').value.trim();
 
     if (!code || !name) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -2810,12 +2811,12 @@ async function addState() {
         if (data.success) {
             closeAddStateModal();
             loadLocationHierarchy();
-            alert('State added successfully!');
+            notifySuccess('State added successfully!');
         } else {
-            alert(data.error || 'Error adding state');
+            notifyError(data.error || 'Error adding state');
         }
     } catch (error) {
-        alert('Error adding state');
+        notifyError('Error adding state');
     }
 }
 
@@ -2836,7 +2837,7 @@ async function addRegion() {
     const authority = document.getElementById('new-region-authority').value.trim();
 
     if (!stateId || !code || !name || !authority) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -2854,12 +2855,12 @@ async function addRegion() {
         if (data.success) {
             closeAddRegionModal();
             loadLocationHierarchy();
-            alert('Region added successfully!');
+            notifySuccess('Region added successfully!');
         } else {
-            alert(data.error || 'Error adding region');
+            notifyError(data.error || 'Error adding region');
         }
     } catch (error) {
-        alert('Error adding region');
+        notifyError('Error adding region');
     }
 }
 
@@ -2893,7 +2894,7 @@ async function addCooperation() {
     const name = document.getElementById('new-coop-name').value.trim();
 
     if (!regionId || !code || !name) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -2910,12 +2911,12 @@ async function addCooperation() {
         if (data.success) {
             closeAddCooperationModal();
             loadLocationHierarchy();
-            alert('Cooperation added successfully!');
+            notifySuccess('Cooperation added successfully!');
         } else {
-            alert(data.error || 'Error adding cooperation');
+            notifyError(data.error || 'Error adding cooperation');
         }
     } catch (error) {
-        alert('Error adding cooperation');
+        notifyError('Error adding cooperation');
     }
 }
 
@@ -2963,7 +2964,7 @@ async function addLocation() {
     const name = document.getElementById('new-loc-name').value.trim();
 
     if (!coopId || !name) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -2979,12 +2980,12 @@ async function addLocation() {
         if (data.success) {
             closeAddLocationModal();
             loadLocationHierarchy();
-            alert('Location added successfully!');
+            notifySuccess('Location added successfully!');
         } else {
-            alert(data.error || 'Error adding location');
+            notifyError(data.error || 'Error adding location');
         }
     } catch (error) {
-        alert('Error adding location');
+        notifyError('Error adding location');
     }
 }
 
@@ -3078,10 +3079,8 @@ async function deleteState() {
 
 // Edit Region
 function editRegion(region) {
-    console.log('Edit region called:', region);
-
     if (!locationHierarchy.states.length) {
-        alert('Location data not loaded yet. Please wait and try again.');
+        UI.message.warning('Location Data', 'Location data not loaded yet. Please wait and try again.');
         return;
     }
 
@@ -3108,7 +3107,7 @@ async function updateRegion() {
     const authority = document.getElementById('edit-region-authority').value.trim();
 
     if (!stateId || !code || !name || !authority) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -3127,12 +3126,12 @@ async function updateRegion() {
         if (data.success) {
             closeEditRegionModal();
             loadLocationHierarchy();
-            alert('Region updated successfully!');
+            notifySuccess('Region updated successfully!');
         } else {
-            alert(data.error || 'Error updating region');
+            notifyError(data.error || 'Error updating region');
         }
     } catch (error) {
-        alert('Error updating region');
+        notifyError('Error updating region');
     }
 }
 
@@ -3147,10 +3146,8 @@ async function deleteRegion() {
 }
 
 function editCooperation(coop) {
-    console.log('Edit cooperation called:', coop);
-
     if (!locationHierarchy.regions.length || !locationHierarchy.states.length) {
-        alert('Location data not loaded yet. Please wait and try again.');
+        UI.message.warning('Location Data', 'Location data not loaded yet. Please wait and try again.');
         return;
     }
 
@@ -3158,7 +3155,7 @@ function editCooperation(coop) {
 
     const region = locationHierarchy.regions.find(r => r.id == coop.region_id);
     if (!region) {
-        alert('Region not found');
+        UI.message.error('Error', 'Region not found');
         return;
     }
 
@@ -3207,7 +3204,7 @@ async function updateCooperation() {
     const name = document.getElementById('edit-coop-name').value.trim();
 
     if (!regionId || !code || !name) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -3225,12 +3222,12 @@ async function updateCooperation() {
         if (data.success) {
             closeEditCooperationModal();
             loadLocationHierarchy();
-            alert('Cooperation updated successfully!');
+            notifySuccess('Cooperation updated successfully!');
         } else {
-            alert(data.error || 'Error updating cooperation');
+            notifyError(data.error || 'Error updating cooperation');
         }
     } catch (error) {
-        alert('Error updating cooperation');
+        notifyError('Error updating cooperation');
     }
 }
 
@@ -3243,11 +3240,9 @@ async function deleteCooperation() {
 
 // Edit Location
 function editLocationItem(location) {
-    console.log('Edit location called:', location);
-
     // First, make sure we have location hierarchy data
     if (!locationHierarchy.cooperations.length || !locationHierarchy.regions.length || !locationHierarchy.states.length) {
-        alert('Location data not loaded yet. Please wait a moment and try again.');
+        UI.message.warning('Location Data', 'Location data not loaded yet. Please wait a moment and try again.');
         return;
     }
 
@@ -3257,15 +3252,13 @@ function editLocationItem(location) {
     // Find cooperation, region, and state
     const coop = locationHierarchy.cooperations.find(c => c.id == location.cooperation_id);
     if (!coop) {
-        alert('Cooperation not found');
-        console.error('Cooperation not found for ID:', location.cooperation_id);
+        UI.message.error('Error', 'Cooperation not found');
         return;
     }
 
     const region = locationHierarchy.regions.find(r => r.id == coop.region_id);
     if (!region) {
-        alert('Region not found');
-        console.error('Region not found for ID:', coop.region_id);
+        UI.message.error('Error', 'Region not found');
         return;
     }
 
@@ -3336,7 +3329,7 @@ async function updateLocationItem() {
     const name = document.getElementById('edit-loc-name').value.trim();
 
     if (!coopId || !name) {
-        alert('Please fill in all fields');
+        notifyWarning('Please fill in all fields');
         return;
     }
 
@@ -3353,12 +3346,12 @@ async function updateLocationItem() {
         if (data.success) {
             closeEditLocationModal();
             loadLocationHierarchy();
-            alert('Location updated successfully!');
+            notifySuccess('Location updated successfully!');
         } else {
-            alert(data.error || 'Error updating location');
+            notifyError(data.error || 'Error updating location');
         }
     } catch (error) {
-        alert('Error updating location');
+        notifyError('Error updating location');
     }
 }
 // Delete Location
@@ -3448,21 +3441,12 @@ function renderHealthAnalyses() {
     const statusFilter = document.getElementById('health-status-filter')?.value || '';
     const urgencyFilter = document.getElementById('health-urgency-filter')?.value || '';
 
-    console.log('Rendering analyses:', {
-        total: allHealthAnalyses.length,
-        regionFilter,
-        statusFilter,
-        urgencyFilter
-    });
-
     let filtered = allHealthAnalyses.filter(analysis => {
         const matchRegion = !regionFilter || analysis.region === regionFilter;
         const matchStatus = !statusFilter || analysis.health_status === statusFilter;
         const matchUrgency = !urgencyFilter || analysis.urgency_level === urgencyFilter;
         return matchRegion && matchStatus && matchUrgency;
     });
-
-    console.log('Filtered analyses:', filtered.length);
 
     if (filtered.length === 0) {
         container.innerHTML = '<p class="text-center" style="padding: 20px; color: #999;">No analyses found. Upload a plant image from the farmer dashboard to get started.</p>';
@@ -3520,8 +3504,6 @@ function viewHealthAnalysis(analysisId) {
         UI.message.error('Error', 'Analysis not found');
         return;
     }
-
-    console.log('Found analysis:', analysis);
 
     const date = new Date(analysis.analyzed_at).toLocaleDateString();
     const time = new Date(analysis.analyzed_at).toLocaleTimeString();
@@ -3657,7 +3639,6 @@ function openAdminAnalysisModal(item) {
 
 // Load Activity Logs with Filters
 async function loadActivityLogs() {
-    console.log('Loading activity logs...');
     const tbody = document.getElementById('audit-logs-table');
     renderTableSkeleton('audit-logs-table', 8);
 
@@ -3679,16 +3660,12 @@ async function loadActivityLogs() {
         if (dateFrom) params.append('date_from', dateFrom);
         if (dateTo) params.append('date_to', dateTo);
 
-        console.log('Fetching logs with params:', params.toString());
-
         // Fetch logs with filters
         const data = await apiCall(`/logs/get_logs.php?${escapeHTML(params.toString())}`);
 
         if (data.success) {
             allActivityLogs = data.logs || [];
             totalLogs = data.total || allActivityLogs.length;
-
-            console.log('Loaded logs:', allActivityLogs.length, 'Total:', totalLogs);
 
             renderActivityLogs();
             updateLogStatistics();
@@ -3706,15 +3683,12 @@ async function loadActivityLogs() {
 
 // Apply Log Filters (called by filter buttons)
 function applyLogFilters() {
-    console.log('Applying filters...');
     currentLogPage = 0; // Reset to first page
     loadActivityLogs();
 }
 
 // Clear Log Filters
 function clearLogFilters() {
-    console.log('Clearing filters...');
-
     // Clear all filter inputs
     const activityFilter = document.getElementById('log-activity-type-filter');
     const userFilter = document.getElementById('log-user-filter');
@@ -3733,7 +3707,6 @@ function clearLogFilters() {
 
 // Refresh Logs
 function refreshLogs() {
-    console.log('Refreshing logs...');
     loadActivityLogs();
 }
 
@@ -3741,7 +3714,6 @@ function refreshLogs() {
 function previousLogPage() {
     if (currentLogPage > 0) {
         currentLogPage--;
-        console.log('Going to page:', currentLogPage);
         loadActivityLogs();
     }
 }
@@ -3750,7 +3722,6 @@ function nextLogPage() {
     const maxPage = Math.ceil(totalLogs / logsPerPage) - 1;
     if (currentLogPage < maxPage) {
         currentLogPage++;
-        console.log('Going to page:', currentLogPage);
         loadActivityLogs();
     }
 }
@@ -3774,7 +3745,6 @@ function updateLogPagination() {
     if (prevBtn) prevBtn.disabled = currentLogPage === 0;
     if (nextBtn) nextBtn.disabled = showingTo >= totalLogs;
 
-    console.log(`Showing ${showingFrom}-${showingTo} of ${totalLogs}`);
 }
 
 // Render Activity Logs Table
@@ -3836,8 +3806,6 @@ function renderActivityLogs() {
 
 
 function viewActivityDetails(activity) {
-    console.log('Activity data:', activity); // Debug log
-
     // FIXED: Changed to match your HTML modal ID
     const modal = document.getElementById('log-detail-modal');
     const content = document.getElementById('log-detail-content');
@@ -3928,8 +3896,6 @@ function closeLogDetailModal() {
 }
 // Update Log Statistics
 async function updateLogStatistics() {
-    console.log('Updating log statistics...');
-
     // 1. Update Total from current loaded data
     const totalEl = document.getElementById('log-stat-total');
     if (totalEl) totalEl.textContent = totalLogs;
@@ -3961,8 +3927,6 @@ async function updateLogStatistics() {
         if (usersEl) {
             usersEl.textContent = uniqueUsers;
         }
-
-        console.log('Statistics updated');
 
     } catch (e) {
         console.error('Stats update failed:', e);
@@ -4000,8 +3964,6 @@ function updateActivityStats() {
 // REPLACE your existing viewActivityDetail function with this:
 
 async function viewActivityDetail(logId) {
-    console.log('Viewing log details for ID:', logId);
-
     // 1. Try to find the log in our local array first (Best for file-based logs)
     // We compare weakly (==) to match "1" with 1, or "file_1" with "file_1"
     const localLog = allActivityLogs.find(l => l.id == logId);
@@ -4030,60 +3992,9 @@ async function viewActivityDetail(logId) {
     UI.message.error('Error', 'Log details not found');
 }
 
-// ENSURE showSimpleLogDetail handles the data structure correctly
-function showSimpleLogDetail(log) {
-    const content = document.getElementById('audit-detail-content');
-    if (!content) return;
-
-    // Handle variable field names between DB and File sources
-    const timestamp = log.timestamp || log.created_at || log.date;
-    const userName = log.username || log.user_name || log.user || 'Unknown';
-    const userRole = log.role || log.user_role || 'unknown';
-    const action = log.action || log.action_type || 'UNKNOWN';
-    const entity = log.entity || log.entity_type || 'SYSTEM'; // Default to SYSTEM for file logs
-    const description = log.description || log.entity_name || log.details || 'N/A';
-    const ipAddress = log.ip_address || log.ip || 'N/A';
-
-    // Parse additional data if it's a string
-    let extraData = log.new_values || log.additional_data || log.data || {};
-    if (typeof extraData === 'string') {
-        try { extraData = JSON.parse(extraData); } catch (e) { }
-    }
-
-    content.innerHTML = `
-        <div style="line-height: 1.8;">
-            <div style="padding: 15px; background: #f9fafb; border-radius: 8px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                    <h4 style="margin:0; color: #374151;">Activity Details</h4>
-                    <span style="font-size:0.75rem; background:#e5e7eb; padding:2px 8px; border-radius:4px;">
-                        Source: ${escapeHTML(log.source ? log.source.toUpperCase() : 'DB')}
-                    </span>
-                </div>
-                <table style="width: 100%;">
-                    <tr><td style="padding: 5px; width: 120px;"><strong>Time:</strong></td><td>${new Date(timestamp).toLocaleString()}</td></tr>
-                    <tr><td style="padding: 5px;"><strong>User:</strong></td><td>${escapeHTML(userName)} <span class="badge badge-secondary">${escapeHTML(userRole)}</span></td></tr>
-                    <tr><td style="padding: 5px;"><strong>Action:</strong></td><td>${escapeHTML(action)}</td></tr>
-                    <tr><td style="padding: 5px;"><strong>Entity:</strong></td><td>${escapeHTML(entity)}</td></tr>
-                    <tr><td style="padding: 5px;"><strong>IP Address:</strong></td><td>${escapeHTML(ipAddress)}</td></tr>
-                    <tr><td style="padding: 5px; vertical-align:top;"><strong>Description:</strong></td><td>${escapeHTML(description)}</td></tr>
-                </table>
-            </div>
-            
-            ${Object.keys(extraData).length > 0 ? `
-            <div style="margin-top: 15px;">
-                <h5 style="margin-bottom: 10px; color: #374151;">Additional Data</h5>
-                <pre style="background: #1f2937; color: #10b981; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem;">${escapeHTML(JSON.stringify(extraData, null, 2))}</pre>
-            </div>
-            ` : ''}
-        </div>
-    `;
-
-    const modal = document.getElementById('audit-detail-modal');
-    if (modal) modal.classList.add('active');
-}
 // Fallback function to show simple log detail
 function showSimpleLogDetail(log) {
-    const content = document.getElementById('audit-detail-content');
+    const content = document.getElementById('log-detail-content');
     if (!content) return;
 
     const timestamp = log.timestamp || log.created_at || log.date;
@@ -4093,6 +4004,8 @@ function showSimpleLogDetail(log) {
     const entity = log.entity || log.entity_type || 'UNKNOWN';
     const description = log.description || log.entity_name || log.details || 'N/A';
     const ipAddress = log.ip_address || log.ip || 'N/A';
+    const extraData = UI.details.parseObject(log.new_values || log.additional_data || log.data);
+    const hiddenDetailKeys = ['password', 'token', 'authorization', 'user_agent'];
 
     content.innerHTML = `
         <div style="line-height: 1.8;">
@@ -4125,14 +4038,20 @@ function showSimpleLogDetail(log) {
                     </tr>
                 </table>
             </div>
+            ${Object.keys(extraData).length > 0 ? `
+            <div style="margin-top: 15px; padding: 15px; background: #f9fafb; border-radius: 8px;">
+                <h4 style="margin-bottom: 10px; color: #374151;">Additional Details</h4>
+                ${UI.details.rows(extraData, hiddenDetailKeys)}
+            </div>
+            ` : ''}
         </div>
     `;
 
-    document.getElementById('audit-detail-modal').classList.add('active');
+    document.getElementById('log-detail-modal').classList.add('active');
 }
 
 function closeAuditDetailModal() {
-    const modal = document.getElementById('audit-detail-modal');
+    const modal = document.getElementById('log-detail-modal');
     if (modal) {
         modal.classList.remove('active');
     }
@@ -4142,7 +4061,7 @@ function closeAuditDetailModal() {
 async function exportAuditLogs() {
     try {
         if (allActivityLogs.length === 0) {
-            alert('No logs to export');
+            UI.message.warning('No Data', 'No logs to export');
             return;
         }
 
@@ -4180,10 +4099,10 @@ async function exportAuditLogs() {
         a.click();
         window.URL.revokeObjectURL(url);
 
-        alert('Activity logs exported successfully!');
+        UI.message.success('Export Complete', 'Activity logs exported successfully!');
     } catch (error) {
         console.error('Export error:', error);
-        alert('Failed to export activity logs');
+        UI.message.error('Export Failed', 'Failed to export activity logs');
     }
 }
 // Update Pagination
@@ -4264,8 +4183,6 @@ let currentLogId = null;
 
 // Main function called by "View" buttons in the table
 function viewLogDetails(logId) {
-    console.log('Viewing log ID:', logId);
-
     // Find the log in our loaded array
     const log = allActivityLogs.find(l => l.id == logId);
 
@@ -4274,8 +4191,6 @@ function viewLogDetails(logId) {
         console.error('Log not found for ID:', logId);
         return;
     }
-
-    console.log('Found log:', log);
 
     // Format the timestamp
     let formattedTime = 'Invalid Date';
@@ -4305,18 +4220,10 @@ function viewLogDetails(logId) {
     let regionDisplay = '-';
     let locationDisplay = '-';
 
-    if (log.new_values) {
-        try {
-            const newValues = typeof log.new_values === 'string'
-                ? JSON.parse(log.new_values)
-                : log.new_values;
-
-            regionDisplay = newValues.region_name || newValues.region || '-';
-            locationDisplay = newValues.location_name || newValues.location || '-';
-        } catch (e) {
-            console.error('Error parsing new_values:', e);
-        }
-    }
+    const newValues = UI.details.parseObject(log.new_values);
+    const hiddenDetailKeys = ['password', 'token', 'authorization', 'user_agent'];
+    regionDisplay = newValues.region_name || newValues.region || '-';
+    locationDisplay = newValues.location_name || newValues.location || '-';
 
     // Build the detail HTML
     const content = document.getElementById('log-detail-content');
@@ -4374,11 +4281,11 @@ function viewLogDetails(logId) {
                 </div>
             </div>
             
-            ${log.new_values ? `
-            <!-- Additional Data Section -->
-            <div>
-                <h4 style="color: #374151; margin-bottom: 10px;">Additional Data</h4>
-                <pre style="background: #1f2937; color: #10b981; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.875rem; line-height: 1.5;">${escapeHTML(JSON.stringify(typeof log.new_values === 'string' ? JSON.parse(log.new_values) : log.new_values, null, 2))}</pre>
+            ${Object.keys(newValues).length > 0 ? `
+            <!-- Additional Details Section -->
+            <div style="padding: 15px; background: #f9fafb; border-radius: 8px;">
+                <h4 style="color: #374151; margin-bottom: 10px;">Additional Details</h4>
+                ${UI.details.rows(newValues, hiddenDetailKeys)}
             </div>
             ` : ''}
         </div>
@@ -4413,8 +4320,6 @@ async function exportLogs() {
             UI.message.warning('No Data', 'No activity logs available to export');
             return;
         }
-
-        console.log('Exporting', allActivityLogs.length, 'logs');
 
         // Create CSV headers
         const headers = ['Timestamp', 'User', 'Role', 'Action', 'Description', 'Region/Location', 'IP Address'];

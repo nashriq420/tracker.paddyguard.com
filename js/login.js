@@ -31,26 +31,17 @@ async function login() {
             body: JSON.stringify({ phone, password })
         });
 
-        console.log('Response status:', response.status);
-        console.log('Response headers:', response.headers);
-
-        // Get response as text first to see what's returned
         const text = await response.text();
-        console.log('Response text:', text);
 
-        // Try to parse JSON
         let data;
         try {
             data = JSON.parse(text);
         } catch (e) {
-            console.error('JSON parse error:', e);
-            showError('Server returned invalid response: ' + text.substring(0, 100));
+            showError('Server returned an invalid response. Please try again later.');
             loginBtn.disabled = false;
             loginBtn.textContent = 'Login';
             return;
         }
-
-        console.log('Parsed data:', data);
 
         if (data.success) {
             // Store token and user info
@@ -75,9 +66,7 @@ async function login() {
             loginBtn.textContent = 'Login';
         }
     } catch (error) {
-        console.error('Full error:', error);
-        console.error('Error stack:', error.stack);
-        showError('Connection error: ' + error.message);
+        showError('Connection error. Please check your network and try again.');
         loginBtn.disabled = false;
         loginBtn.textContent = 'Login';
     }

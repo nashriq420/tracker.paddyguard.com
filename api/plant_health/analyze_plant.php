@@ -1,14 +1,7 @@
 <?php
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 ini_set('memory_limit', '256M');
 error_reporting(E_ALL);
-
-// Log everything for debugging
-error_log("=== PLANT HEALTH ANALYSIS REQUEST ===");
-error_log("REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD']);
-error_log("POST data: " . print_r($_POST, true));
-error_log("FILES data: " . print_r($_FILES, true));
-error_log("HEADERS: " . print_r(getallheaders(), true));
 
 if (ob_get_level())
     ob_end_clean();
@@ -158,10 +151,6 @@ function parseGeminiResponse($text)
 
 try {
     // ✅ STEP 1: Check PHP upload settings
-    error_log("PHP upload_max_filesize: " . ini_get('upload_max_filesize'));
-    error_log("PHP post_max_size: " . ini_get('post_max_size'));
-    error_log("PHP max_file_uploads: " . ini_get('max_file_uploads'));
-
     // ✅ STEP 2: Verify authentication token
     require_once(__DIR__ . '/../config/database.php');
     $decoded = verifyToken();
@@ -171,8 +160,6 @@ try {
     }
 
     $user_id = $decoded['user_id'];
-    error_log("Authenticated User ID: " . $user_id);
-
     // ✅ STEP 3: Check if $_FILES is empty
     if (empty($_FILES)) {
         throw new Exception("No files received by server. Check PHP upload settings or file size limit.");
@@ -191,9 +178,6 @@ try {
 
     $plot_id = intval($_POST['plot_id']);
     $file = $_FILES['photo'];
-
-    error_log("Plot ID: " . $plot_id);
-    error_log("File details: " . print_r($file, true));
 
     // ✅ Check file upload errors
     if ($file['error'] !== UPLOAD_ERR_OK) {
@@ -254,19 +238,16 @@ try {
     }
 
     $db_filepath = 'uploads/health/' . $new_filename;
-    error_log("File saved: " . $db_filepath);
-
     // ✅ Call Gemini AI
     try {
         $aiResult = analyzeWithGemini($filepath);
         $status = $aiResult['health_status'];
         $analysis_text = $aiResult['full_text'];
         $urgency = $aiResult['urgency_level'];
-        error_log("AI Analysis Success: " . $status);
     } catch (Exception $aiError) {
         error_log("Gemini AI Error: " . $aiError->getMessage());
         $status = "Pending Review";
-        $analysis_text = "AI analysis temporarily unavailable: " . $aiError->getMessage() . "\n\nImage has been saved for manual review.";
+        $analysis_text = "AI analysis is temporarily unavailable. Image has been saved for manual review.";
         $urgency = "Medium";
     }
 
@@ -303,8 +284,6 @@ try {
     }
 
     $analysis_id = $conn->lastInsertId();
-    error_log("Saved to DB with ID: " . $analysis_id);
-
     // ✅ Log activity
     try {
         $conn->exec("CREATE TABLE IF NOT EXISTS activity_logs (
@@ -347,16 +326,15 @@ try {
     error_log("ERROR: " . $e->getMessage());
     error_log("Stack trace: " . $e->getTraceAsString());
 
+    $clientMessage = $e->getMessage();
+    if (preg_match('/database|sql|gemini|network|directory|permission|token/i', $clientMessage)) {
+        $clientMessage = 'Unable to complete plant health analysis. Please try again later.';
+    }
+
     http_response_code(400);
     echo json_encode([
         "success" => false,
-        "error" => $e->getMessage(),
-        "debug" => [
-            "files_received" => !empty($_FILES),
-            "post_received" => !empty($_POST),
-            "photo_field_exists" => isset($_FILES['photo']),
-            "plot_id_exists" => isset($_POST['plot_id'])
-        ]
+        "error" => $clientMessage
     ]);
 }
 ?>

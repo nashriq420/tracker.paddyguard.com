@@ -22,6 +22,21 @@ function checkAuth() {
     loadUserLocation();
 }
 
+function notifyWarning(message) {
+    if (window.UI?.message) UI.message.warning('Validation', message);
+    else alert(message);
+}
+
+function notifyError(message) {
+    if (window.UI?.message) UI.message.error('Error', message);
+    else alert(message);
+}
+
+function notifySuccess(message) {
+    if (window.UI?.message) UI.message.success('Success', message);
+    else alert(message);
+}
+
 // Load user's full location information
 async function loadUserLocation() {
     try {
@@ -69,7 +84,7 @@ async function logout() {
         });
     } catch (error) {
         // Even if logout API fails, still clear local storage
-        console.log('Logout API error:', error);
+        // Logout should continue even if the audit API is unavailable.
     } finally {
         // Always clear local storage and redirect
         localStorage.removeItem('token');
@@ -112,7 +127,6 @@ async function apiCall(endpoint, options = {}) {
             const cached = localStorage.getItem(`cache_${endpoint}`);
             if (cached) {
                 const { data, timestamp } = JSON.parse(cached);
-                console.log('Using cached data from', new Date(timestamp));
                 showOfflineIndicator();
                 return data;
             }
@@ -286,7 +300,7 @@ window.editYield = function (plotId, year, season, currentKg) {
     const plot = myPlots.find(p => p.id === plotId);
 
     if (!plot) {
-        alert('Plot not found');
+        notifyError('Plot not found');
         return;
     }
 
@@ -315,7 +329,7 @@ window.saveYield = async function () {
     const notes = document.getElementById('edit-notes').value;
 
     if (!yield_kg) {
-        alert('Please enter yield value');
+        notifyWarning('Please enter yield value');
         return;
     }
 
@@ -335,12 +349,12 @@ window.saveYield = async function () {
             closeEditYieldModal();
             loadPlots();
             loadActivityLogs(); // Refresh activity
-            alert('Yield updated successfully!');
+            notifySuccess('Yield updated successfully!');
         } else {
-            alert(data.error || 'Error updating yield');
+            notifyError(data.error || 'Error updating yield');
         }
     } catch (error) {
-        alert('Error updating yield');
+        notifyError('Error updating yield');
     }
 }
 // View Plot Photos
@@ -349,7 +363,7 @@ window.viewPlotPhotos = function (plotId) {
     const plotPhotos = myPhotos.filter(p => p.plot_id === plotId);
 
     if (!plot) {
-        alert('Plot not found');
+        notifyError('Plot not found');
         return;
     }
 
@@ -416,16 +430,12 @@ window.closeImageModal = function () {
 
 // View Plot Details with Photos
 window.viewPlotDetails = function (plotId) {
-    console.log('Looking for plot ID:', plotId);
-    console.log('Available plots:', myPlots);
-
     const plot = myPlots.find(p => parseInt(p.id) === parseInt(plotId));
     const plotPhotos = myPhotos.filter(p => parseInt(p.plot_id) === parseInt(plotId));
     const year = document.getElementById('year-filter').value;
 
     if (!plot) {
-        console.error('Plot not found. ID:', plotId, 'Available IDs:', myPlots.map(p => p.id));
-        alert('Plot not found. Please refresh the page and try again.');
+        notifyError('Plot not found. Please refresh the page and try again.');
         return;
     }
 
@@ -467,7 +477,7 @@ window.viewPlotDetails = function (plotId) {
                 </div>
                 <div style="grid-column: span 2;">
                     <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 5px;">Performance Change</p>
-                    <p style="font-weight: 600;">${escapeHTML(changeHtml)}</p>
+                    <p style="font-weight: 600;">${changeHtml}</p>
                 </div>
             </div>
         </div>
@@ -551,7 +561,7 @@ window.viewPlotActivity = function (plotId) {
     const plotLogs = activityLogs.filter(log => log.plot_id === plotId);
 
     if (!plot) {
-        alert('Plot not found');
+        notifyError('Plot not found');
         return;
     }
 
@@ -722,12 +732,12 @@ async function uploadHealthPhoto(file) {
     const plotId = document.getElementById('health-plot-select').value;
 
     if (!plotId) {
-        alert('Please select a plot first!');
+        notifyWarning('Please select a plot first!');
         return;
     }
 
     if (!file.type.startsWith('image/')) {
-        alert('Please select an image file');
+        notifyWarning('Please select an image file');
         return;
     }
 
@@ -739,12 +749,12 @@ async function uploadHealthPhoto(file) {
     document.getElementById('health-result').style.display = 'none';
 
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('photo', file);
     formData.append('plot_id', plotId);
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/health/analyze.php`, {
+        const response = await fetch(`${API_BASE}/plant_health/analyze_plant.php`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`
@@ -759,11 +769,11 @@ async function uploadHealthPhoto(file) {
         if (data.success) {
             displayHealthResult(data);
         } else {
-            alert('Analysis failed: ' + (data.error || 'Unknown error'));
+            notifyError('Analysis failed: ' + (data.error || 'Unknown error'));
         }
     } catch (error) {
         document.getElementById('health-progress').style.display = 'none';
-        alert('Analysis error: ' + error.message);
+        notifyError('Analysis error. Please try again.');
     }
 }
 
@@ -794,7 +804,7 @@ function displayHealthResult(data) {
             
             <div style="padding: 16px;">
                 <div style="background: #f8fafc; padding: 16px; border-radius: 8px; color: #334155; line-height: 1.6; font-size: 1rem; border-left: 3px solid #cbd5e1;">
-                    ${data.analysis_result ? formatTextWithBreaks(escapeHTML(data.analysis_result)) : 'No detailed analysis available'}
+                    ${data.analysis_result ? formatTextWithBreaks(data.analysis_result) : 'No detailed analysis available'}
                 </div>
                 
                 ${data.image_path ? `
@@ -814,13 +824,13 @@ async function uploadPhoto(file) {
     const plotId = document.getElementById('photo-plot-select').value;
 
     if (!plotId) {
-        alert('Please select a plot first!');
+        notifyWarning('Please select a plot first!');
         return;
     }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-        alert('Please select an image file');
+        notifyWarning('Please select an image file');
         return;
     }
 
@@ -878,7 +888,7 @@ async function uploadPhoto(file) {
                 successDiv.style.display = 'none';
             }, 5000);
         } else {
-            alert('Upload failed: ' + (data.error || 'Unknown error'));
+            notifyError('Upload failed: ' + (data.error || 'Unknown error'));
         }
     } catch (error) {
         document.getElementById('upload-progress').style.display = 'none';
@@ -888,7 +898,7 @@ async function uploadPhoto(file) {
             savePhotoForLater(file, plotId);
             showOfflineUploadMessage();
         } else {
-            alert('Upload error: ' + error.message);
+            notifyError('Upload error. Please try again.');
         }
     }
 }
@@ -989,8 +999,6 @@ async function syncPendingUploads() {
         return;
     }
 
-    console.log('Syncing', pendingUploads.length, 'pending uploads...');
-
     const uploaded = [];
 
     for (const upload of pendingUploads) {
@@ -1017,7 +1025,6 @@ async function syncPendingUploads() {
 
             if (data.success) {
                 uploaded.push(upload);
-                console.log('Synced photo:', upload.fileName);
             }
         } catch (error) {
             console.error('Failed to sync photo:', error);
@@ -1039,14 +1046,12 @@ async function syncPendingUploads() {
 // Handle online event
 function handleOnline() {
     isOnline = true;
-    console.log('Back online');
     syncPendingUploads();
 }
 
 // Handle offline event
 function handleOffline() {
     isOnline = false;
-    console.log('Gone offline');
     showOfflineIndicator();
 }
 
