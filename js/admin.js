@@ -1623,15 +1623,9 @@ function renderPhotosByRegion() {
                 const lat = photo.latitude ? parseFloat(photo.latitude) : null;
                 const lon = photo.longitude ? parseFloat(photo.longitude) : null;
 
-                // Escape single quotes in data for onclick
-                const safeFilepath = safeImageUrl(photo.filepath);
-                const safePlotLot = escapeJSString(photo.plot.plot_lot || '');
-                const safeFarmerName = escapeJSString(photo.plot.farmer_name || '');
-
-                // Changed onclick to call openPhotoPopup instead of window.open
                 html += `
-                    <div class="photo-item">
-                        <img src="${escapeHTML(safeFilepath)}" alt="Plot ${escapeAttr(photo.plot.plot_lot)}" onclick="openPhotoPopup('${escapeJSString(safeFilepath)}', '${escapeHTML(safePlotLot)}', '${escapeHTML(safeFarmerName)}', '${escapeHTML(date)}', '${escapeHTML(time)}', ${escapeHTML(lat)}, ${escapeHTML(lon)})" style="cursor: pointer;">
+                    <div class="photo-item" role="button" tabindex="0" onclick="openPhotoPopupById(${Number(photo.id) || 0})" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPhotoPopupById(${Number(photo.id) || 0}); }">
+                        <img src="${safeImageUrl(photo.filepath)}" alt="Plot ${escapeAttr(photo.plot.plot_lot)}" loading="lazy">
                         <div class="photo-info">
                             <strong>${escapeHTML(photo.plot.plot_lot)}</strong><br>
                             ${escapeHTML(photo.plot.farmer_name)}<br>
@@ -1654,6 +1648,31 @@ function renderPhotosByRegion() {
 }
 
 // Add new functions for photo popup
+function openPhotoPopupById(photoId) {
+    const photo = allPhotos.find(item => Number(item.id) === Number(photoId));
+    if (!photo) {
+        notifyWarning('Photo not found. Please refresh the page and try again.');
+        return;
+    }
+
+    const plot = allPlots.find(item => item.id == photo.plot_id) || {};
+    const uploadedAt = photo.uploaded_at ? new Date(photo.uploaded_at) : null;
+    const date = uploadedAt && !isNaN(uploadedAt.getTime()) ? uploadedAt.toLocaleDateString() : 'Unknown date';
+    const time = uploadedAt && !isNaN(uploadedAt.getTime()) ? uploadedAt.toLocaleTimeString() : '';
+    const lat = parseFloat(photo.latitude);
+    const lon = parseFloat(photo.longitude);
+
+    openPhotoPopup(
+        photo.filepath,
+        plot.plot_lot || 'Unknown plot',
+        plot.farmer_name || 'Unknown farmer',
+        date,
+        time,
+        lat,
+        lon
+    );
+}
+
 function openPhotoPopup(filepath, plotLot, farmerName, date, time, lat, lon) {
     const modal = document.getElementById('photo-popup-modal');
     const img = document.getElementById('photo-popup-img');
@@ -1669,7 +1688,7 @@ function openPhotoPopup(filepath, plotLot, farmerName, date, time, lat, lon) {
         <p><strong>Plot:</strong> ${escapeHTML(plotLot)}</p>
         <p><strong>Farmer:</strong> ${escapeHTML(farmerName)}</p>
         <p><strong>Date:</strong> ${escapeHTML(date)} at ${escapeHTML(time)}</p>
-        ${escapeHTML(gpsInfo)}
+        ${gpsInfo}
     `;
 
     modal.classList.add('active');
@@ -2049,10 +2068,16 @@ function updatePhotoMap() {
         if (!plot) return false;
 
         const matchRegion = !regionFilter || plot.region === regionFilter;
-        return matchRegion && photo.latitude && photo.longitude;
+        const lat = parseFloat(photo.latitude);
+        const lng = parseFloat(photo.longitude);
+        return matchRegion && !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
     });
 
-    const photosWithoutGPS = allPhotos.filter(photo => !photo.latitude || !photo.longitude);
+    const photosWithoutGPS = allPhotos.filter(photo => {
+        const lat = parseFloat(photo.latitude);
+        const lng = parseFloat(photo.longitude);
+        return isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0;
+    });
     const uniquePlots = new Set(photosWithGPS.map(p => p.plot_id));
 
     // Update statistics
@@ -2068,7 +2093,7 @@ function updatePhotoMap() {
     const photoGroups = {};
 
     photosWithGPS.forEach(photo => {
-        const key = `${escapeHTML(photo.latitude)},${escapeHTML(photo.longitude)}`;
+        const key = `${photo.latitude},${photo.longitude}`;
         if (!photoGroups[key]) {
             photoGroups[key] = [];
         }
@@ -2087,6 +2112,8 @@ function updatePhotoMap() {
 
         const lat = parseFloat(firstPhoto.latitude);
         const lng = parseFloat(firstPhoto.longitude);
+        const markerPlots = [...new Set(photos.map(photo => photo.plot_id))];
+        const previewPhotos = photos.slice(0, 4);
 
         bounds.push([lat, lng]);
 
@@ -2115,22 +2142,33 @@ function updatePhotoMap() {
 
         const marker = L.marker([lat, lng], { icon: markerIcon }).addTo(photoMap);
 
-        // Create popup content
-        let popupContent = `
-            <div style="min-width: 200px;">
-                <h4 style="margin: 0 0 10px 0; color: #374151;">${escapeHTML(plot.plot_lot)}</h4>
-                <p style="margin: 5px 0; color: #6b7280;"><strong>Farmer:</strong> ${escapeHTML(plot.farmer_name)}</p>
-                <p style="margin: 5px 0; color: #6b7280;"><strong>Photos here:</strong> ${photos.length}</p>
-                
-                <button onclick="viewPlotPhotos(${plot.id}, ${escapeHTML(lat)}, ${escapeHTML(lng)})" style="
-                    margin-top: 10px;
-                    padding: 6px 12px;
-                    background: #10b981;
-                    color: white;
-                    border: none;
-                    border-radius: 6px;
-                    cursor: pointer;
-                ">View Photos</button>
+        const popupContent = `
+            <div class="map-photo-popup">
+                <div class="map-photo-popup__header">
+                    <div>
+                        <div class="map-photo-popup__title">${escapeHTML(plot.location || 'Photo location')}</div>
+                        <div class="map-photo-popup__meta">${escapeHTML(plot.region || 'Unknown region')}</div>
+                    </div>
+                    <span class="map-photo-popup__count">${photos.length}</span>
+                </div>
+                <div class="map-photo-popup__summary">
+                    <span>${markerPlots.length} plot${markerPlots.length === 1 ? '' : 's'}</span>
+                    <span>${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+                </div>
+                <div class="map-photo-popup__thumbs">
+                    ${previewPhotos.map(photo => `
+                        <button class="map-photo-popup__thumb" type="button" onclick="openPhotoPopupById(${Number(photo.id) || 0})">
+                            <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy">
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="map-photo-popup__footer">
+                    <div>
+                        <strong>${escapeHTML(plot.plot_lot || 'Unknown plot')}</strong><br>
+                        <span>${escapeHTML(plot.farmer_name || 'Unknown farmer')}</span>
+                    </div>
+                    <button class="map-photo-popup__button" type="button" onclick="viewMapLocationPhotos(${lat}, ${lng})">View all</button>
+                </div>
             </div>
         `;
 
@@ -2141,6 +2179,53 @@ function updatePhotoMap() {
     // Fit map to markers
     if (bounds.length > 0) {
         photoMap.fitBounds(bounds, { padding: [50, 50] });
+    }
+}
+
+function viewMapLocationPhotos(targetLat, targetLng) {
+    const matchingPhotos = allPhotos.filter(photo =>
+        parseFloat(photo.latitude) === parseFloat(targetLat) &&
+        parseFloat(photo.longitude) === parseFloat(targetLng)
+    );
+
+    if (matchingPhotos.length === 0) {
+        notifyWarning('No photos found for this location');
+        return;
+    }
+
+    let content = `
+        <div>
+            <h3 style="color: #10b981; margin-bottom: 5px;">Photos at this map point</h3>
+            <p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 15px;">Location: ${escapeHTML(Number(targetLat).toFixed(6))}, ${escapeHTML(Number(targetLng).toFixed(6))}</p>
+            <div class="photo-grid">
+    `;
+
+    matchingPhotos.forEach(photo => {
+        const plot = allPlots.find(p => p.id == photo.plot_id) || {};
+        const uploadedAt = photo.uploaded_at ? new Date(photo.uploaded_at) : null;
+        const date = uploadedAt && !isNaN(uploadedAt.getTime()) ? uploadedAt.toLocaleDateString() : 'Unknown date';
+        const time = uploadedAt && !isNaN(uploadedAt.getTime()) ? uploadedAt.toLocaleTimeString() : '';
+
+        content += `
+            <div class="photo-item" role="button" tabindex="0" onclick="openPhotoPopupById(${Number(photo.id) || 0})" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPhotoPopupById(${Number(photo.id) || 0}); }">
+                <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy">
+                <div class="photo-info">
+                    <strong>${escapeHTML(plot.plot_lot || 'Unknown plot')}</strong><br>
+                    ${escapeHTML(plot.farmer_name || 'Unknown farmer')}<br>
+                    ${escapeHTML(date)} ${escapeHTML(time)}
+                </div>
+            </div>
+        `;
+    });
+
+    content += `</div></div>`;
+
+    const modalContent = document.getElementById('photo-detail-content');
+    const modal = document.getElementById('photo-detail-modal');
+
+    if (modalContent && modal) {
+        modalContent.innerHTML = content;
+        modal.classList.add('active');
     }
 }
 
@@ -2185,10 +2270,10 @@ function viewPlotPhotos(plotId, targetLat = null, targetLng = null) {
         const hasGPS = !isNaN(lat) && !isNaN(lng);
 
         content += `
-            <div style="position: relative;">
+            <div class="photo-item" role="button" tabindex="0" onclick="openPhotoPopupById(${Number(photo.id) || 0})" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPhotoPopupById(${Number(photo.id) || 0}); }">
                 <img src="${safeImageUrl(photo.filepath)}"
-                     style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px; cursor: pointer;"
-                     onclick="window.open('${escapeJSString(safeImageUrl(photo.filepath))}', '_blank')">
+                     style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px;"
+                     loading="lazy">
                 <div style="margin-top: 5px; font-size: 0.75rem; color: #6b7280;">
                     ${escapeHTML(date)}
                     ${hasGPS ? '<br>📍 GPS Available' : ''}

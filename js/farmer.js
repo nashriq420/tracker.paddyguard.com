@@ -1159,8 +1159,8 @@ function renderPhotos() {
         const hasGPS = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
 
         return `
-            <div class="photo-item">
-                <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy" onclick="window.open('${escapeJSString(safeImageUrl(photo.filepath))}', '_blank')">
+            <div class="photo-item" role="button" tabindex="0" onclick="viewImage('${escapeJSString(safeImageUrl(photo.filepath))}')" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); viewImage('${escapeJSString(safeImageUrl(photo.filepath))}'); }">
+                <img src="${safeImageUrl(photo.filepath)}" alt="Plot photo" loading="lazy">
                 <div class="photo-info">
                     <div style="font-weight: bold; color: #10b981; margin-bottom: 4px;">
                         ${escapeHTML(currentUser.name)} </div>
