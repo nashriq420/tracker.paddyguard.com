@@ -51,16 +51,14 @@ function analyzeWithGemini($imagePath)
 
     $prompt = "You are an expert agricultural AI specializing in rice/paddy plant health diagnostics. 
 
-Analyze this image of a rice plant and provide:
+Analyze this image of a rice plant and provide a very compact, easy-to-read summary for a farmer:
 
 1. **Health Status**: (Healthy/Moderate/Diseased/Critical)
-2. **Detected Issues**: List any diseases, pests, nutrient deficiencies, or other problems
-3. **Severity**: Rate from 1-10
-4. **Urgency Level**: (Low/Medium/High/Critical)
-5. **Recommended Actions**: Specific steps the farmer should take
-6. **Preventive Measures**: How to prevent this in the future
+2. **Urgency Level**: (Low/Medium/High/Critical)
+3. **Issue**: [Briefly name the disease/pest/deficiency]
+4. **Action**: [1-2 short, direct steps to fix it]
 
-Be specific, practical, and use simple language that farmers can understand.";
+Keep it extremely brief and use very simple language.";
 
     $payload = [
         'contents' => [

@@ -1000,7 +1000,7 @@ function renderPlots(plotsToRender) {
                         ${escapeHTML(s2 ? escapeHTML(s2) + ' kg' : 'Add')}
                     </button>
                 </td>
-                <td>${escapeHTML(change)}</td>
+                <td>${change}</td>
                 <td>
                     <button class="btn btn-sm btn-danger" onclick='deletePlot(${Number(plot.id) || 0}, "${escapeHTML(safePlotLot)}")'>Delete</button>
                 </td>
@@ -1261,7 +1261,7 @@ function renderUsers(usersToRender) {
                 <td>${escapeHTML(user.region || '-')}</td>
                 <td>${escapeHTML(user.location || '-')}</td>
                 <td>${new Date(user.created_at).toLocaleDateString()}</td>
-                <td>${escapeHTML(actionBtn)}</td>
+                <td>${actionBtn}</td>
             </tr>
         `;
     }).join('');

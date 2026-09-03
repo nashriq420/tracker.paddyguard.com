@@ -263,7 +263,7 @@ function renderPlots() {
                 <td>${escapeHTML(plot.location)}</td>
                 <td>${s1 ? escapeHTML(s1) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
                 <td>${s2 ? escapeHTML(s2) + ' kg' : '<span style="color: #999;">Not recorded</span>'}</td>
-                <td>${escapeHTML(change)}</td>
+                <td>${change}</td>
 
                 <td>
                     <span class="badge badge-success">${escapeHTML(plotPhotos)} photos</span>
@@ -685,6 +685,8 @@ function setupHealthAnalysis() {
     if (btnGallery) {
         btnGallery.addEventListener('click', (e) => {
             e.stopPropagation();
+            // Reset input before opening so the same file can be picked again
+            galleryInput.value = '';
             galleryInput.click();
         });
     }
@@ -692,6 +694,8 @@ function setupHealthAnalysis() {
     if (btnCamera) {
         btnCamera.addEventListener('click', (e) => {
             e.stopPropagation();
+            // Reset input before opening so the same image can be retaken
+            cameraInput.value = '';
             cameraInput.click();
         });
     }
@@ -727,6 +731,10 @@ async function uploadHealthPhoto(file) {
         return;
     }
 
+    // Reset file inputs to prevent stale state
+    document.getElementById('health-input').value = '';
+    document.getElementById('health-camera-input').value = '';
+
     document.getElementById('health-progress').style.display = 'block';
     document.getElementById('health-result').style.display = 'none';
 
@@ -750,8 +758,6 @@ async function uploadHealthPhoto(file) {
 
         if (data.success) {
             displayHealthResult(data);
-            document.getElementById('health-input').value = '';
-            document.getElementById('health-camera-input').value = '';
         } else {
             alert('Analysis failed: ' + (data.error || 'Unknown error'));
         }
@@ -775,33 +781,28 @@ function displayHealthResult(data) {
     const color = urgencyColor[data.urgency_level?.toLowerCase()] || '#6b7280';
 
     resultDiv.innerHTML = `
-        <div style="padding: 20px; background: #f9fafb; border-radius: 8px; border-left: 4px solid ${escapeHTML(color)};">
-            <h4 style="color: ${escapeHTML(color)}; margin-bottom: 15px;">Analysis Complete</h4>
-            
-            <div style="margin-bottom: 15px;">
-                <strong>Health Status:</strong> ${escapeHTML(data.health_status || 'N/A')}
-            </div>
-            
-            <div style="margin-bottom: 15px;">
-                <strong>Urgency Level:</strong> 
-                <span style="color: ${escapeHTML(color)}; font-weight: bold; text-transform: uppercase;">
+        <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; border-top: 5px solid ${escapeHTML(color)}; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); overflow: hidden;">
+            <div style="padding: 16px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; background: #f9fafb;">
+                <h4 style="margin: 0; color: #111827; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.4rem;">${data.health_status === 'Healthy' ? '✅' : '⚠️'}</span>
+                    ${escapeHTML(data.health_status || 'Analysis Complete')}
+                </h4>
+                <span style="background: ${escapeHTML(color)}15; color: ${escapeHTML(color)}; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: bold; text-transform: uppercase;">
                     ${escapeHTML(data.urgency_level || 'N/A')}
                 </span>
             </div>
             
-            <div style="margin-bottom: 15px;">
-                <strong>Analysis Result:</strong>
-                <div style="margin-top: 8px; padding: 12px; background: white; border-radius: 6px; max-height: 300px; overflow-y: auto;">
-                    ${escapeHTML(data.analysis_result ? formatTextWithBreaks(data.analysis_result) : 'No detailed analysis available')}
+            <div style="padding: 16px;">
+                <div style="background: #f8fafc; padding: 16px; border-radius: 8px; color: #334155; line-height: 1.6; font-size: 1rem; border-left: 3px solid #cbd5e1;">
+                    ${data.analysis_result ? formatTextWithBreaks(escapeHTML(data.analysis_result)) : 'No detailed analysis available'}
                 </div>
+                
+                ${data.image_path ? `
+                    <div style="margin-top: 16px; text-align: center;">
+                        <img src="${safeImageUrl(data.image_path)}" style="max-width: 100%; max-height: 200px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" alt="Analyzed plant">
+                    </div>
+                ` : ''}
             </div>
-            
-            ${data.image_path ? `
-                <div style="margin-top: 15px;">
-                    <strong>Analyzed Image:</strong><br>
-                    <img src="${safeImageUrl(data.image_path)}" style="max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px;" alt="Plant health image">
-                </div>
-            ` : ''}
         </div>
     `;
 

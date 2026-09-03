@@ -472,7 +472,7 @@ function renderPlots(plotsToRender) {
                         ${escapeHTML(s2 ? s2 + ' kg' : 'Add')}
                     </button>
                 </td>
-                <td>${escapeHTML(change)}</td>
+                <td>${change}</td>
                 <td>
                     <button class="btn btn-sm btn-danger" onclick="deletePlot(${Number(plot.id) || 0}, '${escapeHTML(safePlotLot)}')">Delete</button>
                 </td>
