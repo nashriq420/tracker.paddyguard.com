@@ -321,6 +321,11 @@ function switchTab(tabName) {
         case 'locations':
             renderLocationHierarchy();
             break;
+        case 'trials':
+            if (window.TrialsModule) {
+                TrialsModule.init('trials-module-root');
+            }
+            break;
     }
 
     // Save current tab to localStorage

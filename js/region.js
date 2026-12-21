@@ -38,6 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
     loadPlots(1);
     loadPhotos();
     loadActivityLogs();
+    if (window.TrialsModule) {
+        TrialsModule.init('trials-module-root');
+    }
 
     // Listeners
     const farmerSearch = document.getElementById('farmer-search');

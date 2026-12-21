@@ -32,6 +32,7 @@ services:
       - ./database/locations_schema.sql:/docker-entrypoint-initdb.d/002-locations.sql:ro
       - ./database/activity_log_schema.sql:/docker-entrypoint-initdb.d/003-activity-log.sql:ro
       - ./database/validation_tables.sql:/docker-entrypoint-initdb.d/004-validation.sql:ro
+      - ./database/trials_schema.sql:/docker-entrypoint-initdb.d/005-trials.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_pass"]
       interval: 10s

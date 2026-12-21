@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <title>Admin Dashboard - Paddy Guard</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/trials.css">
     <!-- PWA Meta Tags -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="mobile-web-app-capable" content="yes">
@@ -78,6 +79,12 @@
                     <button class="tab-nav-button" onclick="switchTab('plots')" id="tab-plots">
                         <span class="tab-icon">🗺️</span>
                         <span>Plots</span>
+                    </button>
+                </li>
+                <li class="tab-nav-item">
+                    <button class="tab-nav-button" onclick="switchTab('trials')" id="tab-trials">
+                        <span class="tab-icon">🧪</span>
+                        <span>Trials</span>
                     </button>
                 </li>
                 <li class="tab-nav-item">
@@ -660,6 +667,11 @@
         </div>
 
     <!-- Tab Content: Bulk Operations -->
+    <!-- Tab Content: Trials -->
+    <div id="content-trials" class="tab-content">
+        <div id="trials-module-root"></div>
+    </div>
+
     <div id="content-bulk" class="tab-content">
         <div class="card">
             <div class="card-header">
@@ -1209,6 +1221,7 @@
     </div>
 
     <script src="js/ui-utilities.js"></script>
+    <script src="js/trials.js"></script>
     <script src="js/admin.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

@@ -1,0 +1,540 @@
+/* ==========================================
+   TRIALS MODULE STYLES (Admin & PPK)
+   ========================================== */
+
+.trial-not-obtained {
+    color: #9ca3af;
+    font-style: italic;
+    font-size: 0.85em;
+    background: #f3f4f6;
+    padding: 2px 8px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.trial-status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+    letter-spacing: 0.02em;
+}
+
+.trial-status-active,
+.trial-status-ongoing {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.trial-status-completed {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.trial-status-planned,
+.trial-status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.trial-status-rescheduled {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.trial-status-missed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.trial-status-archived {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.trial-scope-banner {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.trial-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.trial-detail-header {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 20px;
+}
+
+.trial-detail-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.trial-detail-title {
+    margin: 0;
+    font-size: 1.35rem;
+    color: #111827;
+}
+
+.trial-detail-subtitle {
+    margin-top: 4px;
+    color: #4b5563;
+    font-size: 0.9rem;
+}
+
+.trial-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.trial-meta-item {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.trial-meta-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.trial-meta-value {
+    font-size: 0.92rem;
+    color: #111827;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.trial-notes-box {
+    margin-top: 12px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #10b981;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: #374151;
+}
+
+/* Season Selector Tabs */
+.trial-season-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.trial-season-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.trial-season-tab {
+    padding: 8px 14px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.trial-season-tab:hover {
+    border-color: #10b981;
+    color: #065f46;
+}
+
+.trial-season-tab.active {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+/* Season Summary Card */
+.trial-season-summary {
+    background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.trial-season-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.trial-yield-highlight {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #047857;
+}
+
+/* Sub-tabs: 6 Scheduled Sprays vs Full Gallery */
+.trial-subtabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 16px;
+}
+
+.trial-subtab-btn {
+    padding: 10px 18px;
+    border: none;
+    background: transparent;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #6b7280;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.trial-subtab-btn:hover {
+    color: #111827;
+}
+
+.trial-subtab-btn.active {
+    color: #059669;
+    border-bottom-color: #10b981;
+}
+
+/* 6 Scheduled Sprays Grid */
+.trial-sprays-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+}
+
+.trial-spray-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.trial-spray-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #f3f4f6;
+    padding-bottom: 10px;
+}
+
+.trial-spray-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+}
+
+.trial-spray-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 0.85rem;
+}
+
+.trial-spray-field-label {
+    color: #6b7280;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.trial-spray-field-val {
+    color: #1f2937;
+    margin-top: 2px;
+}
+
+.trial-spray-gallery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.trial-thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 8px;
+}
+
+.trial-thumb-item {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    aspect-ratio: 1 / 1;
+    background: #f9fafb;
+}
+
+.trial-thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+    display: block;
+    transition: transform 0.2s;
+}
+
+.trial-thumb-item img:hover {
+    transform: scale(1.05);
+}
+
+.trial-thumb-delete {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(220, 38, 38, 0.9);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trial-empty-gallery {
+    background: #f9fafb;
+    border: 1px dashed #d1d5db;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+/* Full Season Gallery */
+.trial-gallery-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.trial-filter-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.trial-filter-chip.active {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+.trial-full-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.trial-photo-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.trial-photo-card img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    cursor: pointer;
+    background: #f3f4f6;
+}
+
+.trial-photo-card-body {
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.trial-photo-spray-tag {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    align-self: flex-start;
+}
+
+.trial-photo-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.trial-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.trial-form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.trial-plots-editor {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.trial-plots-editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+}
+
+.trial-plots-editor-header label {
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+
+.trial-plot-row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 0.95fr 0.75fr auto;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.trial-plots-total-bar {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    color: #065f46;
+}
+
+.trial-plot-row:last-child {
+    margin-bottom: 0;
+}
+
+.trial-plot-remove-btn {
+    width: 34px;
+    height: 36px;
+    border: 1px solid #fecaca;
+    background: #fee2e2;
+    color: #dc2626;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trial-plot-remove-btn:hover {
+    background: #fca5a5;
+    color: #7f1d1d;
+}
+
+@media (max-width: 640px) {
+    .trial-form-grid-3,
+    .trial-plot-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.trial-modal-wide {
+    max-width: 720px;
+    width: 95%;
+}
+
+.trial-btn-sm {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+}
+
+.trial-btn-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.trial-spray-progress {
+    font-weight: 600;
+    color: #065f46;
+}
