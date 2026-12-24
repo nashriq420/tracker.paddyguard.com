@@ -63,4 +63,4 @@ CREATE TABLE photos (
 
 -- Insert default admin user (password: admin123)
 INSERT INTO users (name, phone, password, role) 
-VALUES ('Admin', '0123456789', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
+VALUES ('Admin', '0123456789', '$2y$10$hDA23c.7fUmiiZlyuv/2QOxnnWrau9jx5cRzUuq63/y81qcV/TMwm', 'admin');

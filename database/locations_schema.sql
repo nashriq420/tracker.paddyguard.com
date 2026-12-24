@@ -12,7 +12,7 @@ CREATE TABLE states (
 
     UNIQUE KEY uq_state_code (state_code),
     UNIQUE KEY uq_state_name (state_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- REGIONS (with Authority)
 CREATE TABLE regions (
@@ -33,7 +33,7 @@ CREATE TABLE regions (
         FOREIGN KEY (state_id)
         REFERENCES states(id)
         ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- COOPERATIONS (PPK)
 CREATE TABLE cooperations (
@@ -53,7 +53,7 @@ CREATE TABLE cooperations (
         FOREIGN KEY (region_id)
         REFERENCES regions(id)
         ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- LOCATIONS (Lowest Level)
 CREATE TABLE locations (
@@ -71,4 +71,4 @@ CREATE TABLE locations (
         FOREIGN KEY (cooperation_id)
         REFERENCES cooperations(id)
         ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

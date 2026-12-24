@@ -106,8 +106,8 @@ SELECT
     y.year,
     y.season,
     y.yield_kg,
-    va.alert_type,
-    va.status as alert_status,
+    MAX(CASE WHEN va.rn = 1 THEN va.alert_type END) AS alert_type,
+    MAX(CASE WHEN va.rn = 1 THEN va.status END) AS alert_status,
     COUNT(CASE WHEN JSON_EXTRACT(va.alert_data, '$.errors') IS NOT NULL THEN 1 END) as error_count,
     COUNT(CASE WHEN JSON_EXTRACT(va.alert_data, '$.warnings') IS NOT NULL THEN 1 END) as warning_count
 FROM plots p
@@ -116,7 +116,12 @@ LEFT JOIN locations l ON p.location_id = l.id
 LEFT JOIN cooperations c ON l.cooperation_id = c.id
 LEFT JOIN regions r ON c.region_id = r.id
 LEFT JOIN yields y ON p.id = y.plot_id
-LEFT JOIN validation_alerts va ON p.id = va.plot_id AND y.year = va.year AND y.season = va.season
+LEFT JOIN (
+    SELECT plot_id, year, season, alert_type, status, alert_data,
+           ROW_NUMBER() OVER (PARTITION BY plot_id, year, season ORDER BY created_at DESC, id DESC) AS rn
+    FROM validation_alerts
+    WHERE year = YEAR(CURDATE())
+) va ON p.id = va.plot_id AND y.year = va.year AND y.season = va.season
 WHERE y.year = YEAR(CURDATE())
 GROUP BY p.id, y.year, y.season;
 

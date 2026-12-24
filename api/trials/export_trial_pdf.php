@@ -120,11 +120,17 @@ try {
     $tempFiles = [];
     $pdf = new class('P', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {
         public string $reportTitle = '';
+        public bool $showDataNote = false;
         public function Footer()
         {
-            $this->SetY(-12);
+
             $this->SetFont('helvetica', 'I', 8);
             $this->SetTextColor(120, 120, 120);
+            if ($this->showDataNote) {
+                $this->SetY(-18);
+                $this->Cell(0, 6, '* "-" means data will be updated as the latest information is uploaded.', 0, 0, 'C');
+            }
+            $this->SetY(-12);
             $this->Cell(0, 8, 'Paddy Guard Trial Report  |  ' . $this->reportTitle . '  |  Page ' . $this->getAliasNumPage() . ' of ' . $this->getAliasNbPages(), 0, 0, 'C');
         }
     };
@@ -166,9 +172,7 @@ try {
     <table cellpadding="6" cellspacing="0" border="1" style="width:100%; border-color:#d1d5db; font-size:9pt;">
         <tr>
             <td width="22%" style="background-color:#f3f4f6;"><b>Trial Title</b></td>
-            <td width="28%">' . pdfDno($trial['trial_name']) . '</td>
-            <td width="22%" style="background-color:#f3f4f6;"><b>Plot Number</b></td>
-            <td width="28%">' . pdfDno($trial['plot_number']) . '</td>
+            <td width="78%" colspan="3">' . pdfDno($trial['trial_name']) . '</td>
         </tr>
         <tr>
             <td style="background-color:#f3f4f6;"><b>Location</b></td>
@@ -211,7 +215,7 @@ try {
     // Plots & Owners / Participants Table
     $pdf->writeHTML('<h4 style="color:#1f2937; font-size:10.5pt;">Plots &amp; Owners / Participants (' . count($trialPlots) . ')</h4>', true, false, true, false, '');
     if (empty($trialPlots)) {
-        $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">Data not obtain — No plots or participants recorded.</p>', true, false, true, false, '');
+        $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">-</p>', true, false, true, false, '');
     } else {
         $plotRowsHtml = '';
         $pdfAreaSum = 0.0;
@@ -230,7 +234,7 @@ try {
                 <td width="18%" align="right">' . pdfDnoNum($pl['area_ha'], 4, 'ha') . '</td>
             </tr>';
         }
-        $totalAreaCell = $pdfHasArea ? number_format($pdfAreaSum, 4) . ' ha' : '<i style="color:#6b7280;">Data not obtain</i>';
+        $totalAreaCell = $pdfHasArea ? number_format($pdfAreaSum, 4) . ' ha' : '<i style="color:#6b7280;">-</i>';
         $plotsTableHtml = '
         <table cellpadding="5" cellspacing="0" border="1" style="width:100%; border-color:#d1d5db; font-size:8.5pt;">
             <tr style="background-color:#f3f4f6; font-weight:bold;">
@@ -251,7 +255,7 @@ try {
     $pdf->Ln(4);
 
     if (empty($seasons)) {
-        $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">Data not obtain — No seasons have been recorded for this trial yet.</p>', true, false, true, false, '');
+        $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">-</p>', true, false, true, false, '');
     } else {
         $sectionIdx = 2;
         foreach ($seasons as $season) {
@@ -265,7 +269,7 @@ try {
                 }
             }
 
-            $yieldCompare = 'Data not obtain';
+            $yieldCompare = '-';
             if ($season['total_yield_kg'] !== null && $season['control_yield_kg'] !== null && (float) $season['control_yield_kg'] > 0) {
                 $diff = (float) $season['total_yield_kg'] - (float) $season['control_yield_kg'];
                 $pct = ($diff / (float) $season['control_yield_kg']) * 100;
@@ -279,7 +283,7 @@ try {
                     <td width="25%"><b>Total Yield (kg)</b><br/><span style="font-size:11pt; color:#047857;"><b>' . pdfDnoNum($season['total_yield_kg'], 2, 'kg') . '</b></span></td>
                     <td width="25%"><b>Yield per ha (kg/ha)</b><br/>' . pdfDnoNum($season['yield_per_ha_kg'], 2, 'kg/ha') . '</td>
                     <td width="25%"><b>Control Plot Yield</b><br/>' . pdfDnoNum($season['control_yield_kg'], 2, 'kg') . '</td>
-                    <td width="25%"><b>Yield vs Control</b><br/>' . ($yieldCompare === 'Data not obtain' ? '<i style="color:#6b7280;">Data not obtain</i>' : pdfEsc($yieldCompare)) . '</td>
+                    <td width="25%"><b>Yield vs Control</b><br/>' . ($yieldCompare === '-' ? '<i style="color:#6b7280;">-</i>' : pdfEsc($yieldCompare)) . '</td>
                 </tr>
                 <tr>
                     <td><b>Season Start:</b> ' . pdfDno($season['season_start_date']) . '</td>
@@ -298,7 +302,7 @@ try {
             $pdf->writeHTML('<h4 style="color:#1f2937; font-size:10.5pt;">Scheduled Spray Log (6 Sprays)</h4>', true, false, true, false, '');
             $sprayRows = '';
             foreach ($season['sprays'] as $sp) {
-                $dasText = ($sp['days_after_sowing'] !== null && $sp['days_after_sowing'] !== '') ? pdfEsc($sp['days_after_sowing'] . ' d') : '<i style="color:#6b7280;">Data not obtain</i>';
+                $dasText = ($sp['days_after_sowing'] !== null && $sp['days_after_sowing'] !== '') ? pdfEsc($sp['days_after_sowing'] . ' d') : '<i style="color:#6b7280;">-</i>';
                 $sprayRows .= '
                 <tr>
                     <td width="8%" align="center"><b>#' . (int) $sp['spray_number'] . '</b></td>
@@ -345,7 +349,7 @@ try {
                 if (empty($photos)) {
                     $pdf->SetTextColor(120, 120, 120);
                     $pdf->SetFont('helvetica', 'I', 8.5);
-                    $pdf->Cell(0, 6, "Data not obtain — No photos uploaded for Spray #{$sprayNum}.", 0, 1, 'L');
+                    $pdf->Cell(0, 6, "-", 0, 1, 'L');
                     $pdf->SetTextColor(0, 0, 0);
                     $pdf->SetFont('helvetica', '', 8.5);
                     $pdf->Ln(1);
@@ -362,7 +366,7 @@ try {
             $pdf->writeHTML('<h3 style="color:#065f46; font-size:12pt; border-bottom:1px solid #10b981; padding-bottom:3px;">Full Season Gallery — ' . pdfEsc($seasonTitle) . ' (' . count($fullGallery) . ' photo(s))</h3>', true, false, true, false, '');
 
             if (empty($fullGallery)) {
-                $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">Data not obtain — No photos recorded across the 6 scheduled sprays for this season.</p>', true, false, true, false, '');
+                $pdf->writeHTML('<p style="color:#6b7280; font-style:italic;">-</p>', true, false, true, false, '');
             } else {
                 renderPdfPhotoGrid($pdf, $fullGallery, 3, $tempFiles, true);
             }
@@ -381,6 +385,8 @@ try {
     // Output PDF binary
     header('Content-Type: application/pdf');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
+    // TCPDF renders the final footer when it closes the document.
+    $pdf->showDataNote = true;
     $pdf->Output($filename, 'D');
 
     foreach ($tempFiles as $tf) {
@@ -403,8 +409,8 @@ function pdfEsc($value): string
 function pdfDno($value, bool $nl2br = false): string
 {
     $v = trim((string) ($value ?? ''));
-    if ($v === '') {
-        return '<i style="color:#6b7280;">Data not obtain</i>';
+    if ($v === '' || in_array(strtolower($v), ['no data', 'data not obtain', 'data not obtained'], true)) {
+        return '<i style="color:#6b7280;">-</i>';
     }
     $esc = pdfEsc($v);
     return $nl2br ? nl2br($esc) : $esc;
@@ -413,7 +419,7 @@ function pdfDno($value, bool $nl2br = false): string
 function pdfDnoNum($value, int $decimals = 2, string $unit = ''): string
 {
     if ($value === null || $value === '' || !is_numeric($value)) {
-        return '<i style="color:#6b7280;">Data not obtain</i>';
+        return '<i style="color:#6b7280;">-</i>';
     }
     return number_format((float) $value, $decimals) . ($unit !== '' ? ' ' . pdfEsc($unit) : '');
 }
@@ -483,13 +489,13 @@ function renderPdfPhotoGrid(TCPDF $pdf, array $photos, int $cols, array &$tempFi
                     $pdf->SetXY($x + 2, $startY + ($imgHeight / 2) - 4);
                     $pdf->SetFont('helvetica', 'I', 7.5);
                     $pdf->SetTextColor(120, 120, 120);
-                    $pdf->MultiCell($cellWidth - 4, 5, 'Image unreadable', 0, 'C');
+                    $pdf->MultiCell($cellWidth - 4, 5, '-', 0, 'C');
                 }
             } else {
                 $pdf->SetXY($x + 2, $startY + ($imgHeight / 2) - 4);
                 $pdf->SetFont('helvetica', 'I', 7.5);
                 $pdf->SetTextColor(120, 120, 120);
-                $pdf->MultiCell($cellWidth - 4, 5, 'File not found', 0, 'C');
+                $pdf->MultiCell($cellWidth - 4, 5, '-', 0, 'C');
             }
 
             $pdf->SetTextColor(31, 41, 55);
@@ -500,8 +506,8 @@ function renderPdfPhotoGrid(TCPDF $pdf, array $photos, int $cols, array &$tempFi
             }
             $caption = trim((string) ($photo['caption'] ?? ''));
             $dateTaken = trim((string) ($photo['taken_at'] ?? ''));
-            $labelLines[] = ($caption !== '' ? $caption : 'Data not obtain');
-            $labelLines[] = 'Date: ' . ($dateTaken !== '' ? $dateTaken : 'Data not obtain');
+            $labelLines[] = ($caption !== '' ? $caption : '-');
+            $labelLines[] = 'Date: ' . ($dateTaken !== '' ? $dateTaken : '-');
 
             $pdf->SetXY($x + 1.5, $startY + $imgHeight + 0.5);
             $pdf->MultiCell($cellWidth - 3, 3.3, implode("\n", $labelLines), 0, 'L', false, 1, '', '', true, 0, false, true, $captionHeight - 1, 'T');
