@@ -32,6 +32,7 @@ $search = isset($_GET['search']) ? $_GET['search'] : '';
 $regionFilter = isset($_GET['region']) ? $_GET['region'] : '';
 $locationFilter = isset($_GET['location']) ? $_GET['location'] : '';
 $summaryOnly = isset($_GET['summary_only']) ? (int)$_GET['summary_only'] : 0;
+$dropdownOnly = isset($_GET['dropdown']) ? (int)$_GET['dropdown'] : 0;
 $selectedYear = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
 $showAll = isset($_GET['show_all']) ? (int)$_GET['show_all'] : 0;
 
@@ -103,6 +104,18 @@ try {
     } elseif ($role === 'farmer') {
         $whereClause .= " AND p.farmer_id = ?";
         $params[] = $user_id;
+    }
+
+    if ($dropdownOnly) {
+        $dropStmt = $conn->prepare("
+            SELECT p.id, p.plot_lot, u.name AS farmer_name
+            FROM plots p
+            LEFT JOIN users u ON p.farmer_id = u.id
+            ORDER BY p.plot_lot ASC
+        ");
+        $dropStmt->execute();
+        echo json_encode(["success" => true, "plots" => $dropStmt->fetchAll(PDO::FETCH_ASSOC)]);
+        exit();
     }
 
     if ($summaryOnly) {

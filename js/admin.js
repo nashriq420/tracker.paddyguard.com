@@ -12,12 +12,28 @@ let mapVisible = false;
 let allHealthAnalyses = [];
 let allLogs = [];
 let currentLogPage = 0;
-let logsPerPage = 50;
+let logsPerPage = 10;
 let totalLogs = 0;
 let allActivityLogs = [];
+let dashboardStatsLoaded = false;
 let usersSummaryLoaded = false;
 let plotsSummaryLoaded = false;
 let analyticsSummaryCache = {};
+let loadedTabs = {
+    overview: true,
+    quality: false,
+    users: false,
+    plots: false,
+    trials: false,
+    analytics: false,
+    locations: false,
+    photos: false,
+    bulk: false
+};
+let locationHierarchyLoaded = false;
+let farmersDropdownLoaded = false;
+let bulkPlotsDropdownLoaded = false;
+let logUsersFilterLoaded = false;
 
 function notifyWarning(message) {
     if (window.UI?.message) UI.message.warning('Validation', message);
@@ -76,27 +92,15 @@ document.addEventListener('DOMContentLoaded', () => {
 async function loadInitialDashboardData() {
     setStatLoadingState();
 
+    // Load only lightweight Overview counts and the first 10 Activity Logs
     await Promise.all([
-        loadUsersSummary(),
-        loadPlotsSummary()
+        loadDashboardStats(),
+        loadActivityLogs()
     ]);
-
-    loadDeferredDashboardData();
 }
 
 function loadDeferredDashboardData() {
-    const runWhenIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 150));
-
-    runWhenIdle(() => {
-        loadUsers(1);
-        loadPlots(1);
-        loadLocationHierarchy();
-        loadQuickStats();
-        loadPhotos({ showLoading: false, showError: false });
-        loadHealthAnalyses();
-        loadActivityLogs();
-        populateLogUserFilter();
-    });
+    // Tab data is now lazy-loaded on demand in switchTab()
 }
 
 function setStatLoadingState() {
@@ -175,7 +179,10 @@ function bindDashboardListeners() {
     const logDateTo = document.getElementById('log-date-to');
 
     if (logActivityFilter) logActivityFilter.addEventListener('change', applyLogFilters);
-    if (logUserFilter) logUserFilter.addEventListener('change', applyLogFilters);
+    if (logUserFilter) {
+        logUserFilter.addEventListener('focus', populateLogUserFilter, { once: true });
+        logUserFilter.addEventListener('change', applyLogFilters);
+    }
     if (logDateFrom) logDateFrom.addEventListener('change', applyLogFilters);
     if (logDateTo) logDateTo.addEventListener('change', applyLogFilters);
 }
@@ -307,24 +314,56 @@ function switchTab(tabName) {
         selectedButton.classList.add('active');
     }
 
-    // Load tab-specific data
+    // Load tab-specific data lazily on demand
     switch (tabName) {
         case 'quality':
             loadQualityDashboard();
+            loadedTabs.quality = true;
+            break;
+        case 'users':
+            if (!loadedTabs.users) {
+                loadedTabs.users = true;
+                loadUsers(1);
+            }
+            break;
+        case 'plots':
+            if (!loadedTabs.plots) {
+                loadedTabs.plots = true;
+                loadPlots(1);
+            }
             break;
         case 'analytics':
             renderAnalytics();
+            loadedTabs.analytics = true;
             break;
         case 'photos':
-            renderPhotosByRegion();
+            if (!loadedTabs.photos) {
+                loadedTabs.photos = true;
+                loadPhotos({ showLoading: false, showError: false });
+                loadHealthAnalyses();
+            } else {
+                renderPhotosByRegion();
+            }
             break;
         case 'locations':
-            renderLocationHierarchy();
+            if (!locationHierarchyLoaded) {
+                loadLocationHierarchy();
+            } else {
+                renderLocationHierarchy();
+            }
+            loadedTabs.locations = true;
+            break;
+        case 'bulk':
+            if (!loadedTabs.bulk) {
+                loadedTabs.bulk = true;
+                populateBulkPhotoPlots();
+            }
             break;
         case 'trials':
             if (window.TrialsModule) {
                 TrialsModule.init('trials-module-root');
             }
+            loadedTabs.trials = true;
             break;
     }
 
@@ -361,7 +400,7 @@ async function saveYield() {
                 closeEditYieldModal();
                 analyticsSummaryCache = {};
                 loadPlots(currentPlotsPage || 1); // Refresh background
-                loadPlotsSummary();
+                loadDashboardStats();
                 if (document.getElementById('content-analytics')?.classList.contains('active')) {
                     renderAnalytics();
                 }
@@ -802,6 +841,38 @@ async function loadUsersSummary() {
     }
 }
 
+// Load Lightweight Dashboard Counts Only (no row arrays)
+async function loadDashboardStats() {
+    try {
+        const year = document.getElementById('analytics-year')?.value || new Date().getFullYear();
+        const data = await apiCall(`/admin/get_dashboard_stats.php?year=${encodeURIComponent(year)}`);
+
+        if (data.success && data.stats) {
+            const s = data.stats;
+            dashboardStatsLoaded = true;
+            setStatValue('stat-users', true, s.total_users);
+            setStatValue('stat-plots', true, s.total_plots);
+            setStatValue('stat-managers', true, s.total_managers);
+            setStatValue('stat-farmers', true, s.total_farmers);
+
+            const scoreEl = document.getElementById('quick-quality-score');
+            if (scoreEl) {
+                scoreEl.textContent = (s.quality_score ?? 0) + '%';
+                scoreEl.style.color = (s.quality_score >= 90) ? '#059669' :
+                    (s.quality_score >= 75) ? '#d97706' : '#dc2626';
+            }
+
+            const alertsEl = document.getElementById('quick-pending-alerts');
+            if (alertsEl) alertsEl.textContent = s.pending_alerts ?? 0;
+
+            const photoEl = document.getElementById('quick-total-photos');
+            if (photoEl) photoEl.textContent = s.total_photos ?? 0;
+        }
+    } catch (error) {
+        console.error('Error loading dashboard stats:', error);
+    }
+}
+
 // Load Users Paginated
 async function loadUsers(page = 1) {
     currentUsersPage = page;
@@ -814,6 +885,7 @@ async function loadUsers(page = 1) {
 
         if (data.success) {
             usersTotalCount = data.totalCount || data.users.length;
+            allUsers = data.users;
             renderUsers(data.users);
             if (window.renderPagination) {
                 renderPagination(usersTotalCount, currentUsersPage, itemsPerPage, 'users-pagination', 'changeUsersPage');
@@ -880,63 +952,20 @@ function changePlotsPage(page) {
 // ========================================
 
 async function loadQuickStats() {
-    try {
-        const year = new Date().getFullYear();
-
-        // 1. Fetch Quality Data (Score & Alerts)
-        // We reuse the existing endpoint for the quality dashboard
-        const qualResponse = await apiCall(`/validation/get_quality_dashboard.php?year=${escapeHTML(year)}`);
-
-        if (qualResponse.success && qualResponse.data) {
-            const overview = qualResponse.data.overview || {};
-            const alerts = qualResponse.data.alerts || [];
-
-            // Update the HTML elements
-            const scoreEl = document.getElementById('quick-quality-score');
-            const alertsEl = document.getElementById('quick-pending-alerts');
-
-            if (scoreEl) {
-                scoreEl.textContent = (overview.quality_score || 0) + '%';
-                // Color code the score
-                scoreEl.style.color = (overview.quality_score >= 90) ? '#059669' :
-                    (overview.quality_score >= 75) ? '#d97706' : '#dc2626';
-            }
-
-            if (alertsEl) {
-                alertsEl.textContent = alerts.length;
-            }
-        }
-
-        // 2. Update Photo Count 
-        // We use the global 'allPhotos' array. If it's empty, we might need to fetch it, 
-        // but loadPhotos() usually handles that on startup.
-        const photoEl = document.getElementById('quick-total-photos');
-        if (photoEl) {
-            // If allPhotos is populated, use it. Otherwise, fetch.
-            if (allPhotos.length > 0) {
-                photoEl.textContent = allPhotos.length;
-            } else {
-                // Fallback fetch if photos aren't loaded yet
-                const photoRes = await apiCall('/photos/get_photos.php');
-                if (photoRes.success) {
-                    photoEl.textContent = photoRes.photos.length;
-                }
-            }
-        }
-
-    } catch (error) {
-        console.error("Error loading quick stats:", error);
-    }
+    await loadDashboardStats();
 }
 // Update Statistics
 function updateStats() {
+    if (dashboardStatsLoaded) {
+        return;
+    }
     setStatValue('stat-users', usersSummaryLoaded, allUsers.length);
     setStatValue('stat-plots', plotsSummaryLoaded, allPlots.length);
     setStatValue('stat-managers', usersSummaryLoaded, allUsers.filter(u => u.role === 'region_manager').length);
     setStatValue('stat-farmers', usersSummaryLoaded, allUsers.filter(u => u.role === 'farmer').length);
 
     const quickPhotoEl = document.getElementById('quick-total-photos');
-    if (quickPhotoEl) quickPhotoEl.textContent = allPhotos.length;
+    if (quickPhotoEl && allPhotos.length > 0) quickPhotoEl.textContent = allPhotos.length;
 }
 
 function setStatValue(id, loaded, value) {
@@ -1044,7 +1073,10 @@ function filterPlots() {
 }
 
 // Add User Modal
-function openAddUserModal() {
+async function openAddUserModal() {
+    if (!locationHierarchyLoaded) {
+        await loadLocationHierarchy();
+    }
     document.getElementById('add-user-modal').classList.add('active');
 }
 
@@ -1153,7 +1185,11 @@ function showUserError(message) {
 }
 
 // Add Plot Modal
-function openAddPlotModal() {
+async function openAddPlotModal() {
+    const tasks = [];
+    if (!locationHierarchyLoaded) tasks.push(loadLocationHierarchy());
+    if (!farmersDropdownLoaded) tasks.push(populateFarmerDropdown());
+    if (tasks.length > 0) await Promise.all(tasks);
     document.getElementById('add-plot-modal').classList.add('active');
 }
 
@@ -1161,18 +1197,22 @@ function closeAddPlotModal() {
     document.getElementById('add-plot-modal').classList.remove('active');
 }
 
-function populateFarmerDropdown() {
+async function populateFarmerDropdown() {
     const select = document.getElementById('new-plot-farmer');
-
-    // Safety check: Stop if the element doesn't exist
     if (!select) return;
 
-    const farmers = allUsers.filter(u => u.role === 'farmer');
-
-    select.innerHTML = '<option value="">Select Farmer</option>';
-    farmers.forEach(farmer => {
-        select.innerHTML += `<option value="${escapeAttr(farmer.id)}">${escapeHTML(farmer.name)} (${escapeHTML(farmer.phone)})</option>`;
-    });
+    try {
+        const data = await apiCall('/admin/get_users.php?dropdown=1&role=farmer');
+        if (data.success && Array.isArray(data.users)) {
+            select.innerHTML = '<option value="">Select Farmer</option>';
+            data.users.forEach(farmer => {
+                select.innerHTML += `<option value="${escapeAttr(farmer.id)}">${escapeHTML(farmer.name)} (${escapeHTML(farmer.phone)})</option>`;
+            });
+            farmersDropdownLoaded = true;
+        }
+    } catch (error) {
+        console.error('Error loading farmers dropdown:', error);
+    }
 }
 
 function updatePlotLocationOptions() {
@@ -1216,7 +1256,8 @@ async function addPlot() {
             closeAddPlotModal();
             analyticsSummaryCache = {};
             loadPlots();
-            loadPlotsSummary();
+            loadDashboardStats();
+            bulkPlotsDropdownLoaded = false;
             UI.message.success('Success', 'Plot created successfully!');
         }
     } catch (error) {
@@ -1285,14 +1326,18 @@ function renderUsers(usersToRender) {
     }).join('');
 }
 
-function openEditUserModal(userId) {
+async function openEditUserModal(userId) {
     const user = allUsers.find(u => u.id == userId);
     if (!user) {
         UI.message.error('Error', 'User not found');
         return;
     }
 
-    populateLocationDropdowns();
+    if (!locationHierarchyLoaded) {
+        await loadLocationHierarchy();
+    } else {
+        populateLocationDropdowns();
+    }
 
     document.getElementById('edit-user-id').value = user.id;
     document.getElementById('edit-user-name').value = user.name;
@@ -1325,10 +1370,6 @@ function openEditUserModal(userId) {
 
 function closeEditUserModal() { document.getElementById('edit-user-modal').classList.remove('active'); }
 
-function toggleEditUserRegionFields() {
-    const role = document.getElementById('edit-user-role').value;
-    document.getElementById('edit-user-region-fields').style.display = role === 'admin' ? 'none' : 'block';
-}
 // Toggle region fields for edit user
 function toggleEditUserRegionFields() {
     const role = document.getElementById('edit-user-role').value;
@@ -2308,14 +2349,22 @@ function closePhotoDetailModal() {
 // Bulk Operations Functions
 
 // Populate plot dropdown for bulk photo upload
-function populateBulkPhotoPlots() {
+async function populateBulkPhotoPlots() {
     const select = document.getElementById('bulk-photo-plot');
     if (!select) return;
 
-    select.innerHTML = '<option value="">Select Plot</option>';
-    allPlots.forEach(plot => {
-        select.innerHTML += `<option value="${escapeAttr(plot.id)}">${escapeHTML(plot.plot_lot)} - ${escapeHTML(plot.farmer_name)}</option>`;
-    });
+    try {
+        const data = await apiCall('/plots/get_plots.php?dropdown=1');
+        if (data.success && Array.isArray(data.plots)) {
+            select.innerHTML = '<option value="">Select Plot</option>';
+            data.plots.forEach(plot => {
+                select.innerHTML += `<option value="${escapeAttr(plot.id)}">${escapeHTML(plot.plot_lot)} - ${escapeHTML(plot.farmer_name || 'N/A')}</option>`;
+            });
+            bulkPlotsDropdownLoaded = true;
+        }
+    } catch (error) {
+        console.error('Error loading bulk plots dropdown:', error);
+    }
 }
 
 // Download Templates
@@ -2752,6 +2801,7 @@ async function loadLocationHierarchy() {
                 cooperations: data.cooperations,
                 locations: data.locations
             };
+            locationHierarchyLoaded = true;
 
             renderLocationHierarchy();
             populateLocationDropdowns();
@@ -3508,16 +3558,6 @@ function getHealthColor(status) {
 }
 
 // Helper function to get urgency level color
-function getUrgencyColor(urgency) {
-    const urgencyColors = {
-        'Low': '#10b981',
-        'Medium': '#f59e0b',
-        'High': '#ef4444',
-        'Critical': '#dc2626'
-    };
-    return urgencyColors[urgency] || '#6b7280';
-}
-
 // Render Health Analyses
 function renderHealthAnalyses() {
     const container = document.getElementById('health-analyses-list');
@@ -3758,7 +3798,7 @@ async function loadActivityLogs() {
             totalLogs = data.total || allActivityLogs.length;
 
             renderActivityLogs();
-            updateLogStatistics();
+            updateLogStatistics(data.stats);
             updateLogPagination();
 
         } else {
@@ -3985,41 +4025,18 @@ function closeLogDetailModal() {
     }
 }
 // Update Log Statistics
-async function updateLogStatistics() {
-    // 1. Update Total from current loaded data
+function updateLogStatistics(serverStats) {
     const totalEl = document.getElementById('log-stat-total');
     if (totalEl) totalEl.textContent = totalLogs;
 
-    // 2. Fetch "Today" count
-    try {
-        const today = new Date().toISOString().split('T')[0];
-
-        const todayData = await apiCall(`/logs/get_logs.php?date_from=${escapeHTML(today)}&date_to=${escapeHTML(today)}&limit=1`);
+    if (serverStats) {
         const todayEl = document.getElementById('log-stat-today');
-        if (todayEl && todayData.success) {
-            todayEl.textContent = todayData.total || 0;
-        }
-
-        // 3. Fetch "This Week" count
-        const weekAgo = new Date();
-        weekAgo.setDate(weekAgo.getDate() - 7);
-        const weekAgoStr = weekAgo.toISOString().split('T')[0];
-
-        const weekData = await apiCall(`/logs/get_logs.php?date_from=${escapeHTML(weekAgoStr)}&date_to=${escapeHTML(today)}&limit=1`);
         const weekEl = document.getElementById('log-stat-week');
-        if (weekEl && weekData.success) {
-            weekEl.textContent = weekData.total || 0;
-        }
-
-        // 4. Get Active Users (Unique User IDs in current list)
-        const uniqueUsers = new Set(allActivityLogs.map(log => log.user_id)).size;
         const usersEl = document.getElementById('log-stat-users');
-        if (usersEl) {
-            usersEl.textContent = uniqueUsers;
-        }
 
-    } catch (e) {
-        console.error('Stats update failed:', e);
+        if (todayEl) todayEl.textContent = serverStats.today ?? 0;
+        if (weekEl) weekEl.textContent = serverStats.week ?? 0;
+        if (usersEl) usersEl.textContent = serverStats.active_users ?? 0;
     }
 }
 
@@ -4195,72 +4212,27 @@ async function exportAuditLogs() {
         UI.message.error('Export Failed', 'Failed to export activity logs');
     }
 }
-// Update Pagination
-function updateLogPagination() {
-    const showingFrom = currentLogPage * logsPerPage + 1;
-    const showingTo = Math.min((currentLogPage + 1) * logsPerPage, totalLogs);
-
-    document.getElementById('log-showing-from').textContent = totalLogs > 0 ? showingFrom : 0;
-    document.getElementById('log-showing-to').textContent = showingTo;
-    document.getElementById('log-total-count').textContent = totalLogs;
-
-    // Enable/disable buttons
-    document.getElementById('log-prev-btn').disabled = currentLogPage === 0;
-    document.getElementById('log-next-btn').disabled = showingTo >= totalLogs;
-}
-
-// Pagination functions
-function previousLogPage() {
-    if (currentLogPage > 0) {
-        currentLogPage--;
-        loadActivityLogs();
-    }
-}
-
-function nextLogPage() {
-    if ((currentLogPage + 1) * logsPerPage < totalLogs) {
-        currentLogPage++;
-        loadActivityLogs();
-    }
-}
-
 // Populate user filter dropdown
 async function populateLogUserFilter() {
+    if (logUsersFilterLoaded) return;
     const select = document.getElementById('log-user-filter');
     if (!select) return;
 
     try {
-        const data = await apiCall('/admin/get_users.php');
+        const data = await apiCall('/admin/get_users.php?dropdown=1');
 
-        if (data.success) {
+        if (data.success && Array.isArray(data.users)) {
+            const currentVal = select.value;
             select.innerHTML = '<option value="">All Users</option>';
             data.users.forEach(user => {
                 select.innerHTML += `<option value="${escapeAttr(user.id)}">${escapeHTML(user.name)} (${escapeHTML(user.role.replace('_', ' '))})</option>`;
             });
+            if (currentVal) select.value = currentVal;
+            logUsersFilterLoaded = true;
         }
     } catch (error) {
         console.error('Error loading users for filter:', error);
     }
-}
-
-// Apply filters
-function applyLogFilters() {
-    currentLogPage = 0;
-    loadActivityLogs();
-}
-
-// Clear filters
-function clearLogFilters() {
-    document.getElementById('log-activity-type-filter').value = '';
-    document.getElementById('log-user-filter').value = '';
-    document.getElementById('log-date-from').value = '';
-    document.getElementById('log-date-to').value = '';
-    applyLogFilters();
-}
-
-// Refresh logs
-function refreshLogs() {
-    loadActivityLogs();
 }
 
 // View log details
@@ -4387,14 +4359,6 @@ function viewLogDetails(logId) {
         modal.classList.add('active');
     } else {
         console.error('log-detail-modal element not found!');
-    }
-}
-
-// Close modal function
-function closeLogDetailModal() {
-    const modal = document.getElementById('log-detail-modal');
-    if (modal) {
-        modal.classList.remove('active');
     }
 }
 

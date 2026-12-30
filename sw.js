@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paddy-guard-v1.0.2';
+const CACHE_NAME = 'paddy-guard-v2.0.0';
 const OFFLINE_URL = '/offline.html';
 
 // Assets to cache on install

@@ -35,6 +35,7 @@ $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $search = isset($_GET['search']) ? $_GET['search'] : '';
 $roleFilter = isset($_GET['role']) ? $_GET['role'] : '';
 $summaryOnly = isset($_GET['summary_only']) ? (int)$_GET['summary_only'] : 0;
+$dropdownOnly = isset($_GET['dropdown']) ? (int)$_GET['dropdown'] : 0;
 
 if ($page < 1) $page = 1;
 if ($limit < 1 || $limit > 100) $limit = 25;
@@ -93,6 +94,19 @@ try {
             $params[] = $userData['region'];
             $params[] = $decoded['user_id'];
         }
+    }
+
+    if ($dropdownOnly) {
+        $dropWhere = " WHERE 1=1";
+        $dropParams = [];
+        if (!empty($roleFilter)) {
+            $dropWhere .= " AND role = ?";
+            $dropParams[] = $roleFilter;
+        }
+        $dropStmt = $conn->prepare("SELECT id, name, phone, role FROM users{$dropWhere} ORDER BY name ASC");
+        $dropStmt->execute($dropParams);
+        echo json_encode(["success" => true, "users" => $dropStmt->fetchAll(PDO::FETCH_ASSOC)]);
+        exit();
     }
 
     if ($summaryOnly) {

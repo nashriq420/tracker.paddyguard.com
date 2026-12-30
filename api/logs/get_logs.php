@@ -8,8 +8,9 @@ header('Access-Control-Allow-Origin: http://tracker.paddyguard.com.test');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS')
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
+}
 
 require_once __DIR__ . '/../auth/connection.php';
 
@@ -21,100 +22,68 @@ try {
     $checkTable = $conn->query("SHOW TABLES LIKE 'activity_logs'");
 
     if ($checkTable->rowCount() > 0) {
-
         // Get pagination and filter parameters
-        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 100;
-        $offset = isset($_GET['offset']) ? (int) $_GET['offset'] : 0;
+        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 10;
+        if ($limit < 1 || $limit > 200) $limit = 10;
+        $offset = isset($_GET['offset']) ? max(0, (int) $_GET['offset']) : 0;
         $activityType = isset($_GET['activity_type']) ? trim($_GET['activity_type']) : '';
         $userId = isset($_GET['user_id']) ? (int) $_GET['user_id'] : 0;
         $dateFrom = isset($_GET['date_from']) ? trim($_GET['date_from']) : '';
         $dateTo = isset($_GET['date_to']) ? trim($_GET['date_to']) : '';
 
-        // Build Query
-        $query = "SELECT * FROM activity_logs WHERE 1=1";
-        $params = [];
-
-        // Apply Activity Type Filter
-        if (!empty($activityType)) {
-            $query .= " AND activity_type = ?";
-            $params[] = $activityType;
-        }
-
-        // Apply User ID Filter
-        if (!empty($userId)) {
-            $query .= " AND user_id = ?";
-            $params[] = $userId;
-        }
-
-        // Apply Date From Filter (NEW)
-        if (!empty($dateFrom)) {
-            $query .= " AND DATE(created_at) >= ?";
-            $params[] = $dateFrom;
-        }
-
-        // Apply Date To Filter (NEW)
-        if (!empty($dateTo)) {
-            $query .= " AND DATE(created_at) <= ?";
-            $params[] = $dateTo;
-        }
-
-        // Get total count (for pagination) - BEFORE adding LIMIT
-        $countQuery = "SELECT COUNT(*) as total FROM activity_logs WHERE 1=1";
-        $countParams = [];
+        // Shared WHERE clause (index-friendly date comparisons)
+        $whereClause = " WHERE 1=1";
+        $filterParams = [];
 
         if (!empty($activityType)) {
-            $countQuery .= " AND activity_type = ?";
-            $countParams[] = $activityType;
+            $whereClause .= " AND activity_type = ?";
+            $filterParams[] = $activityType;
         }
         if (!empty($userId)) {
-            $countQuery .= " AND user_id = ?";
-            $countParams[] = $userId;
+            $whereClause .= " AND user_id = ?";
+            $filterParams[] = $userId;
         }
         if (!empty($dateFrom)) {
-            $countQuery .= " AND DATE(created_at) >= ?";
-            $countParams[] = $dateFrom;
+            $whereClause .= " AND created_at >= ?";
+            $filterParams[] = $dateFrom . ' 00:00:00';
         }
         if (!empty($dateTo)) {
-            $countQuery .= " AND DATE(created_at) <= ?";
-            $countParams[] = $dateTo;
+            $whereClause .= " AND created_at < DATE_ADD(?, INTERVAL 1 DAY)";
+            $filterParams[] = $dateTo;
         }
 
-        $countStmt = $conn->prepare($countQuery);
-        $countStmt->execute($countParams);
-        $totalCount = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+        // Single query for total count + today / week / active user stats
+        $todayStart = date('Y-m-d') . ' 00:00:00';
+        $weekStart = date('Y-m-d', strtotime('-7 days')) . ' 00:00:00';
 
-        // Add ordering and pagination to main query
-        $query .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
-        $params[] = $limit;
-        $params[] = $offset;
+        $statsQuery = "SELECT
+                COUNT(*) as total,
+                SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_count,
+                SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as week_count,
+                COUNT(DISTINCT user_id) as active_users
+            FROM activity_logs" . $whereClause;
 
-        // Execute main query
+        $statsStmt = $conn->prepare($statsQuery);
+        $statsStmt->execute(array_merge([$todayStart, $weekStart], $filterParams));
+        $statsRow = $statsStmt->fetch(PDO::FETCH_ASSOC);
+
+        $totalCount = (int) ($statsRow['total'] ?? 0);
+        $logStats = [
+            'today' => (int) ($statsRow['today_count'] ?? 0),
+            'week' => (int) ($statsRow['week_count'] ?? 0),
+            'active_users' => (int) ($statsRow['active_users'] ?? 0)
+        ];
+
+        // Main paginated query
+        $query = "SELECT * FROM activity_logs" . $whereClause . " ORDER BY created_at DESC LIMIT ? OFFSET ?";
         $stmt = $conn->prepare($query);
 
-        // Bind parameters manually to handle LIMIT/OFFSET as integers
-        $paramIndex = 1;
-        foreach ($params as $param) {
-            // If this is one of our limit/offset params (the last two), bind as INT
-            if ($param === $limit || $param === $offset) {
-                $stmt->bindValue($paramIndex, $param, PDO::PARAM_INT);
-            } else {
-                $stmt->bindValue($paramIndex, $param);
-            }
-            $paramIndex++;
+        $idx = 1;
+        foreach ($filterParams as $param) {
+            $stmt->bindValue($idx++, $param);
         }
-        // Actually, matching by value is risky if limit=offset or matches other params. 
-        // Better approach: bind the non-limit params first, then limit/offset.
-        // But $params already has them at the end.
-
-        // Let's rewrite the binding logic to be safer.
-        // We know LIMIT and OFFSET are the last two parameters added to $params in the code above.
-        // $params has N elements. N-1 is offset, N-2 is limit.
-
-        for ($i = 0; $i < count($params) - 2; $i++) {
-            $stmt->bindValue($i + 1, $params[$i]);
-        }
-        $stmt->bindValue(count($params) - 1, $limit, PDO::PARAM_INT);
-        $stmt->bindValue(count($params), $offset, PDO::PARAM_INT);
+        $stmt->bindValue($idx++, $limit, PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, PDO::PARAM_INT);
 
         $stmt->execute();
         $dbLogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -122,12 +91,12 @@ try {
         // Normalize logs for frontend
         $normalizedLogs = [];
         foreach ($dbLogs as $log) {
-            // Parse JSON data from SQL column 'additional_data'
             $extraData = json_decode($log['additional_data'] ?? '{}', true);
 
             $normalizedLogs[] = [
                 'id' => $log['id'],
                 'created_at' => $log['created_at'],
+                'user_id' => $log['user_id'] ?? null,
                 'user_name' => $log['user_name'] ?? 'Unknown',
                 'user_role' => $log['user_role'] ?? 'unknown',
                 'activity_type' => $log['activity_type'] ?? 'UNKNOWN',
@@ -143,6 +112,7 @@ try {
             "success" => true,
             "logs" => $normalizedLogs,
             "total" => $totalCount,
+            "stats" => $logStats,
             "limit" => $limit,
             "offset" => $offset,
             "filters_applied" => [
@@ -152,17 +122,14 @@ try {
                 'date_to' => $dateTo ?: 'none'
             ]
         ]);
-
     } else {
-        // 3. Fallback: Table missing
         echo json_encode([
             "success" => false,
             "error" => "Table 'activity_logs' not found. Please import the SQL file."
         ]);
     }
-
 } catch (Exception $e) {
-    error_log("Activity Logs Error: " . $e->getMessage()); // Log to PHP error log
+    error_log("Activity Logs Error: " . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         "success" => false,

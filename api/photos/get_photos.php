@@ -8,55 +8,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-// Database connection
 require_once __DIR__ . '/../auth/connection.php';
 
-// Verify token using centralized function
 $decoded = verifyToken();
-
 $user_id = $decoded['user_id'];
 $role = $decoded['role'];
 
-try {
-    $query = "SELECT p.id, p.plot_id, p.farmer_id, p.filename, p.filepath, 
-              p.latitude, p.longitude, p.uploaded_at
-              FROM photos p";
+// Optional server-side pagination (backwards-compatible when omitted)
+$paginate = isset($_GET['page']) || isset($_GET['limit']);
+$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
+if ($limit < 1 || $limit > 200) $limit = 50;
+$offset = ($page - 1) * $limit;
 
-    // Filter based on role
+try {
+    $fromClause = " FROM photos p";
+    $whereClause = "";
+    $params = [];
+
     if ($role === 'farmer') {
-        $query .= " WHERE p.farmer_id = :user_id";
+        $whereClause = " WHERE p.farmer_id = ?";
+        $params[] = $user_id;
     } elseif ($role === 'region_manager') {
-        // Get region manager's region
-        $regionQuery = "SELECT region FROM users WHERE id = :user_id";
-        $regionStmt = $conn->prepare($regionQuery);
-        $regionStmt->execute(['user_id' => $user_id]);
+        $regionStmt = $conn->prepare("SELECT region FROM users WHERE id = ?");
+        $regionStmt->execute([$user_id]);
         $regionData = $regionStmt->fetch(PDO::FETCH_ASSOC);
 
-        $query .= " INNER JOIN plots pl ON p.plot_id = pl.id
-                    WHERE pl.region = :region";
+        $fromClause .= " INNER JOIN plots pl ON p.plot_id = pl.id";
+        $whereClause = " WHERE pl.region = ?";
+        $params[] = $regionData['region'] ?? '';
     }
 
-    $query .= " ORDER BY p.uploaded_at DESC";
+    $totalCount = null;
+    if ($paginate) {
+        $countStmt = $conn->prepare("SELECT COUNT(*)" . $fromClause . $whereClause);
+        $countStmt->execute($params);
+        $totalCount = (int)$countStmt->fetchColumn();
+    }
+
+    $query = "SELECT p.id, p.plot_id, p.farmer_id, p.filename, p.filepath,
+              p.latitude, p.longitude, p.uploaded_at"
+              . $fromClause . $whereClause . " ORDER BY p.uploaded_at DESC";
+
+    if ($paginate) {
+        $query .= " LIMIT ? OFFSET ?";
+    }
 
     $stmt = $conn->prepare($query);
-
-    if ($role === 'farmer') {
-        $stmt->execute(['user_id' => $user_id]);
-    } elseif ($role === 'region_manager') {
-        $stmt->execute(['region' => $regionData['region']]);
-    } else {
-        $stmt->execute();
+    $idx = 1;
+    foreach ($params as $param) {
+        $stmt->bindValue($idx++, $param);
+    }
+    if ($paginate) {
+        $stmt->bindValue($idx++, $limit, PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, PDO::PARAM_INT);
     }
 
+    $stmt->execute();
     $photos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Convert file paths to URLs
     foreach ($photos as &$photo) {
         $photo['filepath'] = str_replace('../../uploads/', '/uploads/', $photo['filepath']);
     }
 
-    echo json_encode(["success" => true, "photos" => $photos]);
+    $response = [
+        "success" => true,
+        "photos" => $photos
+    ];
 
+    if ($paginate) {
+        $response["totalCount"] = $totalCount;
+        $response["currentPage"] = $page;
+        $response["totalPages"] = (int)ceil($totalCount / $limit);
+    }
+
+    echo json_encode($response);
 } catch (PDOException $e) {
     error_log("Photo list database error: " . $e->getMessage());
     http_response_code(500);
