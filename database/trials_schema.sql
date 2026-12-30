@@ -1,6 +1,6 @@
 -- Trial Management Schema for Paddy Guard
 -- Supports Admin and respective PPK (Region Manager / Cooperation) management
--- Includes 6 scheduled sprays per season, per-spray photo galleries,
+-- Includes 5 scheduled sprays per season (+ optional 6th spray), per-spray photo galleries,
 -- full season gallery aggregation, and per-season total yield.
 
 USE paddygua_tracker;
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS trial_plots (
     CONSTRAINT fk_trial_plots_trial FOREIGN KEY (trial_id) REFERENCES trials(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Trial seasons table (each season has a total yield and 6 scheduled sprays)
+-- Trial seasons table (each season has a total yield and 5 scheduled sprays + optional 6th)
 CREATE TABLE IF NOT EXISTS trial_seasons (
     id INT AUTO_INCREMENT PRIMARY KEY,
     trial_id INT NOT NULL,
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS trial_seasons (
     CONSTRAINT fk_trial_seasons_trial FOREIGN KEY (trial_id) REFERENCES trials(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Trial scheduled sprays (6 scheduled sprays per season: spray_number 1..6)
+-- Trial scheduled sprays (5 scheduled sprays + optional 6th per season: spray_number 1..6)
 CREATE TABLE IF NOT EXISTS trial_sprays (
     id INT AUTO_INCREMENT PRIMARY KEY,
     trial_season_id INT NOT NULL,

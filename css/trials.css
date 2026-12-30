@@ -534,6 +534,35 @@
     flex-wrap: wrap;
 }
 
+.trial-spray-card-optional {
+    border-style: dashed;
+    border-color: #cbd5e1;
+    background: #fafafa;
+}
+
+.trial-optional-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: #f3f4f6;
+    color: #4b5563;
+    border: 1px solid #d1d5db;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.trial-pdf-lang-select {
+    padding: 5px 8px;
+    font-size: 0.82rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1f2937;
+    cursor: pointer;
+}
+
 .trial-spray-progress {
     font-weight: 600;
     color: #065f46;

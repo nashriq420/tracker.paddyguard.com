@@ -92,11 +92,15 @@ try {
                (SELECT COUNT(*)
                 FROM trial_sprays tsp
                 JOIN trial_seasons ts2 ON tsp.trial_season_id = ts2.id
-                WHERE ts2.trial_id = t.id AND tsp.status = 'completed') AS completed_sprays,
+                WHERE ts2.trial_id = t.id AND tsp.spray_number <= 5 AND tsp.status = 'completed') AS completed_sprays,
+               (SELECT COUNT(*)
+                FROM trial_sprays tsp_opt
+                JOIN trial_seasons ts_opt ON tsp_opt.trial_season_id = ts_opt.id
+                WHERE ts_opt.trial_id = t.id AND tsp_opt.spray_number = 6 AND tsp_opt.status = 'completed') AS optional_completed_sprays,
                (SELECT COUNT(*)
                 FROM trial_sprays tsp2
                 JOIN trial_seasons ts3 ON tsp2.trial_season_id = ts3.id
-                WHERE ts3.trial_id = t.id) AS total_sprays,
+                WHERE ts3.trial_id = t.id AND tsp2.spray_number <= 5) AS total_sprays,
                (SELECT SUM(ts4.total_yield_kg)
                 FROM trial_seasons ts4
                 WHERE ts4.trial_id = t.id AND ts4.total_yield_kg IS NOT NULL) AS total_yield_kg,
@@ -137,6 +141,7 @@ try {
         $t['plot_count'] = (int) $t['plot_count'];
         $t['photo_count'] = (int) $t['photo_count'];
         $t['completed_sprays'] = (int) $t['completed_sprays'];
+        $t['optional_completed_sprays'] = (int) ($t['optional_completed_sprays'] ?? 0);
         $t['total_sprays'] = (int) $t['total_sprays'];
         $t['recorded_yield_seasons'] = (int) $t['recorded_yield_seasons'];
         $t['total_yield_kg'] = $t['total_yield_kg'] !== null ? (float) $t['total_yield_kg'] : null;

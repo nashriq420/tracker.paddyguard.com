@@ -20,6 +20,7 @@
         statusFilter: '',
         regionFilter: '',
         cooperationFilter: '',
+        pdfLang: 'en',
     };
 
     function dno(value, suffix = '') {
@@ -159,7 +160,7 @@
                         <input type="number" id="trial-init-year" class="form-control" value="${new Date().getFullYear()}" min="2000" max="2100">
                     </div>
                     <div class="form-group">
-                        <label>Initial Season (auto-creates 6 sprays)</label>
+                        <label>Initial Season (5 scheduled sprays + optional 6th)</label>
                         <select id="trial-init-season" class="form-control">
                             <option value="">None yet</option>
                             <option value="1" selected>Season 1</option>
@@ -382,6 +383,10 @@
                         <select id="trial-ppk-filter" onchange="TrialsModule.onFilterChange()">
                             <option value="">All PPKs</option>
                         </select>` : ''}
+                        <select id="trial-list-pdf-lang" class="trial-pdf-lang-select" aria-label="PDF report language" onchange="TrialsModule.setPdfLang(this.value)">
+                            <option value="en"${state.pdfLang === 'en' ? ' selected' : ''}>PDF: EN</option>
+                            <option value="ms"${state.pdfLang === 'ms' ? ' selected' : ''}>PDF: BM</option>
+                        </select>
                         <button class="btn btn-secondary" onclick="TrialsModule.loadTrials()">🔄 Refresh</button>
                     </div>
                     <div class="table-container">
@@ -467,7 +472,7 @@
             container.innerHTML = `
                 <div class="trial-scope-banner">
                     <span><strong>Access:</strong> Admin — You can manage trials across all PPKs and regions.</span>
-                    <span>Each season automatically includes <strong>6 scheduled sprays</strong> with individual &amp; full galleries.</span>
+                    <span>Each season automatically includes <strong>5 scheduled sprays (+ optional 6th)</strong> with individual &amp; full galleries.</span>
                 </div>
             `;
         } else {
@@ -475,7 +480,7 @@
             container.innerHTML = `
                 <div class="trial-scope-banner">
                     <span><strong>PPK Scope:</strong> ${dno(ppk)} — You can only view and manage trials belonging to your respective PPK.</span>
-                    <span>Each season includes <strong>6 scheduled sprays</strong> &amp; total yield tracking.</span>
+                    <span>Each season includes <strong>5 scheduled sprays (+ optional 6th)</strong> &amp; total yield tracking.</span>
                 </div>
             `;
         }
@@ -530,8 +535,11 @@
             if (t.ppk_display) locationParts.push(`<small style="color:#065f46;font-weight:600;">${escapeHTML(t.ppk_display)}</small>`);
             const locHtml = locationParts.length ? locationParts.join('<br>') : dno(null);
 
+            const optDoneNote = Number(t.optional_completed_sprays || 0) > 0
+                ? ` <small style="color:#4b5563;">(+${safeNumber(t.optional_completed_sprays)} opt)</small>`
+                : '';
             const sprayHtml = t.total_sprays > 0
-                ? `<span class="trial-spray-progress">${safeNumber(t.completed_sprays)}/${safeNumber(t.total_sprays)}</span> <small style="color:#6b7280;">(${safeNumber(t.photo_count)} photos)</small>`
+                ? `<span class="trial-spray-progress">${safeNumber(t.completed_sprays)}/${safeNumber(t.total_sprays)}</span>${optDoneNote} <small style="color:#6b7280;">(${safeNumber(t.photo_count)} photos)</small>`
                 : dno(null);
 
             const plotDisplay = t.plot_count > 1
@@ -637,6 +645,10 @@
                             </div>
                         </div>
                         <div class="trial-btn-group">
+                            <select id="trial-detail-pdf-lang" class="trial-pdf-lang-select" aria-label="PDF report language" onchange="TrialsModule.setPdfLang(this.value)">
+                                <option value="en"${state.pdfLang === 'en' ? ' selected' : ''}>EN</option>
+                                <option value="ms"${state.pdfLang === 'ms' ? ' selected' : ''}>Bahasa Melayu</option>
+                            </select>
                             <button class="btn btn-primary trial-btn-sm" onclick="TrialsModule.exportTrialPdf(${safeNumber(t.id)}, '${escapeJSString(t.plot_number || t.trial_name)}')">📄 Export PDF Report</button>
                             <button class="btn btn-secondary trial-btn-sm" onclick="TrialsModule.openTrialModal(${safeNumber(t.id)})">✏️ Edit Trial</button>
                             <button class="btn btn-danger trial-btn-sm" onclick="TrialsModule.deleteTrial(${safeNumber(t.id)}, '${escapeJSString(t.plot_number || t.trial_name)}')">🗑️ Delete</button>
@@ -726,13 +738,13 @@
                     <div class="trial-season-tabs">
                         ${seasonTabsHtml || `<span style="color:#6b7280;font-size:0.9rem;">No seasons added yet.</span>`}
                     </div>
-                    <button class="btn btn-success trial-btn-sm" onclick="TrialsModule.openSeasonModal()">+ Add Season (6 Sprays)</button>
+                    <button class="btn btn-success trial-btn-sm" onclick="TrialsModule.openSeasonModal()">+ Add Season (5 Sprays)</button>
                 </div>
 
                 <div id="trial-active-season-content">
                     ${activeSeason ? renderSeasonContent(activeSeason) : `
                         <div class="trial-empty-gallery" style="padding: 32px;">
-                            No season recorded for this trial yet. Click <strong>+ Add Season (6 Sprays)</strong> to begin tracking sprays, galleries, and total yield.
+                            No season recorded for this trial yet. Click <strong>+ Add Season (5 Sprays)</strong> to begin tracking sprays, galleries, and total yield.
                         </div>
                     `}
                 </div>
@@ -743,7 +755,9 @@
     function renderSeasonContent(season) {
         const sprays = season.sprays || [];
         const fullGallery = season.full_gallery || [];
-        const completedCount = sprays.filter(sp => sp.status === 'completed').length;
+        const completedCount = sprays.filter(sp => Number(sp.spray_number) <= 5 && sp.status === 'completed').length;
+        const optionalCompleted = sprays.some(sp => Number(sp.spray_number) === 6 && sp.status === 'completed');
+        const optionalNote = optionalCompleted ? ' <small style="color:#4b5563;">(+ optional #6 completed)</small>' : '';
 
         const yieldCompare = (season.total_yield_kg !== null && season.control_yield_kg !== null && season.control_yield_kg > 0)
             ? (() => {
@@ -760,7 +774,7 @@
                     <div>
                         <h3 style="margin:0;color:#065f46;">${escapeHTML(season.year)} — Season ${escapeHTML(season.season)} &nbsp; ${statusBadge(season.status)}</h3>
                         <div style="font-size:0.85rem;color:#374151;margin-top:4px;">
-                            Scheduled Sprays Completed: <strong>${completedCount} / 6</strong> &nbsp;|&nbsp; Total Season Photos: <strong>${fullGallery.length}</strong>
+                            Scheduled Sprays Completed: <strong>${completedCount} / 5</strong>${optionalNote} &nbsp;|&nbsp; Total Season Photos: <strong>${fullGallery.length}</strong>
                         </div>
                     </div>
                     <div class="trial-btn-group">
@@ -801,7 +815,7 @@
             <div class="trial-subtabs">
                 <button class="trial-subtab-btn ${state.activeSubTab === 'sprays' ? 'active' : ''}"
                     onclick="TrialsModule.switchSubTab('sprays')">
-                    💧 6 Scheduled Sprays &amp; Galleries
+                    💧 5 Scheduled Sprays (+ Optional 6th) &amp; Galleries
                 </button>
                 <button class="trial-subtab-btn ${state.activeSubTab === 'gallery' ? 'active' : ''}"
                     onclick="TrialsModule.switchSubTab('gallery')">
@@ -831,10 +845,12 @@
                         </div>`
                         : `<div class="trial-empty-gallery">${DNO_TEXT} — No photos uploaded for Spray #${safeNumber(sp.spray_number)}</div>`;
 
+                    const isOptional = Number(sp.spray_number) === 6;
+                    const optBadge = isOptional ? '<span class="trial-optional-badge">Optional</span>' : '';
                     return `
-                        <div class="trial-spray-card">
+                        <div class="trial-spray-card${isOptional ? ' trial-spray-card-optional' : ''}">
                             <div class="trial-spray-header">
-                                <h4 class="trial-spray-title">Spray #${safeNumber(sp.spray_number)}</h4>
+                                <h4 class="trial-spray-title">Spray #${safeNumber(sp.spray_number)}${optBadge}</h4>
                                 ${statusBadge(sp.status)}
                             </div>
 
@@ -892,7 +908,8 @@
             `<button class="trial-filter-chip ${state.galleryFilterSpray === 'all' ? 'active' : ''}" onclick="TrialsModule.setGalleryFilter('all')">All Sprays (${fullGallery.length})</button>`,
             ...[1, 2, 3, 4, 5, 6].map(n => {
                 const count = fullGallery.filter(p => Number(p.spray_number) === n).length;
-                return `<button class="trial-filter-chip ${String(state.galleryFilterSpray) === String(n) ? 'active' : ''}" onclick="TrialsModule.setGalleryFilter('${n}')">Spray #${n} (${count})</button>`;
+                const label = n === 6 ? `Spray #${n} (Optional)` : `Spray #${n}`;
+                return `<button class="trial-filter-chip ${String(state.galleryFilterSpray) === String(n) ? 'active' : ''}" onclick="TrialsModule.setGalleryFilter('${n}')">${label} (${count})</button>`;
             }),
         ].join('');
 
@@ -1204,7 +1221,7 @@
 
         document.getElementById('trial-season-modal-title').textContent = isEdit
             ? `Edit ${season.year} Season ${season.season} Yield & Details`
-            : 'Add New Season (auto-creates 6 scheduled sprays)';
+            : 'Add New Season (5 scheduled sprays + optional 6th)';
         document.getElementById('trial-season-id').value = isEdit ? season.id : '';
 
         const yearInput = document.getElementById('season-year');
@@ -1267,7 +1284,7 @@
 
     async function deleteSeason(seasonId) {
         if (!state.activeTrial) return;
-        if (!confirm('Delete this season and all its 6 scheduled sprays and photos?')) return;
+        if (!confirm('Delete this season and all its scheduled sprays and photos?')) return;
         try {
             const res = await trialApi('/trials/delete_season.php', {
                 method: 'POST',
@@ -1298,7 +1315,9 @@
         const errEl = document.getElementById('trial-spray-error');
         errEl.style.display = 'none';
 
-        document.getElementById('trial-spray-modal-title').textContent = `Edit Scheduled Spray #${sp.spray_number}`;
+        document.getElementById('trial-spray-modal-title').textContent = Number(sp.spray_number) === 6
+            ? `Edit Spray #6 (Optional)`
+            : `Edit Scheduled Spray #${sp.spray_number}`;
         document.getElementById('spray-form-id').value = sp.id;
         document.getElementById('spray-scheduled-date').value = sp.scheduled_date || '';
         document.getElementById('spray-actual-date').value = sp.actual_date || '';
@@ -1352,7 +1371,9 @@
     function openUploadModal(sprayId, sprayNumber) {
         const errEl = document.getElementById('trial-upload-error');
         errEl.style.display = 'none';
-        document.getElementById('trial-upload-modal-title').textContent = `Upload Photos — Spray #${sprayNumber}`;
+        document.getElementById('trial-upload-modal-title').textContent = Number(sprayNumber) === 6
+            ? `Upload Photos — Spray #6 (Optional)`
+            : `Upload Photos — Spray #${sprayNumber}`;
         document.getElementById('upload-spray-id').value = sprayId;
         document.getElementById('upload-spray-files').value = '';
         document.getElementById('upload-spray-date').value = new Date().toISOString().split('T')[0];
@@ -1418,12 +1439,22 @@
         }
     }
 
-    async function exportTrialPdf(trialId, label = 'trial') {
+    function setPdfLang(lang) {
+        const normalized = lang === 'ms' ? 'ms' : 'en';
+        state.pdfLang = normalized;
+        const listSel = document.getElementById('trial-list-pdf-lang');
+        const detailSel = document.getElementById('trial-detail-pdf-lang');
+        if (listSel && listSel.value !== normalized) listSel.value = normalized;
+        if (detailSel && detailSel.value !== normalized) detailSel.value = normalized;
+    }
+
+    async function exportTrialPdf(trialId, label = 'trial', lang = null) {
         const API_BASE = window.API_BASE || '/api';
         const token = localStorage.getItem('token');
+        const selectedLang = (lang === 'ms' || lang === 'en') ? lang : (state.pdfLang === 'ms' ? 'ms' : 'en');
         try {
-            if (window.UI?.loading) UI.loading.show('Generating PDF report...');
-            const response = await fetch(`${API_BASE}/trials/export_trial_pdf.php?id=${encodeURIComponent(trialId)}`, {
+            if (window.UI?.loading) UI.loading.show(selectedLang === 'ms' ? 'Menjana laporan PDF...' : 'Generating PDF report...');
+            const response = await fetch(`${API_BASE}/trials/export_trial_pdf.php?id=${encodeURIComponent(trialId)}&lang=${encodeURIComponent(selectedLang)}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -1444,13 +1475,14 @@
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             const safeLabel = String(label || `trial_${trialId}`).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || `trial_${trialId}`;
+            const prefix = selectedLang === 'ms' ? 'Laporan_Percubaan_' : 'Trial_Report_';
             a.href = url;
-            a.download = `Trial_Report_${safeLabel}.pdf`;
+            a.download = `${prefix}${safeLabel}.pdf`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-            toastSuccess('PDF report downloaded');
+            toastSuccess(selectedLang === 'ms' ? 'Laporan PDF telah dimuat turun' : 'PDF report downloaded');
         } catch (err) {
             if (window.UI?.loading) UI.loading.hide();
             toastError(err.message || 'Failed to export PDF report');
@@ -1515,6 +1547,7 @@
         openLightbox,
         closeLightbox,
         exportTrialPdf,
+        setPdfLang,
         addPlotRow,
         recalcTotalPlotArea,
     };

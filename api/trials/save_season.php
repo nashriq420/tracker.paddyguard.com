@@ -144,7 +144,7 @@ try {
         ]);
         $newSeasonId = (int) $conn->lastInsertId();
 
-        // Automatically create all 6 scheduled sprays for this season
+        // Automatically create 5 scheduled sprays (+ optional 6th) for this season
         trialEnsureSixSprays($conn, $newSeasonId);
 
         logActivity(
@@ -163,7 +163,7 @@ try {
 
         echo json_encode([
             'success' => true,
-            'message' => 'Season created with 6 scheduled sprays',
+            'message' => 'Season created with 5 scheduled sprays (+ optional 6th)',
             'season_id' => $newSeasonId,
         ]);
     }
